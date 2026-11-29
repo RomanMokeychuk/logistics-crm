@@ -188,7 +188,8 @@ const EQ = (() => {
         GROUPS = new Map();
         parts.forEach((p) => (p.data || []).forEach((c) => {
             const k = codeKey(c.edrpou);
-            const row = { id: c.id, name: c.name, edrpou: c.edrpou || "", region: c.region_ukr || "", city: c.city || "", logo: c.logo_url || "", tonnage: c.tonnage || "", volume: c.volume || "", destinations: c.destinations || "", group: c.group_id || "", chkAt: (c.profile_url && c.checked_at) || "", // ✓ «пробито» — лише якщо в картці є посилання на профіль Lardi chkBy: c.checked_by || "", chkHow: c.checked_how || "",
+            const row = { id: c.id, name: c.name, edrpou: c.edrpou || "", region: c.region_ukr || "", city: c.city || "", logo: c.logo_url || "", tonnage: c.tonnage || "", volume: c.volume || "", destinations: c.destinations || "", group: c.group_id || "", chkAt: ((c.profile_url || c.checked_how === "nolardi") && c.checked_at) || "", // ✓ «пробито» — є посилання на профіль Lardi або позначили «нема на Lardi»
+                chkBy: c.checked_by || "", chkHow: c.checked_how || "",
                 phones: [c.phone_1, c.phone_2].flatMap((p) => String(p || "").split(/[,;]/)).map((p) => p.replace(/\D/g, "")).filter((d) => d.length >= 9).map((d) => d.slice(-9)).join(" ") };
             if (k && !FURA.has(k)) FURA.set(k, row);
             if (row.group) (GROUPS.get(row.group) || GROUPS.set(row.group, []).get(row.group)).push(row);
@@ -636,7 +637,7 @@ const EQ = (() => {
             return;
         }
         bar.innerHTML = `<button type="button" class="eq-rep-tgl on" data-rep title="Згорнути звіт">📋 Звіт ▾</button>` +
-            btn("none", "❌ ще не пробиті", "Перевізники, яких ще ніхто не перевіряв через Lardi і не редагував") +
+            btn("none", "❌ ще не пробиті", "Перевізники, яких ще ніхто не перевіряв через Lardi (і не позначив «нема на Lardi»)") +
             (ME ? btn("me", "мною", "Кого пробивали ви") : "") +
             btn("others", "колегами", "Кого пробивали колеги") +
             btn("today", `сьогодні <b>${[...today.values()].reduce((a, b) => a + b, 0)}</b>`, "Пробиті сьогодні (усіма)") +
@@ -654,16 +655,39 @@ const EQ = (() => {
         let n = 0;
         for (const c of data) {
             const f = FURA.get(codeKey(c.edrpou));
-            const at = c.profile_url ? c.checked_at : ""; // без профілю Lardi — не вважаємо пробитим
+            const at = (c.profile_url || c.checked_how === "nolardi") ? c.checked_at : ""; // без профілю Lardi — не пробито, хіба що позначили «нема на Lardi»
             if (f && f.chkAt !== at) { Object.assign(f, { chkAt: at, chkBy: c.checked_by || "", chkHow: c.checked_how || "" }); n++; }
         }
         if (n) renderAll();
     }, 60 * 1000);
 
+    // 🚫 «Нема на Lardi»: шукали й не знайшли — рахується як пробито, щоб колеги не шукали вдруге
+    document.addEventListener("click", async (e) => {
+        const b = e.target.closest("[data-nolardi], [data-nolardi-undo]");
+        if (!b) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const undo = b.hasAttribute("data-nolardi-undo");
+        const id = undo ? b.dataset.nolardiUndo : b.dataset.nolardi;
+        if (undo && !confirm("Зняти позначку «нема на Lardi»?")) return;
+        b.disabled = true;
+        const upd = undo ? { checked_at: null, checked_by: null, checked_how: null } : { checked_at: new Date().toISOString(), checked_by: ME || null, checked_how: "nolardi" };
+        const { error } = await sbClient.from("carriers").update(upd).eq("id", id);
+        if (error) { b.disabled = false; alert("Не вдалося зберегти: " + error.message); return; }
+        for (const f of FURA.values()) if (String(f.id) === String(id)) Object.assign(f, { chkAt: upd.checked_at || "", chkBy: upd.checked_by || "", chkHow: upd.checked_how || "" });
+        renderAll();
+    }, true);
+
     // ✓ Пробито — хтось уже перевіряв цього перевізника через Lardi або редагував картку
     function checkedHtml(code) {
         const f = FURA.get(codeKey(code));
-        if (!f?.chkAt) return "";
+        if (!f) return "";
+        if (!f.chkAt) return `<button type="button" class="eq-nolardi-btn" data-nolardi="${esc(f.id)}" title="Шукали в Lardi і не знайшли — позначити, щоб не пробивати знову">🚫 нема на Lardi?</button>`;
+        if (f.chkHow === "nolardi") {
+            const d = new Date(f.chkAt);
+            const first = String(f.chkBy || "").trim().split(/\s+/)[0] || "";
+            return `<button type="button" class="eq-chk eq-chk-no" data-nolardi-undo="${esc(f.id)}" title="Не знайдено в Lardi — ${esc(f.chkBy || "")} ${esc(d.toLocaleString("uk-UA"))}. Натисніть, щоб зняти позначку">🚫 нема на Lardi ${d.toLocaleDateString("uk-UA", { day: "2-digit", month: "2-digit" })}${first ? " · " + esc(first) : ""}</button>`;
+        }
         const d = new Date(f.chkAt);
         const days = (Date.now() - d) / 86400e3;
         const when = d.toLocaleDateString("uk-UA", { day: "2-digit", month: "2-digit" });

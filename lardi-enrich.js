@@ -47,7 +47,11 @@
         } catch (e) { clearInterval(tick); return modal(`<div class="le-err">${esc(e.message)}</div>`); }
         clearInterval(tick);
         window.furaMarkEdited?.(id, "lardi"); // пробили через Lardi (навіть якщо не знайшли)
-        if (!r.found) return modal(`<div class="le-err">${esc(r.message || "Не знайдено")}</div>`);
+        if (!r.found) {
+            modal(`<div class="le-err">${esc(r.message || "Не знайдено")}</div><div class="le-sub">Шукали вручну в Lardi і теж не знайшли? Позначте — у «Черзі» колеги побачать, що цього перевізника вже пробивали.</div><button type="button" class="btn-card-edit le-btn" id="leNoLardi">🚫 Позначити: нема на Lardi</button>`);
+            document.getElementById("leNoLardi")?.addEventListener("click", (ev) => { window.furaMarkEdited?.(id, "nolardi"); ev.target.disabled = true; ev.target.textContent = "✓ Позначено: нема на Lardi"; });
+            return;
+        }
         // автоматичний обхід міг уже записати дані в базу — картка в браузері старіша; підтягуємо свіжу
         if (!(r.changes || []).length) await refresh(id);
         const list = r.changes || [];
@@ -121,6 +125,14 @@
         pb.innerHTML = "<i class='bx bx-paste'></i> Вставити з Lardi";
         pb.addEventListener("click", () => { const id = curId(); if (id) pasteOpen(id); });
         b.after(pb);
+        const nb = document.createElement("button");
+        nb.type = "button";
+        nb.id = "leNoBtn";
+        nb.className = "btn-card-edit le-btn";
+        nb.title = "Шукали в Lardi і не знайшли — позначити, щоб у «Черзі» було видно, що вже пробивали";
+        nb.innerHTML = "🚫 Нема на Lardi";
+        nb.addEventListener("click", () => { const id = curId(); if (!id) return; window.furaMarkEdited?.(id, "nolardi"); nb.innerHTML = "✓ Позначено: нема на Lardi"; setTimeout(() => (nb.innerHTML = "🚫 Нема на Lardi"), 2500); });
+        pb.after(nb);
     }
 
     /* ---------- «Вставити з Lardi»: розбір скопійованого тексту профілю ---------- */

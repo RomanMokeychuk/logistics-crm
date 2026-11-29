@@ -189,3 +189,9 @@
 .eq-chkbar .eq-rep-tgl { border: 1px solid transparent; background: transparent; color: #94a3b8; font-weight: 600; padding: 2px 8px; }
 .eq-chkbar .eq-rep-tgl:hover { color: #15803d; border-color: #d1e7da; background: #fff; }
 .eq-chkbar .eq-rep-tgl.on { color: #15803d; font-weight: 800; border-color: transparent; background: transparent; }
+/* 🚫 «нема на Lardi» */
+.eq-nolardi-btn { margin-left: 6px; padding: 1px 7px; border: 1px dashed #cbd5e1; border-radius: 999px; background: transparent; color: #94a3b8; font-size: 11px; font-weight: 600; cursor: pointer; vertical-align: middle; opacity: 0; transition: opacity .15s; }
+tr:hover .eq-nolardi-btn, .eq-nolardi-btn:focus { opacity: 1; }
+.eq-nolardi-btn:hover { border-color: #f87171; color: #dc2626; background: #fef2f2; }
+@media (hover: none) { .eq-nolardi-btn { opacity: 1; } }
+.eq-chk.eq-chk-no { background: #fee2e2; color: #b91c1c; border: 0; cursor: pointer; font-family: inherit; }
