@@ -104,6 +104,16 @@
         document.addEventListener("pointerdown", fix, true);
         document.addEventListener("keydown", (e) => { if (e.key === "Enter") fix(e); }, true);
         document.addEventListener("click", fix, true);
+        // Усі посилання на Lardi відкриваються в ОДНІЙ вкладці «Lardi»: наступне посилання просто оновлює її, а не плодить нові.
+        // Cmd/Ctrl/Shift + клік — як завжди, нова вкладка.
+        document.addEventListener("click", (e) => {
+            if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            const a = e.target.closest?.("a[href]");
+            if (!a || a.hasAttribute("download") || !/^https?:\/\/(?:www\.)?lardi-trans\.(?:com|ua)\//i.test(a.href)) return;
+            e.preventDefault();
+            const w = window.open(a.href, "fura_lardi");
+            try { w?.focus(); } catch (_) { /* */ }
+        });
     })();
 
     /* ---------- Згорнуте бічне меню пам'ятаємо між оновленнями й сторінками ---------- */
@@ -445,7 +455,7 @@
         css.href = "mobile.css?v=202611261159";
         document.head.appendChild(css);
         addScript("mobile-ux.js?v=202611261159");
-        addScript("mobile-kit.js?v=202611292250");
+        addScript("mobile-kit.js?v=202611292300");
 
         const backdrop = document.createElement("div");
         backdrop.className = "fura-menu-backdrop";
