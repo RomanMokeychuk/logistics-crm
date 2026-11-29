@@ -408,6 +408,102 @@
         return out;
     }
 
+    /* ---------- Прогноз: тренд ціни + черга на кордоні + дизель ---------- */
+    const UA_NAMES = { PL: "ПОЛЬЩА", HU: "УГОРЩИНА", RO: "РУМУНІЯ", SK: "СЛОВАЧЧИНА", MD: "МОЛДОВА" }; // країни з пунктами пропуску в єЧерзі
+    const cKey = (v) => { const x = String(v || "").trim().toUpperCase(); return x === "ПОЛЬША" ? "ПОЛЬЩА" : x; };
+    const sigCache = new Map();
+    const mondayIso = (d) => { const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
+    async function fetchSignals(r) {
+        const ca = T_ISO_(r.load_country), cb = T_ISO_(r.unload_country);
+        const foreign = cb === "UA" ? ca : ca === "UA" ? cb : cb || ca; // країна за кордоном
+        const key = foreign || "?";
+        const hit = sigCache.get(key);
+        if (hit && Date.now() - hit.at < 10 * 60 * 1000) return hit;
+        const since = new Date(Date.now() - 9 * 864e5).toISOString();
+        const weeksAgo = new Date(Date.now() - 50 * 864e5).toISOString().slice(0, 10);
+        const border = UA_NAMES[foreign] || cKey(r.load_country === "УКРАЇНА" ? r.unload_country : r.load_country);
+        const [h, f] = await Promise.all([
+            client.from("echerha_hist").select("at, name, country, qtype, in_queue, wait_min").gte("at", since).order("at").limit(5000).then((x) => x, () => ({ data: [] })),
+            client.from("fuel_prices").select("week, country, diesel, currency, source, updated_at").in("country", [foreign, "EU", "UA"].filter(Boolean)).gte("week", weeksAgo).order("week").then((x) => x, () => ({ data: [] })),
+        ]);
+        const hist = (h.data || []).filter((x) => cKey(x.country) === border && !/легков|автобус|пішох/i.test(String(x.qtype || "")));
+        const res = { at: Date.now(), foreign, border, hist, fuel: f.data || [], ok: !h.error && !f.error };
+        sigCache.set(key, res);
+        return res;
+    }
+    const T_ISO_ = (v) => ISO[String(v || "").toUpperCase()] || "";
+    // Черга: машин у черзі на кордоні з цією країною — останні 24 год проти тих самих годин тиждень тому
+    function queueSignal(sg, r) {
+        if (!sg.hist.length) return null;
+        let rows = sg.hist;
+        const bc = String(r.border_crossing || "").toLowerCase().split(/[\s–-]+/).filter((w) => w.length > 3);
+        const own = bc.length ? rows.filter((x) => bc.some((w) => String(x.name).toLowerCase().includes(w))) : [];
+        if (own.length) rows = own;
+        const sumAt = (from, to) => {
+            const byHour = {};
+            for (const x of rows) {
+                const t = new Date(x.at).getTime();
+                if (t < from || t >= to) continue;
+                const k = String(x.at).slice(0, 13);
+                byHour[k] = (byHour[k] || 0) + (Number(x.in_queue) || 0);
+            }
+            const v = Object.values(byHour);
+            return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+        };
+        const now = Date.now(), H = 3600e3, D = 864e5;
+        const cur = sumAt(now - 24 * H, now + H);
+        let prev = sumAt(now - 7 * D - 12 * H, now - 6 * D + 12 * H), days = 7;
+        if (prev == null) {
+            // історії менше тижня — порівнюємо з найстарішою добою, що є (мінімум 2 дні тому)
+            const first = Math.min(...rows.map((x) => new Date(x.at).getTime()));
+            if (now - first < 2 * D) return { collecting: true, hours: Math.round((now - first) / H), cur, own: own.length > 0 };
+            prev = sumAt(first, first + 24 * H);
+            days = Math.round((now - first) / D);
+        }
+        if (cur == null || !prev) return null;
+        return { cur: Math.round(cur), prev: Math.round(prev), pct: Math.round(((cur - prev) / prev) * 100), days, own: own.length > 0, names: [...new Set(rows.map((x) => x.name))].slice(0, 3) };
+    }
+    function fuelSignal(list, country) {
+        const xs = list.filter((x) => x.country === country).sort((a, b) => String(a.week).localeCompare(String(b.week)));
+        if (!xs.length) return null;
+        const last = xs[xs.length - 1];
+        const ref = xs.find((x) => new Date(x.week) >= new Date(new Date(last.week).getTime() - 30 * 864e5)) || xs[0];
+        const pct = ref !== last && Number(ref.diesel) ? Math.round(((last.diesel - ref.diesel) / ref.diesel) * 1000) / 10 : null;
+        const fresh = Date.now() - new Date(last.week).getTime() < 17 * 864e5;
+        return { last, ref, pct, fresh, weeks: Math.round((new Date(last.week) - new Date(ref.week)) / (7 * 864e5)) };
+    }
+    function forecast(t, sg, r) {
+        const q = queueSignal(sg, r);
+        const fe = fuelSignal(sg.fuel, sg.foreign) || fuelSignal(sg.fuel, "EU");
+        const fu = fuelSignal(sg.fuel, "UA");
+        const why = [];
+        let score = 0, n = 0;
+        if (t?.trend) { score += 0.6 * t.trend.pct; n++; why.push(`ставки за тиждень ${t.trend.pct > 0 ? "+" : ""}${t.trend.pct}%`); }
+        if (q && !q.collecting) { score += Math.max(-4, Math.min(4, q.pct / 10)); n++; why.push(`черга на кордоні${q.own ? ` (${esc(q.names.join(", "))})` : ""}: ${q.prev} → ${q.cur} машин (${q.pct > 0 ? "+" : ""}${q.pct}% за ${q.days} дн.)`); }
+        const fuels = [fe, fu].filter((x) => x && x.pct != null && x.fresh);
+        if (fuels.length) {
+            const avg = fuels.reduce((a, x) => a + x.pct, 0) / fuels.length;
+            score += 0.35 * avg; n++;
+        }
+        if (fe?.pct != null) why.push(`дизель ${fe.last.country === "EU" ? "в ЄС" : esc(fe.last.country)}: ${String(fe.last.diesel).replace(".", ",")} €/л (${fe.pct > 0 ? "+" : ""}${String(fe.pct).replace(".", ",")}% за ${fe.weeks} тиж.)`);
+        if (fu) why.push(`дизель в Україні: ${String(fu.last.diesel).replace(".", ",")} грн/л${fu.pct != null ? ` (${fu.pct > 0 ? "+" : ""}${String(fu.pct).replace(".", ",")}% за ${fu.weeks} тиж.)` : ""}`);
+        const dir = !n ? null : score > 1.5 ? "up" : score < -1.5 ? "down" : "flat";
+        const lo = Math.round(Math.min(Math.abs(score) * 0.6, 15)), hi = Math.round(Math.min(Math.abs(score) * 1.3 + 1, 20));
+        return { dir, score, n, why, q, fe, fu };
+    }
+    function forecastHtml(fc) {
+        if (!fc) return "";
+        const lab = { up: ["▲ ймовірно дорожче", "tr-up"], down: ["▼ ймовірно дешевше", "tr-down"], flat: ["≈ без великих змін", "tr-flat"] }[fc.dir] || ["немає даних для прогнозу", "tr-flat"];
+        const notes = [];
+        if (fc.q?.collecting) notes.push(`історію черги тільки почали збирати (${fc.q.hours} год) — врахується за кілька днів`);
+        else if (!fc.q) notes.push("немає даних черги для цього кордону");
+        if (!fc.fe) notes.push("дизель ЄС ще не завантажено");
+        const ua = canEdit() && !salesOnly() ? ` <button type="button" class="tr-btn tr-fuel" data-tr="fuel" title="Ціна дизеля в Україні, грн/л">⛽ ${fc.fu ? "оновити" : "вписати"} дизель UA</button>` : "";
+        return `<div class="tr-fc"><span class="tr-fc-h">Прогноз на тиждень:</span> <span class="tr-trend ${lab[1]}">${lab[0]}</span>${fc.n === 1 && fc.dir ? ` <span class="tr-hint">(лише за одним показником)</span>` : ""}${ua}
+            ${fc.why.length ? `<div class="tr-hint tr-fc-why">${fc.why.join(" · ")}</div>` : ""}
+            ${notes.length ? `<div class="tr-hint tr-fc-why">${notes.join(" · ")}</div>` : ""}</div>`;
+    }
+
     /* ---------- Розмітка ---------- */
     const UNIT = { "Логісти": "відповідей", "Lardi вантажі": "вантажів", "Lardi машини": "машин" };
     const TYPE_SHORT = { "Вантажовласник": "вантажовласники", "Експедиція / інші": "експедиції", "Перевізник": "перевізники" };
@@ -442,7 +538,7 @@
             <div class="tr-hint tr-legend"><span class="tr-lv tr-lv3"></span> та сама область / воєводство / квадрат <span class="tr-lv tr-lv2"></span> сусідні області / той самий округ <span class="tr-lv tr-lv1"></span> та сама частина України <span class="tr-lv tr-lv0"></span> лише країни · ✓ — варіант, який обрав Sales</div>`;
     }
 
-    function bodyHtml(r, t) {
+    function bodyHtml(r, t, fc) {
         const manual = num(r.target_price) > 0;
         const cur = r.target_currency || t?.cur || "EUR";
         const auto = t?.target ? money(t.target, t.cur) : "";
@@ -458,6 +554,7 @@
                     ${manual ? `<button type="button" class="tr-btn" data-tr="clear" title="Повернути розрахунок">✕</button>` : ""}
                 </span>` : ""}
             </div>
+            ${forecastHtml(fc)}
             <div class="tr-edit" hidden>
                 <input type="number" min="0" step="50" class="tr-in" value="${manual ? esc(num(r.target_price)) : t?.target || ""}" placeholder="сума" />
                 <select class="tr-cur">${["EUR", "USD", "UAH", "PLN"].map((c) => `<option ${c === cur ? "selected" : ""}>${c}</option>`).join("")}</select>
@@ -496,15 +593,17 @@
         fillFx(document.getElementById("requestCardBody"));
         const box = document.getElementById("targetRateBox");
         if (!box) return;
-        let t = null;
+        let t = null, fc = null;
         try {
-            t = await compute(r);
+            const [tt, sg] = await Promise.all([compute(r), fetchSignals(r).catch(() => null)]);
+            t = tt;
+            if (sg) fc = forecast(t, sg, r);
         } catch (e) {
             console.warn("target-rate", e);
         }
         if (cur !== r) return;
         const body = box.querySelector(".tr-body");
-        body.innerHTML = bodyHtml(r, t);
+        body.innerHTML = bodyHtml(r, t, fc);
         body.onclick = async (e) => {
             const bl = e.target.closest("[data-blk],[data-unblk]");
             if (bl) {
@@ -526,6 +625,16 @@
             const b = e.target.closest("[data-tr]");
             if (!b) return;
             const act = b.dataset.tr;
+            if (act === "fuel") {
+                const v = prompt("Ціна дизеля в Україні зараз, грн за 1 л (середня на АЗС, напр. 58,90):", fc?.fu ? String(fc.fu.last.diesel).replace(".", ",") : "");
+                if (v === null) return;
+                const n = Number(String(v).replace(",", ".").replace(/[^\d.]/g, ""));
+                if (!(n > 10 && n < 200)) return alert("Вкажіть ціну в гривнях за літр, наприклад 58,90");
+                const { error } = await client.from("fuel_prices").upsert({ week: mondayIso(new Date()), country: "UA", diesel: n, currency: "UAH", source: currentStaff?.full_name || "логіст", updated_at: new Date().toISOString() }, { onConflict: "week,country" });
+                if (error) return alert(/fuel_prices/.test(error.message) ? "Спершу виконайте price_signals.sql у Supabase → SQL Editor." : "Не вдалося зберегти: " + error.message);
+                sigCache.clear();
+                return mount(r);
+            }
             if (act === "edit") {
                 body.querySelector(".tr-edit").hidden = false;
                 body.querySelector(".tr-in").focus();
@@ -548,7 +657,7 @@
                 return;
             }
             Object.assign(r, patch);
-            body.innerHTML = bodyHtml(r, t);
+            body.innerHTML = bodyHtml(r, t, fc);
         };
     }
 
@@ -592,7 +701,7 @@
             @media(max-width:1100px){.tr-srcs{grid-template-columns:1fr}}
             .tr-src{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:14px}
             .tr-src-name{font-size:12px;font-weight:700;color:#475569;min-width:52px}
-            .tr-det{margin-top:8px;font-size:13px}.tr-det>summary{cursor:pointer;color:#6b7280;font-weight:600;list-style:none}.tr-det>summary::before{content:"▸ "}.tr-det[open]>summary::before{content:"▾ "}.tr-more{margin-top:8px;font-size:13px}.tr-more summary{cursor:pointer;color:#1d5bd8;font-weight:600}
+            .tr-fc{margin-top:8px;padding:8px 10px;border-radius:10px;background:#f8fafc;border:1px solid #eef1f5;font-size:13.5px}.tr-fc-h{font-weight:600;color:#334155}.tr-fc-why{margin-top:4px}.tr-fuel{margin-left:6px;font-size:12px;padding:2px 8px}.tr-det{margin-top:8px;font-size:13px}.tr-det>summary{cursor:pointer;color:#6b7280;font-weight:600;list-style:none}.tr-det>summary::before{content:"▸ "}.tr-det[open]>summary::before{content:"▾ "}.tr-more{margin-top:8px;font-size:13px}.tr-more summary{cursor:pointer;color:#1d5bd8;font-weight:600}
             .tr-sub{font-size:12px;font-weight:700;color:#475569;margin:8px 0 2px}
             .tr-it{display:grid;grid-template-columns:10px 44px 1fr auto;gap:8px;align-items:center;padding:3px 0;border-bottom:1px dashed #eef1f5;color:inherit;text-decoration:none}
             a.tr-it:hover{background:#f8fafc}
