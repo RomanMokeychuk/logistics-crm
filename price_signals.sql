@@ -1,7 +1,7 @@
 -- FURA: «Прогноз ціни» у блоці «Цільова ставка».
 -- 1) Історія черги на кордоні: щогодини знімок «пункт пропуску → скільки машин / скільки чекати».
--- 2) Ціни на дизель: Європа — щотижня автоматично з бюлетеня Єврокомісії (функція fura-signals),
---    Україна — вписує логіст / керівник у картці запиту (раз на тиждень).
+-- 2) Ціни на дизель: Європа — щотижня автоматично з бюлетеня Єврокомісії, Україна — щодня з
+--    index.minfin.com.ua (дані А-95). Обидва — функція fura-signals. Вручну — лише якщо джерело не відповідає.
 -- Виконати один раз: Supabase → SQL Editor → New query → вставити → Run (можна запускати повторно).
 -- Потрібні вже виконані: echerha.sql, echerha_wait.sql, carrier_bids.sql (функція is_active_staff), geo_places.sql або mail_push.sql (push_cron).
 
@@ -74,6 +74,18 @@ select cron.schedule(
            headers := jsonb_build_object('content-type', 'application/json', 'x-push-token', (select token from public.push_cron where id = 1)),
            body    := '{"action":"fuel"}'::jsonb,
            timeout_milliseconds := 60000) $$
+);
+
+-- 4c. Щодня о 10:15 — дизель в Україні (Мінфін)
+select cron.unschedule(jobid) from cron.job where jobname = 'fura-fuel-ua-daily';
+select cron.schedule(
+    'fura-fuel-ua-daily',
+    '15 8 * * *',
+    $$ select net.http_post(
+           url     := 'https://prbfscwmemshwigiftha.supabase.co/functions/v1/fura-signals',
+           headers := jsonb_build_object('content-type', 'application/json', 'x-push-token', (select token from public.push_cron where id = 1)),
+           body    := '{"action":"fuel_ua"}'::jsonb,
+           timeout_milliseconds := 30000) $$
 );
 
 -- Перший знімок черги — одразу

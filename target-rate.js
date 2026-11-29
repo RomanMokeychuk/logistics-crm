@@ -498,7 +498,7 @@
         if (fc.q?.collecting) notes.push(`історію черги тільки почали збирати (${fc.q.hours} год) — врахується за кілька днів`);
         else if (!fc.q) notes.push("немає даних черги для цього кордону");
         if (!fc.fe) notes.push("дизель ЄС ще не завантажено");
-        const ua = canEdit() && !salesOnly() ? ` <button type="button" class="tr-btn tr-fuel" data-tr="fuel" title="Ціна дизеля в Україні, грн/л">⛽ ${fc.fu ? "оновити" : "вписати"} дизель UA</button>` : "";
+        const ua = canEdit() && !salesOnly() && !(fc.fu && fc.fu.fresh) ? ` <button type="button" class="tr-btn tr-fuel" data-tr="fuel" title="Ціна дизеля в Україні, грн/л">⛽ ${fc.fu ? "оновити" : "вписати"} дизель UA</button>` : "";
         return `<div class="tr-fc"><span class="tr-fc-h">Прогноз на тиждень:</span> <span class="tr-trend ${lab[1]}">${lab[0]}</span>${fc.n === 1 && fc.dir ? ` <span class="tr-hint">(лише за одним показником)</span>` : ""}${ua}
             ${fc.why.length ? `<div class="tr-hint tr-fc-why">${fc.why.join(" · ")}</div>` : ""}
             ${notes.length ? `<div class="tr-hint tr-fc-why">${notes.join(" · ")}</div>` : ""}</div>`;

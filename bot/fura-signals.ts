@@ -6,6 +6,9 @@
 // бере дизель з податками для наших країн і середнє по ЄС за останні ~12 тижнів
 // і записує в таблицю fuel_prices (EUR за 1 л).
 //
+// Також бере середню ціну дизеля в Україні з index.minfin.com.ua (дані консалтингової групи А-95,
+// щоденна таблиця за ~2 місяці) — середнє за кожен тиждень, країна UA, грн за 1 л.
+//
 // Хто може викликати: розклад (заголовок x-push-token = push_cron.token) або співробітник FURA.
 // Розгортання: функція fura-signals, «Verify JWT» вимкнено (вхід перевіряється тут).
 // Необов'язковий секрет FUEL_XLSX_URL — якщо Єврокомісія змінить адресу файлу.
@@ -134,6 +137,32 @@ async function loadFuel() {
     throw new Error("У файлі бюлетеня не знайшлося колонок з дизелем — формат змінився.");
 }
 
+// Дизель в Україні: сторінка Мінфіну з таблицею «Дата | Ціна (грн.)» за останні ~2 місяці
+const UA_URL = env("UA_FUEL_URL", "https://index.minfin.com.ua/ua/markets/fuel/dt/");
+async function loadUaFuel() {
+    const res = await fetch(UA_URL, { headers: { "user-agent": "Mozilla/5.0 (FURA CRM; weekly diesel price for internal forecast)", "accept-language": "uk" } });
+    if (!res.ok) throw new Error(`Мінфін не відповів (${res.status})`);
+    const html = await res.text();
+    const text = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " | ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ");
+    const byDay = new Map();
+    const re = /(\d{2})\.(\d{2})\.(\d{4})[^|0-9]*(?:\|\s*)+(\d{2,3}[.,]\d{1,2})\s*(?:грн)?/g;
+    let m;
+    while ((m = re.exec(text))) {
+        const price = parseFloat(m[4].replace(",", "."));
+        if (!(price > 10 && price < 300)) continue;
+        byDay.set(`${m[3]}-${m[2]}-${m[1]}`, price);
+    }
+    if (!byDay.size) throw new Error("На сторінці Мінфіну не знайшлося цін — змінився вигляд сторінки.");
+    const weeks = {};
+    for (const [day, price] of byDay) (weeks[monday(new Date(day + "T00:00:00Z"))] ||= []).push(price);
+    const rows = Object.entries(weeks).map(([week, xs]) => ({
+        week, country: "UA", diesel: Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 100) / 100,
+        currency: "UAH", source: "Мінфін / А-95", updated_at: new Date().toISOString(),
+    }));
+    const days = [...byDay.keys()].sort();
+    return { rows, latest: days[days.length - 1], last: byDay.get(days[days.length - 1]) };
+}
+
 async function tokenOk(req) {
     const given = req.headers.get("x-push-token") || "";
     if (!given) return false;
@@ -159,13 +188,32 @@ Deno.serve(async (req) => {
     } catch (_) { /* */ }
     if (!(await tokenOk(req)) && !(await staffOk(req))) return json(403, { error: "forbidden" });
     try {
-        if (body.action === "fuel") {
-            const f = await loadFuel();
-            for (let i = 0; i < f.rows.length; i += 500) {
-                const { error } = await db.from("fuel_prices").upsert(f.rows.slice(i, i + 500), { onConflict: "week,country" });
-                if (error) throw new Error(error.message);
+        if (body.action === "fuel" || body.action === "fuel_ua") {
+            const out = { ok: true };
+            const save = async (rows) => {
+                for (let i = 0; i < rows.length; i += 500) {
+                    const { error } = await db.from("fuel_prices").upsert(rows.slice(i, i + 500), { onConflict: "week,country" });
+                    if (error) throw new Error(error.message);
+                }
+            };
+            // Україна (Мінфін) і Європа (Єврокомісія) — незалежно: збій одного не зупиняє інше
+            try {
+                const u = await loadUaFuel();
+                await save(u.rows);
+                out.ua = { latest: u.latest, price: u.last, weeks: u.rows.length };
+            } catch (e) {
+                out.ua_error = String(e?.message || e);
             }
-            return json(200, { ok: true, sheet: f.sheet, latest: f.latest, countries: f.countries, saved: f.rows.length });
+            if (body.action === "fuel") {
+                try {
+                    const f = await loadFuel();
+                    await save(f.rows);
+                    out.eu = { sheet: f.sheet, latest: f.latest, countries: f.countries, saved: f.rows.length };
+                } catch (e) {
+                    out.eu_error = String(e?.message || e);
+                }
+            }
+            return json(200, out);
         }
         return json(400, { error: "unknown action" });
     } catch (e) {
