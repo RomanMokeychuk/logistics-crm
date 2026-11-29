@@ -532,7 +532,7 @@ function contactsListHtml(item) {
         } else seen.set(k, i);
     }
     return rows
-        .map(([k, n, p]) => `<div class="qe qe-block" data-qe="${k}" title="Двічі натисніть, щоб змінити">${renderContactLine(n, p, true)}</div>`)
+        .map(([k, n, p]) => `<div class="qe qe-block qe-contact" data-qe="${k}" title="Двічі натисніть або ✎, щоб змінити">${renderContactLine(n, p, true)}<span class="qe-tools"><button type="button" class="qe-pen" title="Змінити ім'я / номер">✎</button><button type="button" class="qe-x" title="Видалити контакт">✕</button></span></div>`)
         .join("") + `<button type="button" class="qe-add-btn" data-qe-add="contact"><i class='bx bx-plus'></i> Додати контакт</button>`;
 }
 
@@ -759,9 +759,9 @@ function cardRow(label, valueHtml, editKey, copyText) {
         ? `<button type="button" class="qe-copy" data-copy="${escapeHtml(copyText)}" title="Копіювати"><i class='bx bx-copy'></i></button>`
         : "";
     return `
-        <div class="card-row${editKey ? " qe" : ""}${copy ? " has-copy" : ""}"${editKey ? ` data-qe="${editKey}" title="Двічі натисніть, щоб змінити"` : ""}>
+        <div class="card-row${editKey ? " qe" : ""}${copy ? " has-copy" : ""}"${editKey ? ` data-qe="${editKey}" title="Двічі натисніть або ✎, щоб змінити"` : ""}>
             <div class="card-row-label">${label}</div>
-            <div class="card-row-value">${valueHtml || "—"}${copy}</div>
+            <div class="card-row-value">${valueHtml || "—"}${copy}${editKey ? `<button type="button" class="qe-pen" title="Змінити">✎</button>` : ""}</div>
         </div>`;
 }
 
@@ -2592,6 +2592,24 @@ function carrierPopupReady(id) {
             return;
         }
         if (body.classList.contains("cc-editing")) return; // повна форма відкрита
+        // ✎ — змінити одним кліком; ✕ — видалити контакт
+        const tool = e.target.closest(".qe-pen, .qe-x");
+        if (tool && !(open && open.el.contains(tool))) {
+            e.stopPropagation();
+            const el = tool.closest("[data-qe]");
+            if (!el) return;
+            const del = tool.classList.contains("qe-x");
+            if (del && !confirm("Видалити цей контакт?")) return;
+            if (open) await save();
+            if (open) return;
+            const again = body.querySelector(`[data-qe="${el.dataset.qe}"]`) || el;
+            start(again.isConnected ? again : el);
+            if (del && open) {
+                open.el.querySelectorAll("[data-f]").forEach((i) => (i.value = ""));
+                save();
+            }
+            return;
+        }
         // «＋ додати / змінити» — показати всі варіанти (або згорнути до вибраних)
         const more = e.target.closest(".pc-more");
         if (more) {
