@@ -160,14 +160,18 @@ async function loadUaFuel() {
     const html = await res.text();
     const text = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " | ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ");
     const byDay = new Map();
-    const re = /(\d{2})\.(\d{2})\.(\d{4})[^|0-9]*(?:\|\s*)+(\d{2,3}[.,]\d{1,2})\s*(?:грн)?/g;
+    // між датою і ціною можуть бути назва дня («Пт»), теги, пробіли — до 60 символів без цифр
+    const re = /(\d{2})\.(\d{2})\.(\d{4})[^0-9]{0,60}?(\d{2,3}[.,]\d{1,2})(?!\d)/g;
     let m;
     while ((m = re.exec(text))) {
         const price = parseFloat(m[4].replace(",", "."));
         if (!(price > 10 && price < 300)) continue;
         byDay.set(`${m[3]}-${m[2]}-${m[1]}`, price);
     }
-    if (!byDay.size) throw new Error("На сторінці Мінфіну не знайшлося цін — змінився вигляд сторінки.");
+    if (!byDay.size) {
+        const i = text.search(/дизельне|ДП/i);
+        throw new Error(`На сторінці Мінфіну не знайшлося цін (отримано ${html.length} симв.). Фрагмент: ${text.slice(Math.max(0, i), Math.max(0, i) + 160)}`);
+    }
     const weeks = {};
     for (const [day, price] of byDay) (weeks[monday(new Date(day + "T00:00:00Z"))] ||= []).push(price);
     const rows = Object.entries(weeks).map(([week, xs]) => ({
