@@ -1,10 +1,9 @@
 // @ts-nocheck — файл розгортається вставкою в панелі Supabase, без перевірки типів
 // FURA — сигнали для прогнозу ціни (Supabase Edge Function "fura-signals")
 //
-// action "fuel": завантажує історію цін на пальне з бюлетеня Єврокомісії
-// (Weekly Oil Bulletin, «Prices history», безкоштовно, оновлюється щотижня),
-// бере дизель з податками для наших країн і середнє по ЄС за останні ~12 тижнів
-// і записує в таблицю fuel_prices (EUR за 1 л).
+// action "fuel_eu": дизель з податками по країнах ЄС з тижневого файлу бюлетеня Єврокомісії
+// (Weekly Oil Bulletin, безкоштовно) → fuel_prices (EUR за 1 л), рядок на тиждень.
+// action "fuel_ua": дизель в Україні (Мінфін / А-95). action "fuel": обидва.
 //
 // Також бере середню ціну дизеля в Україні з index.minfin.com.ua (дані консалтингової групи А-95,
 // щоденна таблиця за ~2 місяці) — середнє за кожен тиждень, країна UA, грн за 1 л.
@@ -18,10 +17,11 @@ import * as XLSX from "npm:xlsx@0.18.5";
 
 const env = (k, d = "") => Deno.env.get(k) ?? d;
 const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
-const FUEL_URL = env(
-    "FUEL_XLSX_URL",
-    "https://energy.ec.europa.eu/document/download/906e60ca-8b6a-44e7-8589-652854d2fd3f_en?filename=Weekly_Oil_Bulletin_Prices_History_maticni_4web.xlsx",
-);
+// Файл історії з 2005 року завеликий для функції (WORKER_RESOURCE_LIMIT), тому беремо
+// маленький файл «ціни з податками за останній тиждень» — посилання на нього шукаємо на сторінці бюлетеня.
+// Історію за тижні FURA збирає сама (по рядку на тиждень).
+const EU_PAGE = env("FUEL_PAGE_URL", "https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en");
+const FUEL_URL = env("FUEL_XLSX_URL", ""); // необов'язково: пряме посилання на тижневий файл
 const CORS = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -99,42 +99,57 @@ function findColumns(rows) {
     return cols;
 }
 
+async function weeklyFileUrl() {
+    if (FUEL_URL) return FUEL_URL;
+    const res = await fetch(EU_PAGE, { headers: { "user-agent": "Mozilla/5.0 (FURA CRM; weekly diesel price for internal forecast)" } });
+    if (!res.ok) throw new Error(`Сторінка бюлетеня не відповіла (${res.status})`);
+    const html = await res.text();
+    const links = [...html.matchAll(/href="([^"]+\.xlsx[^"]*)"/gi)].map((m) => m[1].replace(/&amp;/g, "&"));
+    const pick = links.find((u) => /with(%20|\s|_)*taxes/i.test(decodeURIComponent(u)) && !/without/i.test(decodeURIComponent(u)) && !/history/i.test(u));
+    if (!pick) throw new Error("На сторінці бюлетеня не знайшлося файлу «Weekly prices with taxes».");
+    return pick.startsWith("http") ? pick : new URL(pick, EU_PAGE).toString();
+}
+
+// Тижневий файл: рядки — країни, стовпці — продукти; дизель «Gas oil automobile / Automotive gas oil / Diesel»
 async function loadFuel() {
-    const res = await fetch(FUEL_URL, { headers: { "user-agent": "FURA CRM (fuel prices for internal forecast)" } });
-    if (!res.ok) throw new Error(`Бюлетень не завантажився (${res.status}). Можливо, змінилась адреса файлу — вкажіть секрет FUEL_XLSX_URL.`);
+    const url = await weeklyFileUrl();
+    const res = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (FURA CRM)" } });
+    if (!res.ok) throw new Error(`Файл бюлетеня не завантажився (${res.status})`);
     const buf = new Uint8Array(await res.arrayBuffer());
-    const wb = XLSX.read(buf, { type: "array", cellDates: true });
-    const names = wb.SheetNames;
-    const order = [...names.filter((n) => /with.*tax|taxes/i.test(n) && !/without|wo/i.test(n)), ...names];
-    for (const sn of order) {
+    if (buf.length > 8 * 1048576) throw new Error("Файл бюлетеня завеликий — перевірте посилання (FUEL_XLSX_URL).");
+    const wb = XLSX.read(buf, { type: "array", cellDates: true, sheetRows: 200 });
+    // дата: з назви файлу «… - 2026-11-24.xlsx» або з тексту «Prices in force on …»
+    let date = null;
+    const fm = decodeURIComponent(url).match(/(\d{4}-\d{2}-\d{2})\.xlsx/i);
+    if (fm) date = new Date(fm[1] + "T00:00:00Z");
+    for (const sn of wb.SheetNames) {
         const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null });
-        const cols = findColumns(rows);
-        if (!Object.keys(cols).length) continue;
-        const start = Math.max(...Object.values(cols).map((x) => x.headerRow)) + 1;
-        // колонка з датою: перша, де у даних трапляються дати
-        let dateCol = -1;
-        for (let c = 0; c < 4 && dateCol < 0; c++) {
-            for (let r = start; r < Math.min(rows.length, start + 30); r++) if (toDate(rows[r]?.[c])) { dateCol = c; break; }
-        }
-        if (dateCol < 0) continue;
-        const data = [];
-        for (let r = start; r < rows.length; r++) {
-            const d = toDate(rows[r]?.[dateCol]);
-            if (d && d.getUTCFullYear() > 2000) data.push({ d, row: rows[r] });
-        }
-        data.sort((a, b) => b.d - a.d); // найновіші спершу (у файлі буває і так, і так)
-        const out = [];
-        for (const { d, row } of data.slice(0, 16)) {
-            for (const [code, { col }] of Object.entries(cols)) {
-                let v = num(row[col]);
-                if (!isFinite(v) || v <= 0) continue;
-                if (v > 20) v = v / 1000; // бюлетень — EUR за 1000 л
-                out.push({ week: monday(d), country: code, diesel: Math.round(v * 1000) / 1000, currency: "EUR", source: "EC Weekly Oil Bulletin", updated_at: new Date().toISOString() });
+        if (!date) {
+            for (const r of rows.slice(0, 12)) for (const v of r || []) {
+                const d = toDate(v) || (String(v || "").match(/(\d{1,2}[./]\d{1,2}[./]\d{4}|\d{4}-\d{2}-\d{2})/) ? toDate(String(v).match(/(\d{1,2}[./]\d{1,2}[./]\d{4}|\d{4}-\d{2}-\d{2})/)[1]) : null);
+                if (d && d.getUTCFullYear() > 2020) { date = d; break; }
             }
         }
-        if (out.length) return { sheet: sn, countries: Object.keys(cols), rows: out, latest: data[0]?.d?.toISOString().slice(0, 10) };
+        // заголовок з дизелем
+        let hr = -1, dc = -1;
+        for (let r = 0; r < Math.min(rows.length, 20) && hr < 0; r++) (rows[r] || []).forEach((v, c) => { if (hr < 0 && isDiesel(v)) { hr = r; dc = c; } });
+        if (hr < 0) continue;
+        const out = [];
+        for (let r = hr + 1; r < rows.length; r++) {
+            const row = rows[r] || [];
+            const code = codeOf(row[0]) || codeOf(row[1]);
+            if (!code || !WANT.includes(code)) continue;
+            let v = num(row[dc]);
+            if (!isFinite(v) || v <= 0) continue;
+            if (v > 20) v = v / 1000; // EUR за 1000 л
+            out.push({ country: code, diesel: Math.round(v * 1000) / 1000 });
+        }
+        if (out.length) {
+            const week = monday(date || new Date());
+            return { sheet: sn, latest: week, countries: out.map((x) => x.country), rows: out.map((x) => ({ week, ...x, currency: "EUR", source: "EC Weekly Oil Bulletin", updated_at: new Date().toISOString() })) };
+        }
     }
-    throw new Error("У файлі бюлетеня не знайшлося колонок з дизелем — формат змінився.");
+    throw new Error("У тижневому файлі бюлетеня не знайшлося дизеля — змінився формат.");
 }
 
 // Дизель в Україні: сторінка Мінфіну з таблицею «Дата | Ціна (грн.)» за останні ~2 місяці
@@ -188,7 +203,7 @@ Deno.serve(async (req) => {
     } catch (_) { /* */ }
     if (!(await tokenOk(req)) && !(await staffOk(req))) return json(403, { error: "forbidden" });
     try {
-        if (body.action === "fuel" || body.action === "fuel_ua") {
+        if (body.action === "fuel" || body.action === "fuel_ua" || body.action === "fuel_eu") {
             const out = { ok: true };
             const save = async (rows) => {
                 for (let i = 0; i < rows.length; i += 500) {
@@ -197,14 +212,14 @@ Deno.serve(async (req) => {
                 }
             };
             // Україна (Мінфін) і Європа (Єврокомісія) — незалежно: збій одного не зупиняє інше
-            try {
+            if (body.action !== "fuel_eu") try {
                 const u = await loadUaFuel();
                 await save(u.rows);
                 out.ua = { latest: u.latest, price: u.last, weeks: u.rows.length };
             } catch (e) {
                 out.ua_error = String(e?.message || e);
             }
-            if (body.action === "fuel") {
+            if (body.action !== "fuel_ua") {
                 try {
                     const f = await loadFuel();
                     await save(f.rows);

@@ -72,7 +72,7 @@ select cron.schedule(
     $$ select net.http_post(
            url     := 'https://prbfscwmemshwigiftha.supabase.co/functions/v1/fura-signals',
            headers := jsonb_build_object('content-type', 'application/json', 'x-push-token', (select token from public.push_cron where id = 1)),
-           body    := '{"action":"fuel"}'::jsonb,
+           body    := '{"action":"fuel_eu"}'::jsonb,
            timeout_milliseconds := 60000) $$
 );
 
