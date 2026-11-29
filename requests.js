@@ -1899,6 +1899,8 @@ function openRequestCard(id) {
 
         ${window.furaTargetRate ? window.furaTargetRate.sectionHtml(r) : ""}
 
+        ${window.furaDispatch ? window.furaDispatch.sectionHtml() : ""}
+
         ${chatSectionHtml(r)}
 
         <div id="routeMapBox" style="margin-top:16px"></div>
@@ -1954,6 +1956,7 @@ function openRequestCard(id) {
     initRequestChat(r.id);
     window.furaBids?.mount(r); // ставки перевізників (bids.js)
     window.furaTargetRate?.mount(r); // цільова ставка: логісти + Lardi (target-rate.js)
+    window.furaDispatch?.mount(r); // автопідбір перевізника (dispatch.js)
     window.furikReply?.mount(r); // Фурик підкаже: ціни логісту, відповідь клієнту Sales (furik-reply.js)
 
     // Карта маршруту (route-map.js)
@@ -2324,6 +2327,7 @@ function closeRequestCard() {
     requestCardOverlay.classList.remove("active");
     currentCardRequestId = null;
     window.furaBids?.unmount();
+    window.furaDispatch?.unmount();
     setOpenParam(null);
     showLastInList();
 }

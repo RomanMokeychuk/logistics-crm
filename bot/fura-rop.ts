@@ -251,7 +251,7 @@ async function collect() {
     warnings.length = 0;
     const since = (days: number) => new Date(Date.now() - days * DAY).toISOString();
 
-    const [staff, reqRecent, reqOpen, leads, deals, drafts, replies, threads, messages] = await Promise.all([
+    const [staff, reqRecent, reqOpen, leads, deals, drafts, replies, threads, messages, dispatch] = await Promise.all([
         rows("staff", db.from("staff").select("*").eq("active", true)),
         rows("requests", db.from("requests").select(REQ_FIELDS).gte("created_at", since(150)).limit(5000)),
         rows("requests (відкриті)", db.from("requests").select(REQ_FIELDS).in("status", ["Запит", "Відповідь", "В роботі"]).limit(3000)),
@@ -270,6 +270,8 @@ async function collect() {
             db.from("comm_messages").select("id, thread_id, channel, direction, staff_id, sent_at, ai_intent, ai_has_rate, ai_tone, ai_note")
                 .gte("sent_at", since(30)).order("sent_at").limit(30000),
         ),
+        // Автопідбір (dispatch.sql): запити, де машину шукає / вже підтвердила система
+        rows("dispatch_runs", db.from("dispatch_runs").select("request_id, status").in("status", ["scheduled", "running", "booked"]).limit(1000)),
     ]);
 
     const reqMap = new Map<string, Any>();
@@ -280,7 +282,7 @@ async function collect() {
         ? await rows("sales_prospects", db.from("sales_prospects").select("id, name, stage, owner_id, lead_id").in("id", prospectIds.slice(0, 1000)))
         : [];
 
-    return { staff, requests: [...reqMap.values()], leads, deals, drafts, replies, prospects, threads, messages };
+    return { staff, requests: [...reqMap.values()], leads, deals, drafts, replies, prospects, threads, messages, dispatch };
 }
 
 type Data = Awaited<ReturnType<typeof collect>>;
@@ -432,7 +434,9 @@ function analyze(d: Data, s: Record<string, number>) {
             continue;
         }
 
-        if (r.status === "Запит" && age > s.logist_reply_hours) {
+        // Автопідбір шукає машину або вже підтвердив перевізника — логіста не смикаємо
+        const autoBusy = (d.dispatch || []).some((x: Any) => String(x.request_id) === String(r.id));
+        if (r.status === "Запит" && age > s.logist_reply_hours && !autoBusy) {
             const done = answeredBy(r);
             const logists = requestLogists(r).filter((id) => !done.has(id));
             const pr = age > s.logist_reply_hours * 2 ? 1 : 2;

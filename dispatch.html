@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="uk">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>FURA — Автопідбір</title>
+        <style>
+            body {
+                visibility: hidden;
+            }
+        </style>
+        <link rel="icon" href="favicon.ico?v=3" sizes="any" />
+        <link rel="icon" href="logo.svg?v=3" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3" />
+        <link rel="manifest" href="manifest.webmanifest" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="FURA" />
+        <link rel="preconnect" href="https://prbfscwmemshwigiftha.supabase.co" crossorigin />
+        <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+        <link rel="preconnect" href="https://unpkg.com" crossorigin />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
+        <link rel="stylesheet" href="style.css?v=202611291430" />
+        <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" />
+        <link rel="stylesheet" href="theme.css?v=202611291430" />
+        <link rel="stylesheet" href="agents.css?v=202611291430" />
+        <link rel="stylesheet" href="rop.css?v=202611291430" />
+        <link rel="stylesheet" href="design.css?v=202611291430" />
+        <link rel="stylesheet" href="dispatch.css?v=202611291430" />
+    </head>
+    <body>
+        <aside class="sidebar">
+            <a href="home.html" class="logo" title="Головна сторінка">
+                <img src="logo.svg" alt="" width="28" height="28" style="border-radius: 7px" />
+                <span>FURA</span>
+            </a>
+            <nav class="menu">
+                <a href="dispatch.html" class="active"><i class="bx bx-bolt-circle"></i> Автопідбір</a>
+            </nav>
+        </aside>
+        <script>/* FURA: меню з пам'яті вкладки — одразу, без «блимання» (shell.js потім оновить його) */try{var a=document.querySelector("aside.sidebar"),h=sessionStorage.getItem("fura_sb");if(a&&h&&innerWidth>900){a.innerHTML=h;a.classList.add("fura-sidebar");var p=(location.pathname.split("/").pop()||"home.html").toLowerCase();if(p.indexOf(".")<0)p+=".html";a.querySelectorAll(".fura-nav-item.active").forEach(function(x){x.classList.remove("active")});var l=a.querySelector('.fura-nav-item[href="'+p+'"]');if(l)l.classList.add("active");var n=a.querySelector(".fura-nav");if(n)n.scrollTop=+sessionStorage.getItem("fura_nav_scroll")||0}}catch(e){}</script>
+
+        <button
+            type="button"
+            id="sidebarToggleBtn"
+            class="sidebar-toggle-btn"
+            onclick="toggleSidebar()"
+            title="Сховати/показати бічну панель">
+            <i class="bx bx-chevron-left"></i>
+        </button>
+
+        <main class="main-content agents-page rop-page dsp-page">
+            <header class="top-bar rop-head">
+                <div>
+                    <h1>Автопідбір перевізників</h1>
+                    <p class="ag-sub">
+                        Система сама розсилає запит ставки перевіреним перевізникам у Telegram хвилями (5 → 10 → 15) і,
+                        якщо дозволено, підтверджує ставку, не вищу за цільову. Тут — що вона робить зараз, результати,
+                        налаштування й пул перевізників.
+                    </p>
+                </div>
+                <div class="rop-actions">
+                    <span class="dsp-tg" id="dspTg"></span>
+                    <span class="dsp-switch" id="dspSwitch"></span>
+                </div>
+            </header>
+
+            <section class="rop-kpis" id="dspKpis"></section>
+
+            <section class="ag-card">
+                <div class="ag-card-head">
+                    <h2><i class="bx bx-pulse"></i> Запити в автопідборі</h2>
+                    <select id="dspFilter">
+                        <option value="active">Активні</option>
+                        <option value="booked">Підтверджені</option>
+                        <option value="all">Усі за 30 днів</option>
+                    </select>
+                </div>
+                <div id="dspRuns"></div>
+            </section>
+
+            <div class="ag-grid">
+                <section class="ag-card">
+                    <div class="ag-card-head">
+                        <h2><i class="bx bx-slider-alt"></i> Налаштування</h2>
+                        <span class="ag-hint" id="dspSetHint"></span>
+                    </div>
+                    <form id="dspSettings" class="rop-settings"></form>
+                    <div class="rop-modal-foot">
+                        <span class="ag-hint">Змінювати може керівник. Діє з наступного кроку (до 2 хв).</span>
+                        <button type="button" class="btn btn-primary" id="dspSave"><i class="bx bx-save"></i> Зберегти</button>
+                    </div>
+                </section>
+
+                <section class="ag-card">
+                    <div class="ag-card-head">
+                        <h2><i class="bx bx-shield-quarter"></i> Пул перевізників</h2>
+                    </div>
+                    <p class="ag-hint">
+                        Автоматично пишемо лише перевіреним: є угоди з нами (або «Довірений»), підключені до Telegram, без
+                        негативних відгуків. «Не писати автоматично» — ніколи не отримає автозапит.
+                    </p>
+                    <input type="search" id="dspSearch" class="dsp-search" placeholder="Назва або ЄДРПОУ…" />
+                    <div id="dspCarriers" class="dsp-carriers"></div>
+                </section>
+            </div>
+        </main>
+
+        <div class="ag-toast" id="agToast" role="status" aria-live="polite"></div>
+
+                <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="dispatch-page.js?v=202611291430"></script>
+        <script src="shell.js?v=202611291430"></script>
+        <script src="notify.js?v=202611291430"></script>
+        <script src="lock.js?v=202611291430"></script>
+    </body>
+</html>

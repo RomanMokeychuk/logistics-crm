@@ -1812,6 +1812,7 @@
     }
 
     function offerStatus(o) {
+        if (o.won) return ["won", "✅ Рейс ваш — ставку підтверджено"];
         if (o.closed && o.status !== "asked") return ["closed", "Рейс закрито"];
         if (o.status === "bid") return ["sent", "Ставку надіслано"];
         if (o.status === "refused") return ["refused", "Ви відмовились"];
@@ -1821,7 +1822,7 @@
     function offerCard(o) {
         const q = o.request;
         const [key, label] = offerStatus(o);
-        const editable = !o.closed;
+        const editable = !o.closed && !o.won;
         const showForm = editable && o.status === "asked";
         const my = o.my || {};
         const c = customsLines(q.route);

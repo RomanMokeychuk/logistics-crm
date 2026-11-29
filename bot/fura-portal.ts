@@ -878,7 +878,7 @@ async function carrierTrucks(a: Any, deals: Any[], bids: Any[]) {
 async function carrierHome(a: Any) {
     const cid = String(a.carrier_id);
     const [bidsRes, dealsRes] = await Promise.all([
-        db.from("carrier_bids").select("id, request_id, status, price, currency, load_date, note, truck_plate, created_at, answered_at").eq("carrier_id", cid).order("created_at", { ascending: false }).limit(60),
+        db.from("carrier_bids").select("*").eq("carrier_id", cid).order("created_at", { ascending: false }).limit(60),
         db.from("deals").select("*").eq("carrier_id", cid).order("number", { ascending: false }).limit(200),
     ]);
     const bids = bidsRes.data || [];
@@ -890,12 +890,14 @@ async function carrierHome(a: Any) {
         .map((b: Any) => {
             const r = byId.get(String(b.request_id));
             if (!r) return null;
-            const closed = r.status === "Відмова" || (r.status === "В роботі" && b.status !== "bid") || new Date(b.created_at).getTime() < oldLimit;
+            // Автопідбір: won_at — рейс підтверджено цьому перевізнику, lost_at — обрали іншого
+            const closed = !!b.lost_at || r.status === "Відмова" || (r.status === "В роботі" && b.status !== "bid" && !b.won_at) || new Date(b.created_at).getTime() < oldLimit;
             if (closed && b.status === "asked") return null; // не встиг відповісти — рейс закрито, не показуємо
             return {
                 id: b.id,
                 status: b.status,
                 closed,
+                won: !!b.won_at,
                 asked_at: b.created_at,
                 my: { price: b.price, currency: b.currency, load_date: b.load_date, note: b.note, truck_plate: b.truck_plate, at: b.answered_at },
                 request: {
@@ -940,6 +942,8 @@ async function carrierBid(a: Any, body: Any, ip: string) {
     if (!b || String(b.carrier_id) !== String(a.carrier_id)) fail(404, "Пропозицію не знайдено.");
     const { data: r } = await db.from("requests").select("id, status, load_country, unload_country, desired_date, logistician_ids, sales_id").eq("id", b!.request_id).maybeSingle();
     if (!r || r.status === "Відмова") fail(400, "Цей рейс уже неактуальний.");
+    if (b!.won_at) fail(400, "Ставку вже підтверджено — рейс ваш. Змінити її можна лише через логіста.");
+    if (b!.lost_at) fail(400, "Рейс уже закрито — обрали іншу машину.");
     const refuse = !!body.refuse;
     const note = str(body.note, 500);
     let patch: Any;
@@ -967,6 +971,21 @@ async function carrierBid(a: Any, body: Any, ip: string) {
         fail(500, "Не вдалося зберегти. Спробуйте ще раз.");
     }
     await log(a.id, refuse ? "bid_refuse" : "bid", { bid_id: b!.id, request_id: r!.id, price: patch.price ?? null }, ip);
+    // Автопідбір: оцінити ставку одразу (ставка ≤ цільової — підтвердить за секунди, якщо це ввімкнено)
+    if (!refuse) {
+        try {
+            const { data: pc } = await db.from("push_cron").select("token").eq("id", 1).maybeSingle();
+            if (pc?.token) {
+                await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/fura-dispatch`, {
+                    method: "POST",
+                    headers: { "content-type": "application/json", "x-push-token": pc.token },
+                    body: JSON.stringify({ action: "evaluate", request_id: r!.id }),
+                });
+            }
+        } catch (e) {
+            console.error("fura-dispatch:", e);
+        }
+    }
     const route = `${esc(r!.load_country || "?")} → ${esc(r!.unload_country || "?")}`;
     await notifyStaff(
         [b!.created_by, ...(Array.isArray(r!.logistician_ids) ? r!.logistician_ids : [])],

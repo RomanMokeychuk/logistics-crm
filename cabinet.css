@@ -131,7 +131,7 @@ input[type="date"].cb-in { min-width: 0; min-height: 44px; }
 .cb-mini { min-width: 0; display: grid; gap: 4px; font-size: 12px; color: var(--muted); font-weight: 600; }
 
 .cb-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 20px; background: var(--info-bg); color: var(--info); white-space: nowrap; }
-.cb-st-done, .cb-rs-accepted, .cb-os-sent, .cb-paid { background: var(--ok-bg); color: var(--ok); }
+.cb-st-done, .cb-rs-accepted, .cb-os-sent, .cb-os-won, .cb-paid { background: var(--ok-bg); color: var(--ok); }
 .cb-st-road, .cb-rs-search, .cb-rs-quote { background: var(--info-bg); color: var(--info); }
 .cb-st-plan { background: #f1f5f9; color: #475569; }
 .cb-rs-offer, .cb-os-wait, .cb-unpaid, .cb-rs-discuss { background: var(--warn-bg); color: var(--warn); }

@@ -153,6 +153,7 @@
                 { href: "home.html", icon: "bx-home-alt", label: "Головна" },
                 { href: "reports.html", icon: "bx-bar-chart-alt-2", label: "Підсумки" },
                 { href: "rop.html", icon: "bx-crown", label: "РОП", only: ["head", "admin"] },
+                { href: "dispatch.html", icon: "bx-bolt-circle", label: "Автопідбір", only: ["head", "admin", "logist"] },
                 { href: "requests.html", icon: "bx-list-ul", label: "Запити" },
                 { href: "notebook.html", icon: "bx-notepad", label: "Блокнот" },
                 { href: "deals.html", icon: "bx-file", label: "Угоди" },
@@ -444,7 +445,7 @@
         css.href = "mobile.css?v=202611261159";
         document.head.appendChild(css);
         addScript("mobile-ux.js?v=202611261159");
-        addScript("mobile-kit.js?v=202611281300");
+        addScript("mobile-kit.js?v=202611291430");
 
         const backdrop = document.createElement("div");
         backdrop.className = "fura-menu-backdrop";
