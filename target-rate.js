@@ -44,6 +44,8 @@
     const money = (v, cur) => `${Math.round(v).toLocaleString("uk-UA").replace(/ /g, " ")} ${cur || ""}`.trim();
     const dmy = (v) => (v ? String(v).slice(0, 10).split("-").reverse().slice(0, 2).join(".") : "");
     const isOld = (v) => new Date(v || 0).getTime() < Date.now() - FRESH_DAYS * 864e5;
+    // Sales бачить лише ціну (без імен перевізників, джерел і списку)
+    const salesOnly = () => typeof currentStaff !== "undefined" && currentStaff && typeof hasRole === "function" && hasRole(currentStaff, ["sales"]) && !hasRole(currentStaff, ["logist", "head", "admin"]);
     const canEdit = () => typeof currentStaff !== "undefined" && currentStaff && typeof hasRole === "function" && hasRole(currentStaff, ["logist", "head", "admin"]);
 
     /* ---------- Місце: місто, квадрат (2 цифри індексу), регіон ---------- */
@@ -447,7 +449,7 @@
         const main = manual
             ? `<b class="tr-big">${money(num(r.target_price), cur)}</b>${fx(num(r.target_price), cur)}<span class="tr-hint">вказав ${esc(r.target_by || "логіст")}${auto ? ` · розрахунок ≈ ${auto}${t.lo && t.hi ? ` (від ${money(t.lo)} до ${money(t.hi)})` : ""}` : ""}</span>`
             : auto
-              ? `<b class="tr-big">≈ ${auto}</b>${fx(t.target, t.cur)}${t.lo && t.hi && t.lo !== t.hi ? `<span class="tr-range">від <b>${money(t.lo)}</b> до <b>${money(t.hi, t.cur)}</b>${fxRange(t.lo, t.hi, t.cur)}</span>` : ""}${trendHtml(t.trend, t.cur, true)}<span class="tr-hint">${t.used > 1 ? "середнє джерел нижче" : t.logist ? "за відповідями логістів" : "за Lardi"}${t.weak ? " · мало даних, орієнтуйтесь обережно" : ""}</span>`
+              ? `<b class="tr-big">≈ ${auto}</b>${fx(t.target, t.cur)}${t.lo && t.hi && t.lo !== t.hi ? `<span class="tr-range">від <b>${money(t.lo)}</b> до <b>${money(t.hi, t.cur)}</b>${fxRange(t.lo, t.hi, t.cur)}</span>` : ""}${trendHtml(t.trend, t.cur, true)}<span class="tr-hint">${salesOnly() ? "орієнтовна ціна перевізника, без нашої націнки" : t.used > 1 ? "за відповідями логістів і Lardi" : t.logist ? "за відповідями логістів" : "за Lardi"}${t.weak ? " · мало даних, орієнтуйтесь обережно" : ""}</span>`
               : `<b class="tr-big tr-muted">не визначено</b><span class="tr-hint">на цьому напрямку поки немає цін</span>`;
         return `
             <div class="tr-main">${main}
@@ -461,10 +463,12 @@
                 <select class="tr-cur">${["EUR", "USD", "UAH", "PLN"].map((c) => `<option ${c === cur ? "selected" : ""}>${c}</option>`).join("")}</select>
                 <button type="button" class="tr-btn tr-save" data-tr="save">Зберегти</button>
             </div>
+            ${salesOnly() || !t ? "" : `<details class="tr-det"><summary>Детальніше: джерела, курс, звідки ціни</summary>
             ${t ? `<div class="tr-srcs">${srcLine(t.logist, "Логісти")}${srcLine(t.lardi, "Lardi вантажі")}${srcLine(t.trucks, "Lardi машини")}</div>` : ""}
             ${FX ? `<div class="tr-hint tr-upd">Курс НБУ${FX.date ? ` на ${esc(FX.date)}` : ""}: 1 € = ${String(FX.EUR.toFixed(2)).replace(".", ",")} грн · 1 $ = ${String((FX.USD || 0).toFixed(2)).replace(".", ",")} грн</div>` : ""}
             ${t?.lardiAt ? `<div class="tr-hint tr-upd"><i class='bx bx-refresh'></i> Lardi оновлюється автоматично ~3 рази на день · останнє оновлення ${new Date(t.lardiAt).toLocaleString("uk-UA", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</div>` : ""}
             ${t && (t.logist || t.lardi || t.trucks) ? `<details class="tr-more"><summary>Звідки ціни</summary>${listHtml(t)}</details>` : ""}
+            </details>`}
             <div class="tr-msg" role="status"></div>`;
     }
 
@@ -588,7 +592,7 @@
             @media(max-width:1100px){.tr-srcs{grid-template-columns:1fr}}
             .tr-src{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:14px}
             .tr-src-name{font-size:12px;font-weight:700;color:#475569;min-width:52px}
-            .tr-more{margin-top:8px;font-size:13px}.tr-more summary{cursor:pointer;color:#1d5bd8;font-weight:600}
+            .tr-det{margin-top:8px;font-size:13px}.tr-det>summary{cursor:pointer;color:#6b7280;font-weight:600;list-style:none}.tr-det>summary::before{content:"▸ "}.tr-det[open]>summary::before{content:"▾ "}.tr-more{margin-top:8px;font-size:13px}.tr-more summary{cursor:pointer;color:#1d5bd8;font-weight:600}
             .tr-sub{font-size:12px;font-weight:700;color:#475569;margin:8px 0 2px}
             .tr-it{display:grid;grid-template-columns:10px 44px 1fr auto;gap:8px;align-items:center;padding:3px 0;border-bottom:1px dashed #eef1f5;color:inherit;text-decoration:none}
             a.tr-it:hover{background:#f8fafc}
