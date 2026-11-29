@@ -1209,3 +1209,10 @@ tr.row-flash > td { animation: d-row-flash-gold 2.4s ease-out; }
     }
     body.sidebar-collapsed:has(.fura-sidebar.sb-peek) .sidebar-toggle-btn, body.sidebar-collapsed:has(.fura-sidebar.sb-peek) #sidebarToggleBtn { z-index: 1201; left: 236px !important; }
 }
+
+/* «Контакт видалено · ↩ Повернути» */
+.qe-undo { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 100000; display: flex; align-items: center; gap: 14px;
+    background: #1e293b; color: #fff; padding: 10px 12px 10px 16px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.25); font-size: 14px; animation: qeUndoIn .18s ease-out; }
+.qe-undo button { border: 0; background: #fbbf24; color: #1e293b; font-weight: 700; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+.qe-undo button:hover { background: #fcd34d; }
+@keyframes qeUndoIn { from { opacity: 0; transform: translate(-50%, 8px); } }

@@ -2599,15 +2599,11 @@ function carrierPopupReady(id) {
             const el = tool.closest("[data-qe]");
             if (!el) return;
             const del = tool.classList.contains("qe-x");
-            if (del && !confirm("Видалити цей контакт?")) return;
             if (open) await save();
             if (open) return;
             const again = body.querySelector(`[data-qe="${el.dataset.qe}"]`) || el;
             start(again.isConnected ? again : el);
-            if (del && open) {
-                open.el.querySelectorAll("[data-f]").forEach((i) => (i.value = ""));
-                save();
-            }
+            if (del && open) await deleteOpenContact();
             return;
         }
         // «＋ додати / змінити» — показати всі варіанти (або згорнути до вибраних)
@@ -2646,11 +2642,7 @@ function carrierPopupReady(id) {
         if (open && open.el.contains(e.target)) {
             if (e.target.closest(".qe-save")) save();
             else if (e.target.closest(".qe-cancel")) cancel();
-            else if (e.target.closest(".qe-del")) {
-                if (!confirm("Видалити цей контакт?")) return;
-                open.el.querySelectorAll("[data-f]").forEach((i) => (i.value = ""));
-                save();
-            }
+            else if (e.target.closest(".qe-del")) deleteOpenContact();
             else if (e.target.closest(".qe-chip")) {
                 const chip = e.target.closest(".qe-chip").dataset.chip;
                 const inp = open.el.querySelector('[data-f="trailer_type"]');
@@ -2681,6 +2673,34 @@ function carrierPopupReady(id) {
         // Але якщо мишку натиснули В полі (виділяли текст) і відпустили поза ним — це не клік повз, нічого не закриваємо.
         if (open && !downInEditor) await save();
     });
+    // Видалення контакту — без питання «Ви впевнені?», натомість кілька секунд можна «↩ Повернути»
+    const CONTACT_F = ["contact_person_1", "phone_1", "contact_person_2", "phone_2", "extra_contacts"];
+    async function deleteOpenContact() {
+        const item = itemNow();
+        if (!open || !item) return;
+        const before = Object.fromEntries(CONTACT_F.map((k) => [k, k === "extra_contacts" ? extraContactsOf(item) : item[k] ?? null]));
+        const id = item.id;
+        open.el.querySelectorAll("[data-f]").forEach((i) => (i.value = ""));
+        await save();
+        if (open) return; // не збереглося
+        undoToast("Контакт видалено", async () => {
+            const res = await sbClient.from("carriers").update(before).eq("id", id).select("*");
+            if (res.error || !res.data?.length) return alert("Не вдалося повернути: " + (res.error?.message || "немає прав"));
+            const idx = allCarriersCache.findIndex((c) => String(c.id) === String(id));
+            if (idx >= 0) { allCarriersCache[idx] = { ...allCarriersCache[idx], ...(res.data.find((r) => String(r.id) === String(id)) || {}), ...before }; if (typeof prepCarrierSearch === "function") prepCarrierSearch(allCarriersCache[idx]); }
+            if (String(currentCardCarrierId) === String(id)) rerender(id);
+        });
+    }
+    function undoToast(text, onUndo) {
+        document.getElementById("qeUndo")?.remove();
+        const t = document.createElement("div");
+        t.id = "qeUndo";
+        t.className = "qe-undo";
+        t.innerHTML = `<span>${escapeHtml(text)}</span><button type="button">↩ Повернути</button>`;
+        document.body.appendChild(t);
+        const timer = setTimeout(() => t.remove(), 7000);
+        t.querySelector("button").addEventListener("click", () => { clearTimeout(timer); t.remove(); onUndo(); });
+    }
     let downInEditor = false;
     body.addEventListener("mousedown", (e) => { downInEditor = !!(open && open.el.contains(e.target)); }, true);
     body.addEventListener("input", (e) => {
