@@ -2677,9 +2677,12 @@ function carrierPopupReady(id) {
             open && (open.html = "", open.temp = slot);
             return;
         }
-        // Клік повз поле, яке редагуєте, — зміни зберігаються (як у Google Таблицях)
-        if (open) await save();
+        // Клік повз поле, яке редагуєте, — зміни зберігаються (як у Google Таблицях).
+        // Але якщо мишку натиснули В полі (виділяли текст) і відпустили поза ним — це не клік повз, нічого не закриваємо.
+        if (open && !downInEditor) await save();
     });
+    let downInEditor = false;
+    body.addEventListener("mousedown", (e) => { downInEditor = !!(open && open.el.contains(e.target)); }, true);
     body.addEventListener("input", (e) => {
         if (open && e.target.dataset.f === "trailer_type") paintChips(open.el);
     });
