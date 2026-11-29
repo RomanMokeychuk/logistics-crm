@@ -589,8 +589,8 @@ html.fura-cpop #carrierCardOverlay .carrier-card-modal,
 #carrierCardBody .qe-block { padding: 4px 6px; margin: 0 -6px 4px; }
 /* ✎ змінити / ✕ видалити — справжні кнопки, видно при наведенні (на телефоні — завжди) */
 #carrierCardBody .qe-pen, #carrierCardBody .qe-x {
-    border: 0; background: transparent; cursor: pointer; font-size: 13px; line-height: 1; padding: 4px 5px; border-radius: 6px;
-    color: #2563eb; opacity: 0; transition: opacity .12s, background .12s;
+    border: 0; background: transparent; cursor: pointer; font-size: 14px; line-height: 1; padding: 4px 5px; border-radius: 6px;
+    color: #2563eb; opacity: .55; transition: opacity .12s, background .12s;
 }
 #carrierCardBody .qe-x { color: #dc2626; }
 #carrierCardBody .qe-pen:hover { background: rgba(37, 99, 235, .12); }
@@ -601,7 +601,10 @@ html.fura-cpop #carrierCardOverlay .carrier-card-modal,
 #carrierCardBody .card-row.qe:hover .qe-pen, #carrierCardBody .qe-block:hover .qe-pen, #carrierCardBody .qe-block:hover .qe-x,
 #carrierCardBody .qe-pen:focus, #carrierCardBody .qe-x:focus { opacity: .85; }
 #carrierCardBody .qe-on .qe-pen, #carrierCardBody .qe-on .qe-x { display: none; }
-@media (hover: none) { #carrierCardBody .qe-pen, #carrierCardBody .qe-x { opacity: .7; } }
+#carrierCardBody .qe-block:not(.qe-contact) { padding-right: 30px; }
+#carrierCardBody .qe-block:not(.qe-contact) > .qe-pen { position: absolute; right: 4px; top: 4px; }
+#carrierCardBody .qe-pen:hover, #carrierCardBody .qe-x:hover { opacity: 1 !important; }
+@media (hover: none) { #carrierCardBody .qe-pen, #carrierCardBody .qe-x { opacity: .75; } }
 #carrierCardBody .card-row.qe .card-row-value { position: relative; padding-right: 22px; }
 #carrierCardBody .qe-add { color: #94a3b8; font-size: 12.5px; }
 #carrierCardBody .card-stars .qe-star { cursor: pointer; transition: transform .12s; }

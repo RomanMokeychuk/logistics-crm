@@ -943,7 +943,7 @@ function openCarrierCard(id) {
 
             <div class="card-section card-section-wide">
                 <div class="card-section-title">📝 Нотатки</div>
-                <div class="card-block-text qe qe-block" data-qe="notes" title="Двічі натисніть, щоб змінити">${notesHtml || '<span class="qe-add">+ Додати замітку</span>'}</div>
+                <div class="card-block-text qe qe-block" data-qe="notes" title="Двічі натисніть або ✎, щоб змінити">${notesHtml || '<span class="qe-add">+ Додати замітку</span>'}<button type="button" class="qe-pen" title="Змінити замітку">✎</button></div>
             </div>
         </div>
     `;
