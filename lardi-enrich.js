@@ -356,7 +356,7 @@
             const nm = String(c[`contact_person_${n}`] || "").trim();
             if (!ph) continue;
             const x = d.contacts.find((p) => p.name && !GENERIC.test(p.name) && digits(p.phone).slice(-9) === ph);
-            if (!x || sameMan(x.name, nm)) continue;
+            if (!x || (nm && sameMan(x.name, nm))) continue; // порожнє ім'я біля телефону — теж підставляємо з Lardi
             // директор / «Офіс» → одразу позначено; інше ім'я, яке ввели вручну, — пропонуємо, але без галочки
             ch.push({ field: `contact_person_${n}`, label: `Ім'я до телефону ${c[`phone_${n}`]}`, old: nm, new: x.name, off: !notPerson(nm) });
         }
