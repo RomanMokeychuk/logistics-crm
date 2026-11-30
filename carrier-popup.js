@@ -110,7 +110,7 @@
         frame.addEventListener("load", () => {
             try {
                 const loc = frame.contentWindow.location;
-                if (!/carriers\.html$/.test(loc.pathname) && loc.href !== "about:blank") window.location.href = loc.href;
+                if (loc.href !== "about:blank" && !/\/carriers(\.html)?\/?$/.test(loc.pathname)) window.location.href = loc.href; // Cloudflare подає /carriers без .html
             } catch (_) { /* */ }
         });
         wrap.appendChild(frame);
