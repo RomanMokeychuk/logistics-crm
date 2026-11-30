@@ -128,7 +128,7 @@
         const from = r.desired_date ? dayStart(new Date(r.desired_date + "T00:00:00")) : dayStart(new Date());
         const to = r.desired_date_to ? dayStart(new Date(r.desired_date_to + "T00:00:00")) : new Date(from.getTime() + 2 * DAY);
         return {
-            load, unload, abroadLoad, bodies,
+            r, load, unload, abroadLoad, bodies,
             exits: EXITS[load] || [],
             transit: TRANSIT[load] ?? 2,
             from, to,
@@ -250,7 +250,7 @@
             });
             exp.set(k, list);
         });
-        const loadCity = simple(String(current?.r?.load_address || "").split(/[,(]/)[0]);
+        const loadCity = simple(String((p.r || current?.r)?.load_address || "").split(/[,(]/)[0]);
 
         // Куди, ймовірно, їде машина з вантажем: її власні рейси > рейси перевізника через цей кордон > усі рейси перевізника
         function predict(t) {
@@ -869,5 +869,7 @@
         render();
     });
 
-    window.furaQueueMatch = { buttonHtml, open, _test: { paramsOf, rank, parseWhen, normPlate, cpKey } };
+    // Те саме ядро підбору — для «↩ Зворотні» (return-hints.js): підказки по всіх запитах логіста
+    const lib = { paramsOf, loadTrucks, loadContext, rank, parseWhen, normPlate, cpKey, cpShort, keyCode, nice, fmtDay, fmtDT, firstName, greet, phoneD, isUA };
+    window.furaQueueMatch = { buttonHtml, open, lib, _test: { paramsOf, rank, parseWhen, normPlate, cpKey } };
 })();

@@ -1,0 +1,33 @@
+/* FURA — «↩ Зворотні» (return-hints.js) */
+.rh-btn { position: relative; }
+.rh-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 4px; border-radius: 999px; background: #f97316; color: #fff; font-size: 12px; font-weight: 800; }
+.rh-badge[hidden] { display: none; }
+.rh-modal { max-width: 920px; }
+.rh-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: var(--f-muted, #6b7280); }
+.rh-warn { background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; border-radius: 10px; padding: 8px 12px; font-size: 13px; }
+.rh-warn[hidden] { display: none; }
+.rh-card { border: 1px solid var(--f-line, #e4e8ef); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; background: #fff; }
+.rh-card .qm-c-head { display: flex; align-items: center; gap: 8px; }
+.rh-card .qm-score { margin-left: auto; }
+.rh-card .qm-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rh-reqs { display: flex; flex-direction: column; gap: 4px; }
+.rh-req { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 6px 8px; border-radius: 8px; background: #f7f9fc; cursor: pointer; }
+.rh-req input { width: 16px; height: 16px; margin: 0; flex: 0 0 auto; }
+.rh-req span:nth-child(2) { flex: 1 1 auto; min-width: 0; }
+.rh-req small { color: var(--f-muted, #6b7280); }
+.rh-rs { font-weight: 700; color: #1d5bd8; font-size: 12px; }
+.rh-td summary { cursor: pointer; font-size: 13px; color: #1d5bd8; }
+.rh-text { width: 100%; box-sizing: border-box; margin-top: 6px; border: 1px solid var(--f-line, #e4e8ef); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 13px; resize: vertical; }
+.rh-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rh-acts .btn { padding: 6px 12px; font-size: 13px; }
+.rh-acts .qm-whyd { margin-left: auto; font-size: 12px; }
+.rh-acts .qm-whyd summary { cursor: pointer; color: var(--f-muted, #6b7280); }
+.rh-done { font-size: 13px; font-weight: 600; color: #146c3a; }
+.rh-done[hidden] { display: none; }
+.rh-card.sent { background: #f3fbf6; border-color: #b7e4c7; }
+.rh-card.sent .rh-go { opacity: 0.55; }
+.rh-card.skipped { display: none; }
+@media (max-width: 640px) {
+    .rh-acts .qm-whyd { margin-left: 0; width: 100%; }
+    .rh-req { align-items: flex-start; }
+}
