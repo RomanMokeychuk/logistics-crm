@@ -106,6 +106,13 @@
         frame.title = "Картка перевізника";
         frame.src = `carriers.html?cpop=1&open=${encodeURIComponent(id)}&t=${Date.now()}`; // t= — завжди свіжа версія картки, без старого кешу
         setParam(id);
+        // якщо всередині картки відкрили іншу сторінку FURA (напр. пошту зі сповіщення) — відкриваємо її як звичайно, на весь екран
+        frame.addEventListener("load", () => {
+            try {
+                const loc = frame.contentWindow.location;
+                if (!/carriers\.html$/.test(loc.pathname) && loc.href !== "about:blank") window.location.href = loc.href;
+            } catch (_) { /* */ }
+        });
         wrap.appendChild(frame);
         wrap.classList.add("active");
         document.documentElement.style.overflow = "hidden";

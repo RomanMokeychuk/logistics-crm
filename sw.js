@@ -20,7 +20,9 @@ self.addEventListener("notificationclick", (e) => {
     const url = new URL(e.notification.data?.url || "home.html", self.registration.scope).href;
     e.waitUntil((async () => {
         const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-        const mine = all.find((c) => c.url.startsWith(self.registration.scope));
+        // лише головне вікно FURA, не вбудоване (картка перевізника в «Черзі» — це iframe; туди пошту відкривати не можна)
+        const mine = all.find((c) => c.frameType !== "nested" && c.url.startsWith(self.registration.scope) && c.focused)
+            || all.find((c) => c.frameType !== "nested" && c.url.startsWith(self.registration.scope));
         if (mine) {
             try { await mine.focus(); } catch (_) { /* */ }
             try { return await mine.navigate(url); } catch (_) { /* */ }
