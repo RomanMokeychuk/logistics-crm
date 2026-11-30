@@ -1357,3 +1357,5 @@ body.rq-archive-mode #openRequestModalBtn { display: none; }
 .rq-info-msg { background: #fee2e2; color: #b42318; font-weight: 600; animation: rqInfoPulse 1.6s ease-in-out 3; }
 @keyframes rqInfoPulse { 50% { box-shadow: 0 0 0 4px rgba(239, 68, 68, .18); } }
 @media (max-width: 900px) { .rq-sec-info { max-width: 100%; white-space: normal; } }
+.req-no { display: inline-block; font-weight: 700; color: #92400e; background: #fef3c7; border-radius: 6px; padding: 1px 6px; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.req-no-big { font-size: 0.8em; vertical-align: middle; margin-right: 4px; }

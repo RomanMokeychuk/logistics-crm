@@ -781,6 +781,7 @@ function renderRequests() {
         if (isArchived(r) !== showArchive) return false;
         if (!query) return true;
         const haystack = [
+            r.req_no ? `№${r.req_no} № ${r.req_no} #${r.req_no} ${r.req_no}` : "",
             r.client,
             r.request_type,
             r.cargo,
@@ -867,7 +868,7 @@ function renderRequests() {
             state === "new" ? `<span class="new-badge">new</span>` : "";
 
         tr.innerHTML = `
-            <td class="cell-num">${index + 1}</td>
+            <td class="cell-num">${r.req_no ? `<span class="req-no" title="Номер запиту — постійний">№ ${r.req_no}</span>` : index + 1}</td>
             <td class="cell-client">${newBadge}<strong>${escapeHtml(r.client) || "—"}</strong></td>
             <td>${typeBadge(r.request_type)}</td>
             <td class="cell-country">${countryBadge(r.load_country)}</td>
@@ -1852,7 +1853,7 @@ function openRequestCard(id) {
         <div class="card-header-block">
             <div class="request-card-icon"><i class='bx bx-package'></i></div>
             <div class="card-header-info">
-                <div class="card-title">${escapeHtml(r.client) || "—"}</div>
+                <div class="card-title">${r.req_no ? `<span class="req-no req-no-big" title="Номер запиту — постійний">№ ${r.req_no}</span> ` : ""}${escapeHtml(r.client) || "—"}</div>
                 <div class="card-subtitle">${routeText || "Маршрут не вказано"}</div>
                 <div class="card-type">${typeBadge(r.request_type)}</div>
                 <div class="card-header-badges">
@@ -3165,6 +3166,7 @@ function openAnswerModal(id) {
         .filter(Boolean)
         .join(" → ");
     document.getElementById("answerModalSubtitle").textContent = [
+        r.req_no ? `№ ${r.req_no}` : "",
         r.client,
         route,
     ]

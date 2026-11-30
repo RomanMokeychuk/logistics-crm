@@ -455,7 +455,7 @@
         css.href = "mobile.css?v=202611261159";
         document.head.appendChild(css);
         addScript("mobile-ux.js?v=202611261159");
-        addScript("mobile-kit.js?v=202611300005");
+        addScript("mobile-kit.js?v=202611300945");
 
         const backdrop = document.createElement("div");
         backdrop.className = "fura-menu-backdrop";
