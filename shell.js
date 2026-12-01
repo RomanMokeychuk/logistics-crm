@@ -15,11 +15,11 @@
             document.documentElement.classList.add("fura-cpop");
             const css = document.createElement("link");
             css.rel = "stylesheet";
-            css.href = "mobile.css?v=202611261159";
+            css.href = "mobile.css?v=202612010915";
             document.head.appendChild(css);
             // Номер телефону → дзвінок / Viber / WhatsApp / Telegram — і в картці у вікні
             const pl = document.createElement("script");
-            pl.src = "phone-links.js?v=202611261159";
+            pl.src = "phone-links.js?v=202612010915";
             document.head.appendChild(pl);
             // Посилання з картки на інші сторінки CRM відкриваємо в головному вікні, а не всередині картки
             document.addEventListener(
@@ -104,6 +104,18 @@
         document.addEventListener("pointerdown", fix, true);
         document.addEventListener("keydown", (e) => { if (e.key === "Enter") fix(e); }, true);
         document.addEventListener("click", fix, true);
+        // Виділяли текст у вікні й відпустили мишку на темному тлі навколо — це не «клік повз», вікно не закриваємо
+        let downAt = null;
+        document.addEventListener("mousedown", (e) => { downAt = e.target; }, true);
+        document.addEventListener("click", (e) => {
+            const t = e.target, d = downAt;
+            downAt = null;
+            if (!d || d === t || !(t instanceof Element) || !t.contains(d)) return;
+            if (t.matches('.modal-overlay, [class*="overlay"], [class*="Overlay"], [id$="Overlay"], .fura-cpop, [class*="backdrop"]')) {
+                e.stopImmediatePropagation();
+                e.preventDefault();
+            }
+        }, true);
         // Усі посилання на Lardi відкриваються в ОДНІЙ вкладці «Lardi»: наступне посилання просто оновлює її, а не плодить нові.
         // Cmd/Ctrl/Shift + клік — як завжди, нова вкладка.
         document.addEventListener("click", (e) => {
@@ -452,9 +464,9 @@
     function setupMobileMenu() {
         const css = document.createElement("link");
         css.rel = "stylesheet";
-        css.href = "mobile.css?v=202611261159";
+        css.href = "mobile.css?v=202612010915";
         document.head.appendChild(css);
-        addScript("mobile-ux.js?v=202611261159");
+        addScript("mobile-ux.js?v=202612010915");
         addScript("mobile-kit.js?v=202611302205");
 
         const backdrop = document.createElement("div");
@@ -634,7 +646,7 @@
         keepSessionFresh();
         checkClock();
         // Клік по назві перевізника будь-де — повна картка у вікні (carrier-popup.js)
-        if (!window.furaCarrierPopup) addScript("carrier-popup.js?v=202611261159");
+        if (!window.furaCarrierPopup) addScript("carrier-popup.js?v=202612010915");
         const label = buildSidebar();
         paintNavBadges();
         keepSidebarScroll();
@@ -645,19 +657,19 @@
         fillUser();
         loadAssistant();
         // Номер телефону → дзвінок / Viber / WhatsApp / Telegram (phone-links.js)
-        addScript("phone-links.js?v=202611261159");
+        addScript("phone-links.js?v=202612010915");
         // ✨ Помічник тексту в полях для листів і повідомлень (ai-writer.js)
-        addScript("ai-writer.js?v=202611261159");
+        addScript("ai-writer.js?v=202612010915");
         // Один пошук на всю CRM у верхній смузі (global-search.js)
         if (window.top === window.self) {
-            addScript("global-search.js?v=202611261159");
+            addScript("global-search.js?v=202612010915");
             // Фурик (персонаж внизу справа) вимкнено на прохання — furik.js не завантажуємо
             // «Зараз у FURA» — хто з колег онлайн (presence.js)
-            addScript("presence.js?v=202611261159");
+            addScript("presence.js?v=202612010915");
             // Сповіщення: обрана (★) машина з «Черги» пройшла кордон (watch-notify.js)
             addScript("watch-notify.js?v=202610251500");
             // Нові листи на пошті → сповіщення (mail-watch.js)
-            addScript("mail-watch.js?v=202611261159");
+            addScript("mail-watch.js?v=202612010915");
         }
     }
 
