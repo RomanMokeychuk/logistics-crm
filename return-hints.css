@@ -31,3 +31,20 @@
     .rh-acts .qm-whyd { margin-left: 0; width: 100%; }
     .rh-req { align-items: flex-start; }
 }
+
+/* Месенджер і налаштування тексту (як у «Написати перевізникам») */
+.rh-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 10px 0 4px; font-size: 13px; }
+.rh-msgr { display: inline-flex; border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; }
+.rh-msgr button { border: 0; background: #fff; padding: 6px 12px; cursor: pointer; font: inherit; color: #374151; display: inline-flex; align-items: center; gap: 4px; }
+.rh-msgr button + button { border-left: 1px solid #e5e7eb; }
+.rh-msgr button.on { background: #1d5bd8; color: #fff; }
+.rh-msgr button[data-rh-msgr="viber"].on { background: #7360f2; }
+.rh-msgr button[data-rh-msgr="whatsapp"].on { background: #25d366; }
+.rh-msgr button[data-rh-msgr="telegram"].on { background: #229ed9; }
+.rh-opt { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; }
+.rh-o-price, .rh-o-sign { border: 1px solid #e5e7eb; border-radius: 8px; padding: 6px 10px; font: inherit; }
+.rh-o-price { width: 160px; }
+.rh-o-sign { flex: 1 1 240px; min-width: 200px; }
+.rh-o-note { flex-basis: 100%; color: #15803d; font-size: 12px; }
+.rh-go .bx { font-size: 16px; vertical-align: -3px; }
+.rh-opts [hidden] { display: none !important; }

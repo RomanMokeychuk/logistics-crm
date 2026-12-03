@@ -194,14 +194,43 @@
         return [`📍 ${city(r.load_address, r.load_country)} → ${city(r.unload_address, r.unload_country)}`, `📅 ${date}`, r.transport_type, r.weight]
             .filter(Boolean).join(" · ");
     }
+    /* ---------- Налаштування тексту (як у «Написати перевізникам») ---------- */
+    const LS = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (_) { return d; } };
+    const LSset = (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* */ } };
+    const MSGR = {
+        viber: { name: "Viber", ico: "bxl-viber" },
+        whatsapp: { name: "WhatsApp", ico: "bxl-whatsapp" },
+        telegram: { name: "Telegram", ico: "bxl-telegram" },
+    };
+    const opt = {
+        get msgr() { const m = LS("fura_rh_msgr", "viber"); return MSGR[m] ? m : "viber"; },
+        get sign() { return LS("fura_bc_sign", ""); },
+        get price() { return LS("fura_rh_price", ""); },
+        get greet() { return LS("fura_vq_pers", "1") !== "0"; },
+        get short() { return LS("fura_rh_short", "0") === "1"; },
+    };
+    function shortLine(r) {
+        const L = lib();
+        const city = (addr, cc) => String(addr || "").split(",")[0].trim() || L.nice(String(cc || "").toUpperCase());
+        const p = L.paramsOf(r);
+        const date = r.desired_date ? L.fmtDay(p.from) : "";
+        return [`${city(r.load_address, r.load_country)}→${city(r.unload_address, r.unload_country)}`, date, String(r.transport_type || "").toLowerCase()].filter(Boolean).join(" ");
+    }
     function textFor(g, items, who) {
         const L = lib();
         const countries = [...new Set(items.map(({ r }) => String(r.load_country || "").trim().toUpperCase()))];
         const from = countries.length === 1 ? ` з ${genitive(countries[0])}` : "";
         const n = L.firstName(who);
-        return `${L.greet()}${n ? ", " + n : ""}! Якщо шукаєте зворотне завантаження${from} — маємо:\n` +
+        const hi = opt.greet ? `${L.greet()}${n ? ", " + n : ""}! ` : "";
+        const price = opt.price.trim();
+        if (opt.short) {  // коротко — щоб Viber вставив текст у поле сам (≈ до 95 символів)
+            const more = items.length > 1 ? ` (+${items.length - 1})` : "";
+            return `${hi}Зворотне${from}: ${shortLine(items[0].r)}${more}.${price ? " Ціна: " + price + "." : ""} Цікавить?`;
+        }
+        const sign = opt.sign.trim() || "Грандар, відділ автоперевезень";
+        return `${hi}Якщо шукаєте зворотне завантаження${from} — маємо:\n` +
             items.map(({ r }) => lineOf(r)).join("\n") +
-            `\n\nЦікаво? Напишіть вашу ставку.\nГрандар, відділ автоперевезень`;
+            `\n\n${price ? `Ціна: ${price}. Цікавить?` : "Цікаво? Напишіть вашу ставку."}\n${sign}`;
     }
 
     /* ---------- Вікно ---------- */
@@ -214,9 +243,18 @@
         overlay.innerHTML = `<div class="modal qm-modal rh-modal" role="dialog" aria-modal="true" aria-labelledby="rhTitle">
             <div class="qm-head"><div>
                 <h2 id="rhTitle">↩ Зворотні — кому написати зараз</h2>
-                <div class="qm-sub">Машини з вантажем, що щойно виїхали з України (або виїдуть за добу) у бік ваших завантажень. За 1–3 дні вони розвантажаться й шукатимуть вантаж назад. Пишете ви — зі свого Viber.</div>
+                <div class="qm-sub">Машини з вантажем, що щойно виїхали з України (або виїдуть за добу) у бік ваших завантажень. За 1–3 дні вони розвантажаться й шукатимуть вантаж назад. Пишете ви — зі свого месенджера.</div>
             </div><button type="button" class="qm-close" data-rh="close" title="Закрити"><i class="bx bx-x"></i></button></div>
             <div class="rh-bar"><span class="rh-status"></span><button type="button" class="btn btn-secondary" data-rh="refresh"><i class="bx bx-refresh"></i> Оновити</button></div>
+            <div class="rh-opts">
+                <div class="rh-msgr" role="group" aria-label="Месенджер">${Object.entries(MSGR).map(([k, m]) => `<button type="button" data-rh-msgr="${k}"><i class="bx ${m.ico}"></i> ${m.name}</button>`).join("")}</div>
+                <label class="rh-opt"><input type="checkbox" class="rh-o-short"> ✂️ Коротко</label>
+                <label class="rh-opt"><input type="checkbox" class="rh-o-greet"> Привітання на ім'я</label>
+                <label class="rh-opt rh-opt-g"><input type="checkbox" class="rh-o-g"> ⌨️ У Viber лише «ґ»</label>
+                <input class="rh-o-price" placeholder="Ціна (необов'язково)" title="З ціною в кінці буде «Ціна: …. Цікавить?»">
+                <input class="rh-o-sign" placeholder="Підпис: Роман, ТОВ «Грандар», +380…" title="Ваш підпис у кінці повного тексту — щоб дзвонили саме вам">
+                <span class="rh-o-note"></span>
+            </div>
             <div class="rh-warn" hidden></div>
             <div class="qm-list rh-list"></div>
             <div class="qm-foot"><span class="rh-limit"></span>
@@ -225,7 +263,18 @@
         document.body.appendChild(overlay);
         overlay.addEventListener("click", onClick);
         overlay.addEventListener("change", onChange);
-        overlay.addEventListener("input", (e) => { if (e.target.matches(".rh-text")) e.target.dataset.edited = "1"; });
+        overlay.addEventListener("input", (e) => {
+            if (e.target.matches(".rh-text")) e.target.dataset.edited = "1";
+            if (e.target.matches(".rh-o-price")) { LSset("fura_rh_price", e.target.value); retext(); }
+            if (e.target.matches(".rh-o-sign")) { LSset("fura_bc_sign", e.target.value); retext(); }
+        });
+        overlay.addEventListener("change", (e) => {
+            if (e.target.matches(".rh-o-short")) { LSset("fura_rh_short", e.target.checked ? "1" : "0"); retext(); }
+            if (e.target.matches(".rh-o-greet")) { LSset("fura_vq_pers", e.target.checked ? "1" : "0"); retext(); }
+            if (e.target.matches(".rh-o-g")) window.furaViberG?.(e.target.checked);
+            paintOpts();
+        });
+        paintOpts();
         document.addEventListener("keydown", (e) => { if (e.key === "Escape" && overlay.classList.contains("active")) overlay.classList.remove("active"); });
         return overlay;
     }
@@ -291,7 +340,8 @@
                     <span>${r.req_no ? `<b>№ ${esc(r.req_no)}</b> · ` : ""}${esc(lineOf(r))}${boss ? ` <small>· ${esc(staffName(r.logistician_id) || r.logistician || "")}</small>` : ""}</span>
                     <span class="rh-rs" title="Бал підбору під цей запит">${Math.round(x.score)}</span></label>`).join("");
             const who = g.phones[0]?.[0] || "";
-            const phones = g.phones.map(([w, d], k) => `<button type="button" class="btn btn-primary rh-go" data-rh-send="${i}" data-rh-ph="${k}">Viber ➜ ${esc(L.firstName(w) || "")} +${esc(d)}</button>`).join("");
+            const M = MSGR[opt.msgr];
+            const phones = g.phones.map(([w, d], k) => `<button type="button" class="btn btn-primary rh-go" data-rh-send="${i}" data-rh-ph="${k}"><i class="bx ${M.ico}"></i> ${M.name} ➜ ${esc(L.firstName(w) || "")} +${esc(d)}</button>`).join("");
             return `<div class="qm-card rh-card" data-rh-card="${i}">
                 <div class="qm-c-head"><span class="qm-rank">${i + 1}</span>
                     <a href="#" class="qm-cname fura-clink" data-carrier-card="${esc(c.id)}" title="Картка перевізника">${esc(c.name || "—")}</a>
@@ -317,7 +367,7 @@
         const next = overlay.querySelector(".rh-card:not(.sent):not(.skipped) [data-rh-send]");
         const b = overlay.querySelector('[data-rh="next"]');
         b.disabled = !next;
-        b.textContent = next ? `▶ Наступний у Viber (${overlay.querySelectorAll(".rh-card.sent").length + 1} з ${overlay.querySelectorAll(".rh-card:not(.skipped)").length})` : "Усім написано ✅";
+        b.textContent = next ? `▶ Наступний у ${MSGR[opt.msgr].name} (${overlay.querySelectorAll(".rh-card.sent").length + 1} з ${overlay.querySelectorAll(".rh-card:not(.skipped)").length})` : "Усім написано ✅";
     }
 
     function checkedItems(i) {
@@ -348,12 +398,24 @@
         const [who, d] = g.phones[k];
         const ta = card.querySelector(".rh-text");
         const text = ta.dataset.edited ? ta.value.trim() : textFor(g, items, who);
-        window.furaViber ? window.furaViber(d, text) : (location.href = `viber://chat?number=%2B${d}`);
+        const m = opt.msgr;
+        if (m === "whatsapp") {
+            // одна вкладка WhatsApp на всі повідомлення — текст уже стоїть у полі, лишається Enter
+            window.open(`https://wa.me/${d}?text=${encodeURIComponent(text)}`, "fura_wa");
+        } else if (m === "telegram") {
+            // Telegram за номером не підставляє текст — копіюємо, у чаті ⌘V і Enter
+            window.furaCopyText ? window.furaCopyText(text) : navigator.clipboard?.writeText(text);
+            location.href = `tg://resolve?phone=${d}`;
+        } else {
+            window.furaViber ? window.furaViber(d, text) : (location.href = `viber://chat?number=%2B${d}`);
+        }
         window.furaViberLimit?.hit();
         card.classList.add("sent");
         const done = card.querySelector(".rh-done");
         done.hidden = false;
-        done.textContent = "✓ Відкрито у Viber — надішліть повідомлення там.";
+        done.textContent = m === "telegram"
+            ? "✓ Відкрито в Telegram, текст скопійовано — у чаті ⌘V і Enter. Якщо чат не відкрився: у людини немає Telegram на цей номер або закрито пошук за номером."
+            : `✓ Відкрито у ${MSGR[m].name} — надішліть повідомлення там.`;
         const err = await logRows(i, "sent", d);
         if (err) done.textContent += ` (не записано в журнал: ${err.message})`;
         paintLimit();
@@ -379,8 +441,37 @@
         if (!ta.dataset.edited) ta.value = textFor(state.list[i], checkedItems(i), state.list[i].phones[0]?.[0] || "");
     }
 
+    function paintOpts() {
+        if (!overlay) return;
+        const m = opt.msgr;
+        overlay.querySelectorAll("[data-rh-msgr]").forEach((b) => b.classList.toggle("on", b.dataset.rhMsgr === m));
+        const q = (c) => overlay.querySelector(c);
+        q(".rh-o-short").checked = opt.short;
+        q(".rh-o-greet").checked = opt.greet;
+        q(".rh-o-g").checked = !!window.furaViberG?.();
+        q(".rh-opt-g").hidden = m !== "viber";
+        if (document.activeElement !== q(".rh-o-price")) q(".rh-o-price").value = opt.price;
+        if (document.activeElement !== q(".rh-o-sign")) q(".rh-o-sign").value = opt.sign;
+        q(".rh-o-sign").hidden = opt.short;
+        q(".rh-o-note").textContent = m === "viber"
+            ? (opt.short ? "Короткий текст Viber вставить у поле сам — лишиться Enter" : window.furaViberG?.() ? "У Viber натисніть «ґ»" : "Довгий текст: у Viber ⌘V і Enter")
+            : m === "whatsapp" ? "WhatsApp відкриється з готовим текстом — лишиться Enter"
+            : "Telegram: текст копіюється, у чаті ⌘V і Enter";
+    }
+    function retext() {
+        if (!state || !overlay) return;
+        overlay.querySelectorAll("[data-rh-card]").forEach((card) => {
+            const i = Number(card.dataset.rhCard);
+            const ta = card.querySelector(".rh-text");
+            if (ta && !ta.dataset.edited) ta.value = textFor(state.list[i], checkedItems(i).length ? checkedItems(i) : state.list[i].items, state.list[i].phones[0]?.[0] || "");
+        });
+        paintOpts();
+    }
+
     function onClick(e) {
         if (e.target === overlay) return overlay.classList.remove("active");
+        const mb = e.target.closest("[data-rh-msgr]");
+        if (mb) { LSset("fura_rh_msgr", mb.dataset.rhMsgr); paintOpts(); if (state) render(); return; }
         const act = e.target.closest("[data-rh]")?.dataset.rh;
         if (act === "close") return overlay.classList.remove("active");
         if (act === "refresh") {
