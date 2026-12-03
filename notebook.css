@@ -407,3 +407,9 @@ textarea.nb-pop-note { resize: vertical; border-color: #f1ead9; background: #fbf
 .nb-carrier.nb-ans-on { box-shadow: 0 0 0 2px #22c55e inset; }
 .nb-ansgo { border: 0; background: #16a34a; color: #fff; border-radius: 8px; padding: 4px 10px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .nb-ansgo:hover { background: #15803d; }
+
+/* Керівник: вибір «чий блокнот» і режим «лише перегляд» */
+.nb-who { margin-left: 10px; max-width: 280px; }
+.nb-ro-tag { color: #92400e; background: #fef3c7; padding: 1px 8px; border-radius: 999px; }
+.nb-readonly #nbAdd, .nb-readonly .nb-actions label, .nb-readonly #nbTrashBtn,
+.nb-readonly .nb-x, .nb-readonly .nb-addc, .nb-readonly .nb-rbtn { display: none !important; }

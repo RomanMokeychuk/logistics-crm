@@ -11,6 +11,23 @@ const SUPABASE_KEY =
 
 const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+// Керівник переглядає чужий блокнот — будь-яка спроба змінити запис нічого не робить
+let NB_VIEW = "";      // user_id колеги, чий блокнот відкрито ("" — свій)
+let NB_VIEW_NAME = "";
+try { const v = JSON.parse(sessionStorage.getItem("fura_nb_view") || "null"); if (v?.id) { NB_VIEW = v.id; NB_VIEW_NAME = v.name || ""; } } catch (_) { /* */ }
+(() => {
+    const realFrom = sbClient.from.bind(sbClient);
+    const RO_ERR = { data: null, error: { message: "Це блокнот колеги — лише перегляд" } };
+    const ro = () => new Proxy(function () {}, {
+        get: (_, k) => (k === "then" ? (ok, bad) => Promise.resolve(RO_ERR).then(ok, bad) : () => ro()),
+    });
+    sbClient.from = (table) => {
+        const q = realFrom(table);
+        if (table !== "my_requests" || !NB_VIEW) return q;
+        return new Proxy(q, { get: (t, k) => (["insert", "update", "delete", "upsert"].includes(k) ? () => ro() : typeof t[k] === "function" ? t[k].bind(t) : t[k]) });
+    };
+})();
+
 async function logout() {
     await sbClient.auth.signOut();
     window.location.href = "login.html";
@@ -80,15 +97,18 @@ const NB = (() => {
 
     async function load() {
         try {
-            const cached = JSON.parse(sessionStorage.getItem(ROWS_KEY) || "null");
+            const cached = NB_VIEW ? null : JSON.parse(sessionStorage.getItem(ROWS_KEY) || "null");
             if (Array.isArray(cached) && cached.length && !ROWS.length) { ROWS = cached; render(); scrollBack(); }
         } catch (_) { /* без кешу */ }
         const { data: s } = await sbClient.auth.getSession();
         me = s?.session?.user || null;
         if (!me) { location.href = "login.html"; return; }
+        if (NB_VIEW === me.id) { NB_VIEW = ""; NB_VIEW_NAME = ""; }
+        document.body.classList.toggle("nb-readonly", !!NB_VIEW);
+        setupWho();
         const all = [];
         for (let from = 0; from < 50000; from += 1000) {
-            const { data, error } = await sbClient.from("my_requests").select("*").order("updated_at", { ascending: false }).range(from, from + 999);
+            const { data, error } = await sbClient.from("my_requests").select("*").eq("user_id", NB_VIEW || me.id).order("updated_at", { ascending: false }).range(from, from + 999);
             if (error) {
                 $("#nbList").innerHTML = `<div class="nb-empty nb-bad">Немає таблиці «Блокнота»: ${esc(error.message)}.<br>Виконайте <b>notebook.sql</b> у Supabase → SQL Editor.</div>`;
                 return;
@@ -97,6 +117,13 @@ const NB = (() => {
             if (!data || data.length < 1000) break;
         }
         const sc = $(".nb-scroll"), keep = sc.scrollTop;
+        if (NB_VIEW) {  // чужий блокнот: лише показати, нічого не синхронізувати й не кешувати
+            ROWS = all;
+            render();
+            sc.scrollTop = 0;
+            loadLinks().then(() => { const k = sc.scrollTop; render(); sc.scrollTop = k; }).catch(() => {});
+            return;
+        }
         if (ROWS.length) {
             const ids = new Set(all.map((r) => r.id));
             const gone = ROWS.filter((r) => r.id && !ids.has(r.id) && !trashGet().some((x) => x.id === r.id));
@@ -116,6 +143,37 @@ const NB = (() => {
             QS.started = true;
             if (r) openQueueSuggest(r, true); else st.sugFor = "";
         }
+    }
+
+    /* ---------- Керівник: чий блокнот показати (лише перегляд) ---------- */
+    let whoReady = false;
+    async function setupWho() {
+        const sub = $(".nb-sub");
+        if (sub) sub.innerHTML = NB_VIEW
+            ? `<b class="nb-ro-tag">👀 ${esc(NB_VIEW_NAME || "колега")}</b> · лише перегляд`
+            : "мої запити й перевізники · бачите ви і керівник";
+        if (whoReady) return;
+        whoReady = true;
+        const { data, error } = await sbClient.rpc("notebook_owners");
+        if (error || !Array.isArray(data) || !data.length) return; // не керівник або ще не виконано notebook_boss.sql
+        const sel = document.createElement("select");
+        sel.id = "nbWho";
+        sel.className = "nb-sel nb-who";
+        sel.title = "Чий блокнот показати (керівник бачить усіх, лише перегляд)";
+        const mine = data.find((o) => o.user_id === me.id);
+        sel.innerHTML = `<option value="">📒 Мій блокнот${mine ? ` (${mine.cnt})` : ""}</option>` +
+            data.filter((o) => o.user_id !== me.id).map((o) => `<option value="${esc(o.user_id)}">👀 ${esc(o.name || o.email)} (${o.cnt})</option>`).join("");
+        sel.value = NB_VIEW;
+        sel.addEventListener("change", () => {
+            NB_VIEW = sel.value;
+            NB_VIEW_NAME = NB_VIEW ? sel.selectedOptions[0].textContent.replace(/^👀\s*/, "").replace(/\s*\(\d+\)$/, "") : "";
+            try { sessionStorage.setItem("fura_nb_view", JSON.stringify(NB_VIEW ? { id: NB_VIEW, name: NB_VIEW_NAME } : null)); } catch (_) { /* */ }
+            ROWS = [];
+            st.focus = "";
+            $("#nbList").innerHTML = '<div class="nb-empty">Завантаження…</div>';
+            load();
+        });
+        $(".nb-title")?.appendChild(sel);
     }
 
     /* ---------- «Запити» FURA, де я логіст → у Блокнот ---------- */
