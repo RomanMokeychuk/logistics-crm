@@ -570,8 +570,15 @@ function shortGoods(g) {
             if (!c) return "";
             const r = String(c.region_ukr || "").trim();
             const reg = r ? (/обл|ОБЛ/.test(r) ? cap(r.replace(/\s*(ОБЛ\.?|ОБЛАСТЬ)\s*$/i, "")) + " обл." : cap(r)) : "";
-            const city = String(c.city || "").trim();
-            return [reg, city && !reg.toLowerCase().includes(city.toLowerCase()) ? cap(city) : ""].filter(Boolean).join(", ");
+            const city = String(c.city || "").split(/[,;]/)[0].replace(/^(м\.|місто|с\.|село|смт|сел\.)\s*/i, "").trim();
+            return [reg, city && !/\d/.test(city) && !reg.toLowerCase().includes(city.toLowerCase()) ? cap(city) : ""].filter(Boolean).join(", ");
+        };
+        // Аватарка: фото/логотип з Lardi (logo_url), інакше — перші літери назви
+        const avatar = (c, fallback) => {
+            const nm = String(c?.name || c?.company || fallback || "").replace(/^(ТОВ|ПП|ФОП|ПРАТ|ПРАТ|ТЗОВ|ПАТ|АТ|ФГ|ПрАТ)\s+/i, "").replace(/["«»']/g, "").trim();
+            const ini = (nm.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("") || "?").toUpperCase();
+            const logo = /^https:\/\//i.test(String(c?.logo_url || "")) ? String(c.logo_url).replace(/"/g, "%22") : "";
+            return `<span class="cm-ava" aria-hidden="true">${logo ? `<img src="${logo}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<span>${esc(ini)}</span></span>`;
         };
         const rowHtml = (a, i) => {
                     const c = a.c;
@@ -581,6 +588,7 @@ function shortGoods(g) {
                     const digits = phone.replace(/\D/g, "");
                     return `<div class="cm-row${c && String(c.id) === lastId() ? " cm-row-last" : ""}" data-cid="${esc(c?.id || "")}">
                         <div class="cm-rank">${i + 1}</div>
+                        ${avatar(c, a.code)}
                         <div class="cm-main">
                             <div class="cm-name">${c ? `<a href="#" data-cm-open="${esc(c.id)}">${esc(c.name || c.company || "—")}</a>` : `<span class="cm-unknown">Немає в реєстрі</span>`}
                                 <code>${esc(a.code)}</code>

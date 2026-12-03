@@ -16,7 +16,7 @@
 .cm-results:empty { display: none; }
 .cm-empty { padding: 14px; color: #64748b; font-size: 13.5px; text-align: center; }
 .cm-count { font-size: 12.5px; color: #64748b; margin: 0 0 8px; }
-.cm-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) 220px; gap: 12px; padding: 10px 6px; border-top: 1px solid #f1f5f9; align-items: start; }
+.cm-row { display: grid; grid-template-columns: 28px 44px minmax(0, 1fr) 220px; gap: 12px; padding: 10px 6px; border-top: 1px solid #f1f5f9; align-items: start; }
 .cm-rank { width: 26px; height: 26px; border-radius: 50%; background: #eff6ff; color: #1d4ed8; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
 .cm-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 700; color: #0f172a; }
 .cm-name a { color: #0f172a; text-decoration: none; }
@@ -86,8 +86,8 @@ body.cm-modal-open { overflow: hidden; }
 .cm-plates span { font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; color: #334155; background: #f1f5f9; border-radius: 5px; padding: 1px 6px; }
 @media (max-width: 1000px) {
     .cm-form { grid-template-columns: 1fr 1fr; }
-    .cm-row { grid-template-columns: 28px minmax(0, 1fr); }
-    .cm-contact { grid-column: 2; text-align: left; }
+    .cm-row { grid-template-columns: 28px 44px minmax(0, 1fr); }
+    .cm-contact { grid-column: 3; text-align: left; }
 }
 .cm-topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 8px; }
 .cm-topbar .cm-count { margin: 0; flex: 1; min-width: 240px; }
@@ -198,3 +198,7 @@ body.cm-modal-open { overflow: hidden; }
 .cm-coll-all:hover { background: #f8fafc; border-color: #cbd5e1; }
 .cm-coll-all[hidden] { display: none; }
 .cm-coll-all i { font-size: 16px; }
+
+/* Аватарка перевізника */
+.cm-ava { position: relative; flex: none; width: 44px; height: 44px; border-radius: 12px; overflow: hidden; background: linear-gradient(135deg, #f3e3b3, #d9b85c); color: #5e480b; font-weight: 800; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); }
+.cm-ava img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #fff; }
