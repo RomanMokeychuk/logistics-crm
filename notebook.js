@@ -11,6 +11,14 @@ const SUPABASE_KEY =
 
 const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+/* Аватарка перевізника: фото/логотип з Lardi (logo_url у картці), інакше — перші літери назви */
+function nbAvatar(name, logo) {
+    const nm = String(name || "").replace(/^(ТОВ|ПП|ФОП|ПРАТ|ТЗОВ|ПАТ|АТ|ФГ)\s+/i, "").replace(/["«»']/g, "").trim();
+    const ini = (nm.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("") || "?").toUpperCase();
+    const safe = /^https:\/\//i.test(String(logo || "")) ? String(logo).replace(/"/g, "%22") : "";
+    return `<span class="nb-ava" aria-hidden="true">${safe ? `<img src="${safe}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<span>${ini.replace(/[<>&]/g, "")}</span></span>`;
+}
+
 // Керівник переглядає чужий блокнот — будь-яка спроба змінити запис нічого не робить
 let NB_VIEW = "";      // user_id колеги, чий блокнот відкрито ("" — свій)
 let NB_VIEW_NAME = "";
@@ -593,7 +601,7 @@ const NB = (() => {
             const variants = [...new Set(top.flatMap((a) => [a.code, qKey(a.code), qKey(a.code).padStart(8, "0")]))];
             const ids = [];
             for (let i = 0; i < variants.length; i += 300) {
-                const { data } = await sbClient.from("carriers").select("id, edrpou, name, region_ukr, city, phone_1, contact_person_1, phone_2, contact_person_2, profile_url, trailer_type, rating").in("edrpou", variants.slice(i, i + 300));
+                const { data } = await sbClient.from("carriers").select("id, edrpou, name, region_ukr, city, phone_1, contact_person_1, phone_2, contact_person_2, profile_url, logo_url, trailer_type, rating").in("edrpou", variants.slice(i, i + 300));
                 (data || []).forEach((c) => { MS.fura.set(qKey(c.edrpou), c); ids.push(c.id); });
             }
             for (let i = 0; i < ids.length; i += 300) {
@@ -662,6 +670,7 @@ const NB = (() => {
                 const border = [...a.borders.entries()].sort((x, y) => y[1] - x[1])[0]?.[0];
                 return `<div class="nb-qitem">
                     <div class="nb-qrow nb-qtitle">
+                        ${nbAvatar(name, it.fc?.logo_url)}
                         ${it.fc ? '<i class="bx bxs-check-circle nb-infura" title="Є у FURA"></i>' : ""}
                         ${it.fc ? `<a href="#" class="nb-qname" data-carrier-card="${esc(it.fc.id)}" title="Відкрити картку">${esc(name)}</a>` : `<span class="nb-qname nb-muted">${esc(name)}</span>`}
                         ${it.fc ? cpBtn(name, "Копіювати назву") : ""}
@@ -826,7 +835,7 @@ const NB = (() => {
         const variants = [...new Set(codes.flatMap((c) => [c, c.padStart(8, "0")]))];
         const ids = [];
         for (let i = 0; i < variants.length; i += 300) {
-            const { data } = await sbClient.from("carriers").select("id, edrpou, name, region_ukr, city, phone_1, contact_person_1, phone_2, contact_person_2, profile_url, trailer_type").in("edrpou", variants.slice(i, i + 300));
+            const { data } = await sbClient.from("carriers").select("id, edrpou, name, region_ukr, city, phone_1, contact_person_1, phone_2, contact_person_2, profile_url, logo_url, trailer_type").in("edrpou", variants.slice(i, i + 300));
             (data || []).forEach((c) => { QS.fura.set(qKey(c.edrpou), c); FURA_CODES.add(qKey(c.edrpou)); ids.push(c.id); });
         }
         for (let i = 0; i < ids.length; i += 300) {
@@ -952,6 +961,7 @@ const NB = (() => {
                     .flatMap(([n, ph]) => String(ph || "").split(/[,;]\s*/).filter((v) => v.replace(/\D/g, "").length >= 6).map((v) => [n, v.trim()])) : [];
                 return `<div class="nb-qitem">
                     <div class="nb-qrow nb-qtitle">
+                        ${nbAvatar(name, it.fc?.logo_url)}
                         ${it.inFura ? '<i class="bx bxs-check-circle nb-infura" title="Є у FURA"></i>' : ""}
                         ${it.fc ? `<a href="#" class="nb-qname" data-carrier-card="${esc(it.fc.id)}" title="Відкрити картку">${esc(name)}</a>` : `<span class="nb-qname">${esc(name)}</span>`}
                         ${cpBtn(name, "Копіювати назву")}
