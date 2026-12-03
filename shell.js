@@ -211,6 +211,45 @@
         },
     ];
 
+    // Меню КОНТЕЙНЕРНОГО відділу (поки бачить лише «Розробник» — перемикач унизу меню).
+    // Без Перевізників і Черги — їм не потрібні.
+    const CONT_MENU = [
+        {
+            group: "Контейнерний відділ",
+            items: [
+                { href: "containers.html", icon: "bx-cube", label: "Контейнери" },
+                { href: "requests.html", icon: "bx-list-ul", label: "Запити в авто-відділ" },
+                { href: "deals.html", icon: "bx-file", label: "Угоди" },
+                { href: "notebook.html", icon: "bx-notepad", label: "Блокнот" },
+                { href: "mail.html", icon: "bx-mail-send", label: "Пошта" },
+            ],
+        },
+        {
+            group: "Довідники",
+            items: [
+                { href: "clients.html", icon: "bx-buildings", label: "Клієнти" },
+                { href: "leads.html", icon: "bx-briefcase-alt-2", label: "Ліди" },
+            ],
+        },
+        {
+            group: "Система",
+            items: [
+                { href: "staff.html", icon: "bx-id-card", label: "Співробітники" },
+                { href: "guide.html", icon: "bx-help-circle", label: "Як працювати" },
+            ],
+        },
+    ];
+    // Режим «Контейнерний відділ»: увімкнений перемикачем і лише для ролі «Розробник»
+    function cachedRoles() {
+        try { return JSON.parse(sessionStorage.getItem("fura_me") || "null")?.roles || []; } catch (e) { return []; }
+    }
+    function deptMode(roles) {
+        let on = false;
+        try { on = localStorage.getItem("fura_dept") === "cont"; } catch (e) { /* без пам'яті */ }
+        return on && (roles || cachedRoles()).includes("dev") ? "cont" : "";
+    }
+    let builtDept = "";
+
     // Логотип FURA (той самий, що logo.svg), але в помаранчевому квадраті
     const LOGO_SVG = `<svg viewBox="0 0 64 64" width="40" height="40" aria-hidden="true" class="fl-svg">
         <defs>
@@ -257,7 +296,9 @@
         if (!aside) return null;
         const page = currentPage();
         let activeLabel = "";
-        const groups = MENU.map((g) => {
+        builtDept = deptMode();
+        const MENU_NOW = builtDept === "cont" ? CONT_MENU : MENU;
+        const groups = MENU_NOW.map((g) => {
             const links = g.items
                 .map((it) => {
                     // Пункт з підпунктами (напр. «Ларді» → «Вантажі», «Авто»): клік розгортає список
@@ -285,19 +326,25 @@
                 .join("");
             // Групи «Довідники» і «Система» за замовчуванням згорнуті; клік по назві — розгорнути/згорнути (пам'ятаємо)
             const gk = g.group;
-            let closed = g.group !== MENU[0].group;
+            let closed = g.group !== MENU_NOW[0].group;
             try { const v = localStorage.getItem("fura_nav_grp_" + gk); if (v !== null) closed = v === "0"; } catch (e) { /* без пам'яті */ }
             if (/class="fura-nav-item[^"]*\bactive\b/.test(links)) closed = false; // тут відкрита сторінка — показуємо
             return `<div class="fura-nav-group${closed ? " fura-grp-closed" : ""}" data-grp="${gk}"><div class="fura-nav-title fura-grp-toggle" title="Показати / сховати">${g.group}<i class="bx bx-chevron-down fura-grp-caret"></i></div>${links}</div>`;
         }).join("");
 
         aside.classList.add("fura-sidebar");
+        aside.classList.toggle("fura-dept-cont", builtDept === "cont");
+        const homeHref = builtDept === "cont" ? "containers.html" : "home.html";
         aside.innerHTML = `
-            <a href="home.html" class="fura-brand" title="Головна сторінка">
+            <a href="${homeHref}" class="fura-brand" title="Головна сторінка">
                 <span class="fura-brand-icon">${LOGO_SVG}</span>
                 <span class="fura-brand-name">FURA</span>
+                ${builtDept === "cont" ? `<span class="fura-dept-tag">Контейнери</span>` : ""}
             </a>
             <nav class="fura-nav">${groups}</nav>
+            <button type="button" class="fura-dept-sw" hidden title="Подивитися FURA очима іншого відділу (бачите лише ви)">
+                <i class="bx bx-transfer-alt"></i><span>${builtDept === "cont" ? "Перейти в Авто-відділ" : "Контейнерний відділ"}</span>
+            </button>
             <div class="fura-user" id="furaUser">
                 <span class="fura-avatar">…</span>
                 <span class="fura-user-text">
@@ -322,6 +369,11 @@
             e.preventDefault();
             if (typeof openShlyahModal === "function") openShlyahModal();
             else window.open("https://shlyah.dsbt.gov.ua/lc.html", "_blank", "noopener");
+        });
+        aside.querySelector(".fura-dept-sw").addEventListener("click", () => {
+            const toCont = builtDept !== "cont";
+            try { localStorage.setItem("fura_dept", toCont ? "cont" : ""); sessionStorage.removeItem("fura_sb"); } catch (e) { /* без пам'яті */ }
+            location.href = toCont ? "containers.html" : "home.html";
         });
         aside.querySelector(".fura-logout").addEventListener("click", () => {
             if (typeof logout === "function") logout();
@@ -412,6 +464,18 @@
         document.querySelectorAll(".fura-nav-item[data-only]").forEach((a) => {
             a.hidden = !a.dataset.only.split(",").some((r) => roles.includes(r));
         });
+        const sw = document.querySelector(".fura-dept-sw");
+        if (sw) sw.hidden = !roles.includes("dev");
+    }
+    // Ролі вже точно відомі: якщо меню побудоване не для того відділу — перебудувати
+    function syncDept(name, roles) {
+        const want = deptMode(roles);
+        if (want === builtDept) return;
+        const label = buildSidebar.call(null, roles);
+        const box = document.getElementById("furaUser");
+        if (box) applyUser(box, name, roles);
+        paintNavBadges?.();
+        return label;
     }
 
     async function fillUser() {
@@ -433,6 +497,8 @@
             const roles = Array.isArray(me?.roles) && me.roles.length ? me.roles : me?.role ? [me.role] : [];
             applyUser(box, name, roles);
             try { sessionStorage.setItem("fura_me", JSON.stringify({ name, roles })); } catch (e) { /* без кешу */ }
+            syncDept(name, roles);
+            if (deptMode(roles) === "cont" && currentPage() === "home.html") location.replace("containers.html");
         } catch (e) {
             console.warn("FURA shell:", e);
         }

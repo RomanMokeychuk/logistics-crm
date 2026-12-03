@@ -1216,3 +1216,13 @@ tr.row-flash > td { animation: d-row-flash-gold 2.4s ease-out; }
 .qe-undo button { border: 0; background: #fbbf24; color: #1e293b; font-weight: 700; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; }
 .qe-undo button:hover { background: #fcd34d; }
 @keyframes qeUndoIn { from { opacity: 0; transform: translate(-50%, 8px); } }
+
+/* Перемикач відділу (лише «Розробник») і позначка «Контейнери» біля логотипа */
+.fura-dept-sw { display: flex; align-items: center; gap: 8px; margin: 6px 12px; padding: 9px 12px; border-radius: 10px; border: 1px dashed rgba(233, 196, 106, .55); background: rgba(233, 196, 106, .08); color: #f0d48a; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-align: left; }
+.fura-dept-sw[hidden] { display: none; }
+.fura-dept-sw:hover { background: rgba(233, 196, 106, .18); }
+.fura-dept-sw i { font-size: 18px; }
+.fura-dept-tag { font-size: 11px; font-weight: 700; letter-spacing: .04em; color: #1d1f22; background: #e9c46a; border-radius: 6px; padding: 2px 7px; margin-left: 2px; }
+body.sidebar-collapsed .fura-sidebar:not(.sb-peek) .fura-dept-sw span,
+body.sidebar-collapsed .fura-sidebar:not(.sb-peek) .fura-dept-tag { display: none; }
+body.sidebar-collapsed .fura-sidebar:not(.sb-peek) .fura-dept-sw { justify-content: center; margin: 6px; }
