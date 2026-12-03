@@ -50,6 +50,40 @@ const CT = (() => {
     }
     const fmtDate = (d) => (d ? d.split("-").reverse().slice(0, 2).join(".") : "—");
 
+    /* ---------- Лінії: впізнаємо за префіксом номера, відкриваємо їхній трекінг ---------- *
+     * Без платних сервісів: кнопка відкриває офіційну сторінку відстеження лінії
+     * (і копіює номер — якщо сайт не підставив його сам, просто вставте Cmd+V). */
+    const enc = encodeURIComponent;
+    const LINES = {
+        maersk:  { name: "Maersk", box: ["MSKU", "MRKU", "MAEU", "MRSU", "SUDU", "MSAU"], bl: ["MAEU", "SUDU"], url: (n) => `https://www.maersk.com/tracking/${enc(n)}` },
+        msc:     { name: "MSC", box: ["MSCU", "MEDU", "MSDU", "MSMU", "MSBU", "MSNU"], bl: ["MEDU", "MSCU"], url: (n) => `https://www.msc.com/en/track-a-shipment?trackingNumber=${enc(n)}` },
+        cma:     { name: "CMA CGM", box: ["CMAU", "CGMU", "ECMU", "APZU", "APHU"], bl: ["CMDU", "CMAU", "APLU"], url: (n) => `https://www.cma-cgm.com/ebusiness/tracking/search?SearchBy=Container&Reference=${enc(n)}` },
+        hapag:   { name: "Hapag-Lloyd", box: ["HLXU", "HLBU", "HAMU", "UACU", "HLCU"], bl: ["HLCU"], url: (n) => `https://www.hapag-lloyd.com/en/online-business/track/track-by-container-solution.html?container=${enc(n)}` },
+        cosco:   { name: "COSCO", box: ["CSNU", "CCLU", "CBHU", "CSLU", "FCIU"], bl: ["COSU"], url: (n) => `https://elines.coscoshipping.com/ebusiness/cargoTracking?trackingType=CONTAINER&number=${enc(n)}` },
+        oocl:    { name: "OOCL", box: ["OOLU", "OOCU"], bl: ["OOLU"], url: () => "https://www.oocl.com/eng/ourservices/eservices/cargotracking/Pages/cargotracking.aspx" },
+        zim:     { name: "ZIM", box: ["ZIMU", "ZCSU"], bl: ["ZIMU"], url: (n) => `https://www.zim.com/tools/track-a-shipment?consnumber=${enc(n)}` },
+        one:     { name: "ONE", box: ["ONEU", "NYKU", "MOLU", "KKFU"], bl: ["ONEY"], url: (n) => `https://ecomm.one-line.com/one-ecom/manage-shipment/cargo-tracking?trakNoParam=${enc(n)}` },
+        evergreen: { name: "Evergreen", box: ["EGHU", "EMCU", "EISU", "EGSU", "EITU"], bl: ["EGLV"], url: () => "https://ct.shipmentlink.com/servlet/TDB1_CargoTracking.do" },
+        yangming: { name: "Yang Ming", box: ["YMLU", "YMMU"], bl: ["YMLU"], url: () => "https://www.yangming.com/e-service/track_trace/track_trace_cargo_tracking.aspx" },
+        hmm:     { name: "HMM", box: ["HMMU", "HDMU"], bl: ["HDMU"], url: () => "https://www.hmm21.com/e-service/general/trackNTrace/TrackNTrace.do" },
+    };
+    const ANY_TRACK = "https://www.track-trace.com/container";
+    function lineByName(t) {
+        const s = String(t || "").toLowerCase().replace(/[^a-z]/g, "");
+        if (s.length < 2) return "";
+        return Object.keys(LINES).find((k) => { const nm = LINES[k].name.toLowerCase().replace(/[^a-z]/g, ""); return s.includes(nm) || nm.includes(s); }) || "";
+    }
+    const lineByBox = (no) => { const p = normNo(no).slice(0, 4); return Object.keys(LINES).find((k) => LINES[k].box.includes(p)) || ""; };
+    const lineByBl = (no) => { const p = normNo(no).slice(0, 4); return Object.keys(LINES).find((k) => LINES[k].bl.includes(p)) || ""; };
+    // Лінія коносамента: що вписали в «Лінія», інакше — за номером B/L
+    const blLine = (b) => lineByName(b.line) || lineByBl(b.bl_no);
+    function trackLink(no, key, label) {
+        const L = LINES[key];
+        const href = L ? L.url(normNo(no)) : ANY_TRACK;
+        const tip = L ? `Відкрити трекінг ${L.name} (номер скопійовано)` : "Лінію не впізнано — відкрити загальний трекінг (номер скопійовано)";
+        return `<a class="ct-track" href="${esc(href)}" target="fura_track" rel="noopener" data-copy="${esc(normNo(no))}" title="${esc(tip)}">${esc(label || (L ? L.name : "Трекінг"))} ↗</a>`;
+    }
+
     function matches(b) {
         const q = $("#ctQ").value.trim().toLowerCase();
         const us = b.cont_units || [];
@@ -73,14 +107,17 @@ const CT = (() => {
         $("#ctList").innerHTML = list.map((b) => {
             const us = (b.cont_units || []).slice().sort((a, c) => (a.pos || 0) - (c.pos || 0));
             const n = us.length;
+            const bk = blLine(b);
             const rows = us.map((u) => `<tr>
                 <td class="ct-no">${esc(fmtNo(u.container_no))}${isoOk(u.container_no) ? "" : ` <i class="bx bx-error ct-warn" title="Номер не схожий на правильний (ISO 6346) — перевірте"></i>`}</td>
                 <td>${esc(u.ctype || "")}</td>
                 <td>${esc(u.cargo || "")}</td>
                 <td>${esc(STATUS[u.status] || u.status || "")}${u.location ? `<div class="ct-sub">${esc(u.location)}</div>` : ""}</td>
                 <td>${fdBadge(u)}${u.free_until ? `<div class="ct-sub">до ${fmtDate(u.free_until)}</div>` : ""}</td>
-                <td>${esc(u.return_depot || "")}</td></tr>`).join("");
+                <td>${esc(u.return_depot || "")}</td>
+                <td>${b.kind === "rail" ? "" : trackLink(u.container_no, bk || lineByBox(u.container_no))}</td></tr>`).join("");
             return `<section class="ct-bl" data-id="${b.id}">
+                <div class="ct-blbar">
                 <button type="button" class="ct-blhead" data-edit="${b.id}" title="Відкрити / змінити">
                     <span class="ct-blno">${b.kind === "rail" ? "Накладна" : "B/L"} ${esc(b.bl_no)}</span>
                     ${b.line ? `<span>${esc(b.line)}</span>` : ""}
@@ -89,7 +126,9 @@ const CT = (() => {
                     <span>ETA ${fmtDate(b.eta)}</span>
                     <span class="ct-count">${n} ${n === 1 ? "контейнер" : n >= 2 && n <= 4 ? "контейнери" : "контейнерів"}</span>
                 </button>
-                ${n ? `<div class="ct-tblwrap"><table class="ct-tbl"><thead><tr><th>Контейнер</th><th>Тип</th><th>Вантаж</th><th>Де зараз</th><th>Free days</th><th>Повернення порожнього</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="ct-sub ct-pad">Контейнерів ще не додано</div>`}
+                ${b.kind === "rail" ? "" : `<span class="ct-bltrack">${trackLink(b.bl_no, bk, bk ? "B/L · " + LINES[bk].name : "B/L трекінг")}</span>`}
+                </div>
+                ${n ? `<div class="ct-tblwrap"><table class="ct-tbl"><thead><tr><th>Контейнер</th><th>Тип</th><th>Вантаж</th><th>Де зараз</th><th>Free days</th><th>Повернення порожнього</th><th>Трекінг</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="ct-sub ct-pad">Контейнерів ще не додано</div>`}
                 ${b.note ? `<div class="ct-note">${esc(b.note)}</div>` : ""}
             </section>`;
         }).join("");
@@ -219,6 +258,20 @@ const CT = (() => {
             const h = e.target.closest("[data-edit]");
             if (h) open(BLS.find((b) => b.id === h.dataset.edit));
         });
+        // Трекінг: копіюємо номер (сайт лінії інколи не підставляє його сам)
+        document.addEventListener("click", (e) => {
+            const a = e.target.closest("a.ct-track[data-copy]");
+            if (a) try { navigator.clipboard?.writeText(a.dataset.copy); } catch (_) { /* без копіювання */ }
+        });
+        // Лінія порожня — підставляємо за номером B/L або першого контейнера
+        const autoLine = () => {
+            if ($("#f_line").value.trim()) return;
+            readUnits();
+            const k = lineByBl($("#f_bl").value) || units.map((u) => lineByBox(u.container_no)).find(Boolean);
+            if (k) $("#f_line").value = LINES[k].name;
+        };
+        $("#f_bl").addEventListener("change", autoLine);
+        $("#ctUnits").addEventListener("change", (e) => { if (e.target.dataset.k === "container_no") autoLine(); });
         $("#ctAddUnit").addEventListener("click", () => {
             readUnits();
             const last = units[units.length - 1] || {};
@@ -234,6 +287,7 @@ const CT = (() => {
             const base = units[units.length - 1] || { status: "sea" };
             found.forEach((n) => units.push({ container_no: n, status: base.status || "sea", ctype: base.ctype || "" }));
             $("#ctPaste").value = "";
+            setTimeout(autoLine);
             $("#ctMsg").textContent = found.length ? `Додано ${found.length}` : "Номерів не знайдено (формат ABCU1234567)";
             paintUnits();
         });
@@ -247,7 +301,7 @@ const CT = (() => {
         document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#ctModal").classList.contains("hidden")) close(); });
         load();
     }
-    return { init, isoOk };
+    return { init, isoOk, lineByBox, lineByBl };
 })();
 
 document.addEventListener("DOMContentLoaded", CT.init);

@@ -57,3 +57,10 @@
     .ct-urow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .ct-paste { flex-direction: column; }
 }
+
+/* Трекінг */
+.ct-blbar { display: flex; align-items: stretch; border-bottom: 1px solid var(--border, #e4e1d8); background: rgba(201, 162, 58, .08); }
+.ct-blbar .ct-blhead { flex: 1; border-bottom: 0; background: transparent; }
+.ct-bltrack { display: flex; align-items: center; padding: 0 14px; }
+.ct-track { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 12px; font-weight: 700; color: #8a6a12; text-decoration: none; border: 1px solid #e3cd8f; background: #fffaf0; border-radius: 8px; padding: 5px 9px; }
+.ct-track:hover { background: #fff1cc; color: #5e480b; }
