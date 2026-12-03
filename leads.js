@@ -410,13 +410,9 @@ function renderLeads() {
 
     let rows = leadsCache.filter((l) => {
         if (activeStatus && l.status !== activeStatus) return false;
-        if (
-            salesVal === "__me" &&
-            String(l.sales_id) !== String(currentStaff?.id)
-        )
-            return false;
-        if (salesVal && salesVal !== "__me" && String(l.sales_id) !== salesVal)
-            return false;
+        const salesHas = (id) => (window.furaCoSales ? window.furaCoSales.has(l, id) : String(l.sales_id) === String(id));
+        if (salesVal === "__me" && !salesHas(currentStaff?.id)) return false;
+        if (salesVal && salesVal !== "__me" && !salesHas(salesVal)) return false;
         if (todayOnly.checked && !needsContact(l)) return false;
         if (
             tradeFilter.value &&
@@ -666,6 +662,7 @@ function openLeadModal(lead = null) {
         lead ? lead.sales_id : defaultSales,
         lead && !lead.sales_id ? lead.sales : null,
     );
+    window.furaCoSales?.mount("lead_sales", staffCache, lead?.sales_ids || []);
 
     document.getElementById("leadModalTitle").textContent = lead
         ? "Редагувати ліда"
@@ -750,6 +747,11 @@ leadForm.addEventListener("submit", async (e) => {
         status,
         sales_id: salesId,
         sales: salesName,
+        ...(() => {  // кілька Sales (co-sales.js): головний — у списку, інші — галочками
+            const co = window.furaCoSales?.read("lead_sales");
+            if (!co || co.ids.length <= 1) return existing && "sales_ids" in existing ? { sales_ids: salesId ? [String(salesId)] : null } : {};
+            return { sales_ids: co.ids, sales: co.names.join(", ") };
+        })(),
         updated_at: new Date().toISOString(),
     };
 

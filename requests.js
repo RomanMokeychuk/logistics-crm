@@ -390,6 +390,15 @@ function fillStaffSelect(selectId, roles, selectedId, legacyName) {
 }
 
 // Повертає { id, name } вибраного співробітника для збереження
+// Кілька Sales: головний — у списку, інші — галочками під ним (co-sales.js)
+function coSalesFields(main, existing) {
+    const co = window.furaCoSales?.read("req_sales");
+    // один Sales — колонку sales_ids чіпаємо, лише якщо вона вже є (інакше запит збережеться і без co_sales.sql)
+    if (!co || co.ids.length <= 1) return existing && "sales_ids" in existing ? { sales_ids: main?.id ? [String(main.id)] : null } : {};
+    return { sales_ids: co.ids, sales: co.names.join(", ") };
+}
+const isMySales = (r) => !!currentStaff && (window.furaCoSales ? window.furaCoSales.has(r, currentStaff.id) : String(r?.sales_id || "") === String(currentStaff.id));
+
 function readStaffSelect(selectId) {
     const select = document.getElementById(selectId);
     const value = select.value;
@@ -1616,6 +1625,7 @@ function openRequestModal(request = null) {
         request ? request.sales_id : defaultSalesId,
         request && !request.sales_id ? request.sales : null,
     );
+    window.furaCoSales?.mount("req_sales", staffCache, request?.sales_ids || []);
     fillLogistPicker(
         logistIdsOf(request),
         request && !logistIdsOf(request).length ? request.logistician : null,
@@ -1750,6 +1760,7 @@ requestForm.addEventListener("submit", async (e) => {
         desired_date_to: dateTo,
         sales: salesPick.name,
         sales_id: salesPick.id,
+        ...coSalesFields(salesPick, existing),
         ...logistFields,
         notes: getValue("req_notes"),
         ...extraFieldsFor(existing),
@@ -1972,7 +1983,7 @@ function openRequestCard(id) {
 // після вибору — тільки Sales і обраний логіст
 function chatPeople(r) {
     const ids = isChosen(r) ? [String(r.logistician_id)] : logistIdsOf(r);
-    return [...new Set([String(r.sales_id || ""), ...ids].filter(Boolean))];
+    return [...new Set([String(r.sales_id || ""), ...(Array.isArray(r.sales_ids) ? r.sales_ids.map(String) : []), ...ids].filter(Boolean))];
 }
 
 function canChat(r) {
@@ -2574,7 +2585,7 @@ function toggleRefusalField() {
 
 function canRefuse(r) {
     if (!r || [STATUS_REFUSED, "Виконано"].includes(r.status) || !currentStaff) return false;
-    return hasRole(currentStaff, ["head", "admin"]) || String(r.sales_id || "") === String(currentStaff.id) || (!r.sales_id && hasRole(currentStaff, ["sales"]));
+    return hasRole(currentStaff, ["head", "admin"]) || isMySales(r) || (!r.sales_id && hasRole(currentStaff, ["sales"]));
 }
 
 function refusalIcon(reason) {
@@ -2671,7 +2682,7 @@ async function saveRefusal(e) {
 
 function canSalesAct(r) {
     if (!r || !currentStaff) return false;
-    return hasRole(currentStaff, ["head", "admin"]) || String(r.sales_id || "") === String(currentStaff.id) || (!r.sales_id && hasRole(currentStaff, ["sales"]));
+    return hasRole(currentStaff, ["head", "admin"]) || isMySales(r) || (!r.sales_id && hasRole(currentStaff, ["sales"]));
 }
 
 const priceLabel = (o) => (o?.price ? `${formatPrice(o.price)} ${o.currency || ""}`.trim() : "без ціни");

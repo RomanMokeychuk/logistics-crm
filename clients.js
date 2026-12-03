@@ -182,7 +182,7 @@ function renderClients() {
 
     const list = clientsCache.filter((c) => {
         if (trade && !(c.trade_types || []).includes(trade)) return false;
-        if (sales && String(c.sales_id || "") !== sales) return false;
+        if (sales && !(window.furaCoSales ? window.furaCoSales.has(c, sales) : String(c.sales_id || "") === sales)) return false;
         if (q) {
             const extra = (Array.isArray(c.contacts) ? c.contacts : []).map((x) => `${x.name} ${x.phone} ${x.email}`).join(" ");
             const hay = [c.name, c.full_name, c.edrpou, c.contact_person, c.phone, c.email, c.address, c.legal_address,
@@ -561,10 +561,23 @@ function renderClientView(c) {
 
     detailView.querySelector("[data-cv=close]").addEventListener("click", closeClientView);
     bindFields(detailView.querySelector(".dv-side"), c);
-    $("cvSales").addEventListener("change", async () => {
+    // Головний Sales — у списку; інші (спільний клієнт, напр. контейнерний відділ) — галочками під ним
+    const salesPatch = () => {
         const id = $("cvSales").value || null;
-        const name = id ? staffCache.find((s) => String(s.id) === id)?.full_name || null : null;
-        if (await saveClient(c, { sales_id: id, sales: name })) $("cvSalesAv").textContent = initials(name) || "?";
+        const co = window.furaCoSales?.read("cvSales");
+        const ids = co?.ids?.length ? co.ids : id ? [String(id)] : [];
+        const names = co?.names?.length ? co.names : id ? [staffCache.find((s) => String(s.id) === id)?.full_name || ""] : [];
+        const out = { sales_id: id, sales: names.filter(Boolean).join(", ") || null };
+        if (ids.length > 1 || "sales_ids" in c) out.sales_ids = ids.length ? ids : null;  // колонка з co_sales.sql
+        return out;
+    };
+    window.furaCoSales?.mount("cvSales", staffCache, c.sales_ids || [], {
+        after: $("cvSales").closest(".dv-person"),
+        onChange: async () => { await saveClient(c, salesPatch()); },
+    });
+    $("cvSales").addEventListener("change", async () => {
+        const p = salesPatch();
+        if (await saveClient(c, p)) $("cvSalesAv").textContent = initials(p.sales) || "?";
     });
     detailView.querySelectorAll("[data-tab]").forEach((b) =>
         b.addEventListener("click", () => {
