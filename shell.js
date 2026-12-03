@@ -218,9 +218,7 @@
             group: "Контейнерний відділ",
             items: [
                 { href: "containers.html", icon: "bx-cube", label: "Контейнери" },
-                { href: "requests.html", icon: "bx-list-ul", label: "Запити в авто-відділ" },
-                { href: "deals.html", icon: "bx-file", label: "Угоди" },
-                { href: "notebook.html", icon: "bx-notepad", label: "Блокнот" },
+                // Угоди, Блокнот, «Запити в авто-відділ» — поки не потрібні (повернемося пізніше)
                 { href: "mail.html", icon: "bx-mail-send", label: "Пошта" },
             ],
         },
