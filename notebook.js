@@ -203,6 +203,19 @@ const NB = (() => {
             carriers: [],
         };
     }
+    // Дати в записі — завжди з самого запиту (Sales міг змінити дати або повторити запит)
+    const dmyFull = (v) => (v ? String(v).slice(0, 10).split("-").reverse().join(".") : "");
+    const DATE_RANGE = /\d{2}\.\d{2}\.\d{4}(\s*[–-]\s*\d{2}\.\d{2}\.\d{4})?/;
+    function liveComment(r) {
+        const q = r.request_id && REQS.get(r.request_id);
+        const c = String(r.comment || "");
+        if (!q || !("desired_date" in q)) return c;
+        const when = q.desired_date ? `${dmyFull(q.desired_date)}${q.desired_date_to ? " – " + dmyFull(q.desired_date_to) : ""}` : "";
+        if (DATE_RANGE.test(c)) return when ? c.replace(DATE_RANGE, when) : c.replace(DATE_RANGE, "").replace(/^\s*·\s*/, "");
+        return when ? [when, c].filter(Boolean).join(" · ") : c;
+    }
+    // Перша дата, записана в нотатці («02.11.2026 – 27.11.2026 · …») → "2026-11-02"
+    const commentDate = (c) => { const m = String(c || "").match(/(\d{2})\.(\d{2})\.(\d{4})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : ""; };
     async function syncRequests() {
         const { data: staff } = await sbClient.from("staff").select("id, email").ilike("email", me.email).limit(1);
         const sid = staff?.[0]?.id;
@@ -215,7 +228,7 @@ const NB = (() => {
         const map = new Map(mine.map((q) => [q.id, q]));
         const extra = linked.filter((id) => !map.has(id));
         for (let i = 0; i < extra.length; i += 200) {
-            const { data } = await sbClient.from("requests").select("id, status, client, created_at").in("id", extra.slice(i, i + 200));
+            const { data } = await sbClient.from("requests").select("id, status, client, created_at, desired_date, desired_date_to, request_type, load_address, unload_address, load_country, unload_country, cargo").in("id", extra.slice(i, i + 200));
             (data || []).forEach((q) => map.set(q.id, q));
         }
         REQS = map;
@@ -247,6 +260,9 @@ const NB = (() => {
             if (!q.load_address && !q.load_country) continue;
             const a = cityKey(q.load_address || q.load_country), b = cityKey(q.unload_address || q.unload_country);
             if (!a || !b || !hay.includes(a) || !hay.includes(b)) continue;
+            // той самий маршрут, але інші дати — це інший (старий або повторений) запит, не зв'язуємо
+            const cd = commentDate(r.comment);
+            if (cd && q.desired_date && Math.abs(new Date(cd) - new Date(String(q.desired_date).slice(0, 10))) > 3 * 864e5) continue;
             let sc = 2;
             const cw = norm(q.cargo || "").split(" ").filter((w) => w.length >= 4);
             if (cw.some((w) => norm(r.cargo || "").includes(w.slice(0, 5)))) sc += 2;
@@ -538,7 +554,7 @@ const NB = (() => {
                     <span class="nb-status st-${stCls(r.status)}">${esc(r.status || "без статусу")}</span>
                     <span class="nb-dir">${esc(r.direction || "")}</span>
                     ${r.request_id ? `<a class="nb-req" href="requests.html?open=${encodeURIComponent(r.request_id)}" title="Відкрити запит у «Запитах»">📋 Запит${REQS.get(r.request_id)?.status ? " · " + esc(REQS.get(r.request_id).status) : ""}</a>` : ""}
-                    <span class="nb-date">${new Date(r.updated_at || r.created_at).toLocaleDateString("uk-UA", { day: "2-digit", month: "2-digit" })}</span>
+                    <span class="nb-date" title="Коли запис востаннє змінювали">${new Date(r.updated_at || r.created_at).toLocaleDateString("uk-UA", { day: "2-digit", month: "2-digit" })}</span>
                     ${(() => { const n = (r.carriers || []).filter((c) => ansSel(r.id).has(ansKey(c))).length; return n ? `<button type="button" class="nb-ansgo" data-ansgo title="Відкрити «Дати відповідь» у «Запитах» з обраними перевізниками">✅ Дати відповідь (${n})</button>` : ""; })()}
                     ${reqGoHtml(r)}
                     <button type="button" class="nb-rbtn" data-redit title="Змінити"><i class="bx bx-edit-alt"></i></button>
@@ -546,7 +562,7 @@ const NB = (() => {
                 </div>
                 <div class="nb-addr">${esc(r.addresses || "—")}</div>
                 ${r.cargo ? `<div class="nb-cargo"><i class="bx bx-package"></i> ${esc(r.cargo)}</div>` : ""}
-                <div class="nb-meta">${r.truck ? `<span class="nb-tag">${esc(r.truck)}</span>` : ""}${r.comment ? `<span>${esc(r.comment)}</span>` : ""}</div>
+                <div class="nb-meta">${r.truck ? `<span class="nb-tag">${esc(r.truck)}</span>` : ""}${liveComment(r) ? `<span>${esc(liveComment(r))}</span>` : ""}</div>
             </div>
             <div class="nb-carriers">
                 ${cs.map((c, i) => carrierHtml(c, i, r)).join("")}
