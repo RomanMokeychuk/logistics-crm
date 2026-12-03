@@ -178,3 +178,15 @@
     background: #fce7f3;
     color: #be185d;
 }
+
+.role-dev {
+    background: #fff4d6;
+    color: #7a5a07;
+    border-color: #ecd08a;
+}
+
+.role-option:has(input:checked).role-dev {
+    border-color: #c9a23a;
+    background: #fff4d6;
+    color: #7a5a07;
+}

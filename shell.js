@@ -179,6 +179,8 @@
                 { href: "requests.html", icon: "bx-list-ul", label: "Запити" },
                 { href: "notebook.html", icon: "bx-notepad", label: "Блокнот" },
                 { href: "deals.html", icon: "bx-file", label: "Угоди" },
+                // Контейнерний відділ — у розробці: бачить лише роль «Розробник» (ставить адмін у «Співробітниках»)
+                { href: "containers.html", icon: "bx-cube", label: "Контейнери", only: ["dev"] },
                 { href: "echerha.html", svg: "cherga", label: "Черга" },
                 {
                     icon: "bx-line-chart", label: "Ларді", key: "lardi",
@@ -239,7 +241,7 @@
         </svg>`,
     };
 
-    const ROLE_LABELS = { admin: "Адмін", head: "Керівник", sales: "Sales", logist: "Логіст" };
+    const ROLE_LABELS = { admin: "Адмін", head: "Керівник", sales: "Sales", logist: "Логіст", dev: "Розробник" };
 
     const esc = (s) =>
         String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[c]);

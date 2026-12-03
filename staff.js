@@ -24,6 +24,8 @@ const STAFF_ROLES = [
         cls: "role-admin",
         icon: "bx-shield-quarter",
     },
+    // Бачить нові розділи, які ще в розробці (напр. «Контейнери»). Ставить і бачить лише адмін.
+    { value: "dev", label: "Розробник", cls: "role-dev", icon: "bx-code-alt" },
 ];
 
 let staffCache = [];
@@ -89,7 +91,7 @@ function roleBadges(s) {
     const roles = rolesOf(s);
     return roles.length
         ? `<div class="role-badges">${STAFF_ROLES.filter((r) =>
-              roles.includes(r.value),
+              roles.includes(r.value) && (r.value !== "dev" || iAmAdmin()),
           )
               .map((r) => roleBadge(r.value))
               .join("")}</div>`
@@ -201,7 +203,7 @@ function renderStaff() {
 function renderRolePicker(selected) {
     const set = new Set(selected || []);
     document.getElementById("rolePicker").innerHTML = STAFF_ROLES.filter(
-        (r) => r.value !== "admin" || iAmAdmin(),
+        (r) => (r.value !== "admin" && r.value !== "dev") || iAmAdmin(),
     )
         .map(
             (r) => `

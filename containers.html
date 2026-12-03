@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="uk">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>FURA — Контейнери</title>
+        <style>
+            body {
+                visibility: hidden;
+            }
+        </style>
+        <link rel="icon" href="favicon.ico?v=3" sizes="any" />
+        <link rel="icon" href="logo.svg?v=3" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3" />
+        <link rel="manifest" href="manifest.webmanifest" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="FURA" />
+        <link rel="preconnect" href="https://prbfscwmemshwigiftha.supabase.co" crossorigin />
+        <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+        <link rel="preconnect" href="https://unpkg.com" crossorigin />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
+        <link rel="stylesheet" href="style.css?v=202611302205" />
+        <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" />
+        <link rel="stylesheet" href="theme.css?v=202611302205" />
+        <link rel="stylesheet" href="containers.css?v=202612030300" />
+        <link rel="stylesheet" href="design.css?v=202611302205" />
+    </head>
+    <body>
+        <aside class="sidebar"></aside>
+        <script>/* FURA: меню з пам'яті вкладки — одразу, без «блимання» (shell.js потім оновить його) */try{var a=document.querySelector("aside.sidebar"),h=sessionStorage.getItem("fura_sb");if(a&&h&&innerWidth>900){a.innerHTML=h;a.classList.add("fura-sidebar");var p=(location.pathname.split("/").pop()||"home.html").toLowerCase();if(p.indexOf(".")<0)p+=".html";a.querySelectorAll(".fura-nav-item.active").forEach(function(x){x.classList.remove("active")});var l=a.querySelector('.fura-nav-item[href="'+p+'"]');if(l)l.classList.add("active");var n=a.querySelector(".fura-nav");if(n)n.scrollTop=+sessionStorage.getItem("fura_nav_scroll")||0}}catch(e){}</script>
+
+        <button type="button" id="sidebarToggleBtn" class="sidebar-toggle-btn" onclick="toggleSidebar()" title="Сховати/показати бічну панель">
+            <i class="bx bx-chevron-left"></i>
+        </button>
+
+        <main class="main-content ct-page">
+            <header class="top-bar ct-head">
+                <div class="ct-title"><h1>Контейнери</h1><span class="ct-dev"><i class="bx bx-code-alt"></i> чернетка · бачите лише ви</span></div>
+                <div class="ct-search"><i class="bx bx-search"></i><input id="ctQ" type="search" placeholder="B/L, номер контейнера, клієнт, порт…" autocomplete="off" /></div>
+                <button type="button" class="ct-btn" id="ctAdd"><i class="bx bx-plus"></i> Коносамент</button>
+            </header>
+            <div class="ct-chips" id="ctChips">
+                <button type="button" data-f="all" class="on">Усі</button>
+                <button type="button" data-f="sea">У морі</button>
+                <button type="button" data-f="rail">На ЖД</button>
+                <button type="button" data-f="port">У порту / на складі</button>
+                <button type="button" data-f="hot" class="ct-hot">Free days ≤ 2</button>
+                <button type="button" data-f="done">Завершені</button>
+            </div>
+            <div id="ctList" class="ct-list"><div class="ct-empty">Завантаження…</div></div>
+        </main>
+
+        <div class="modal-overlay ct-ov hidden" id="ctModal">
+            <div class="ct-modal" role="dialog" aria-modal="true" aria-labelledby="ctMTitle">
+                <div class="ct-mhead"><h2 id="ctMTitle">Коносамент</h2><button type="button" class="ct-x" id="ctClose" aria-label="Закрити"><i class="bx bx-x"></i></button></div>
+                <div class="ct-grid">
+                    <label>Номер B/L / накладної<input id="f_bl" required /></label>
+                    <label>Вид<select id="f_kind"><option value="sea">Море</option><option value="rail">ЖД</option></select></label>
+                    <label>Лінія / оператор<input id="f_line" /></label>
+                    <label>Клієнт<input id="f_client" /></label>
+                    <label>Звідки (порт / станція)<input id="f_pol" /></label>
+                    <label>Куди<input id="f_pod" /></label>
+                    <label>Судно / поїзд<input id="f_vessel" /></label>
+                    <label>ETA<input id="f_eta" type="date" /></label>
+                </div>
+                <label class="ct-wide">Коментар<textarea id="f_note" rows="2"></textarea></label>
+                <div class="ct-uhead"><h3>Контейнери</h3><button type="button" class="ct-btn ct-ghost" id="ctAddUnit"><i class="bx bx-plus"></i> Контейнер</button></div>
+                <div class="ct-paste"><textarea id="ctPaste" rows="2" placeholder="Можна вставити список номерів (з листа чи таблиці) — кожен з нового рядка або через кому"></textarea><button type="button" class="ct-btn ct-ghost" id="ctPasteBtn">Додати зі списку</button></div>
+                <div class="ct-units" id="ctUnits"></div>
+                <div class="ct-mfoot">
+                    <button type="button" class="ct-btn ct-danger hidden" id="ctDel"><i class="bx bx-trash"></i> Видалити</button>
+                    <span class="ct-msg" id="ctMsg"></span>
+                    <button type="button" class="ct-btn ct-ghost" id="ctCancel">Скасувати</button>
+                    <button type="button" class="ct-btn" id="ctSave">Зберегти</button>
+                </div>
+            </div>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="containers.js?v=202612030300"></script>
+        <script src="shell.js?v=202612030300"></script>
+        <script src="notify.js?v=202611302205"></script>
+        <script src="lock.js?v=202611302205"></script>
+    </body>
+</html>
