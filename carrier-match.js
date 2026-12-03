@@ -565,6 +565,14 @@ function shortGoods(g) {
         }
 
         const PAGE = 60;
+        // Область самого перевізника (з картки): «КИЇВСЬКА ОБЛ.» → «Київська обл.», + місто
+        const homeRegion = (c) => {
+            if (!c) return "";
+            const r = String(c.region_ukr || "").trim();
+            const reg = r ? (/обл|ОБЛ/.test(r) ? cap(r.replace(/\s*(ОБЛ\.?|ОБЛАСТЬ)\s*$/i, "")) + " обл." : cap(r)) : "";
+            const city = String(c.city || "").trim();
+            return [reg, city && !reg.toLowerCase().includes(city.toLowerCase()) ? cap(city) : ""].filter(Boolean).join(", ");
+        };
         const rowHtml = (a, i) => {
                     const c = a.c;
                     const regions = [...a.regions.entries()].sort((x, y) => y[1] - x[1]).slice(0, 2).map(([r]) => cap(r.replace(" ОБЛ.", "")) + " обл.");
@@ -582,12 +590,13 @@ function shortGoods(g) {
                                 ${c?.profile_url ? `<a class="cm-lardi" href="${esc(c.profile_url)}" target="_blank" rel="noopener" title="${esc(c.profile_url)}">✓ ${/lardi/i.test(c.profile_url) ? "Lardi" : "Профіль"} ↗</a>` : ""}
                             </div>
                             <div class="cm-facts">
+                                ${homeRegion(c) ? `<span class="cm-home" title="Де сам перевізник (область з картки)">🏠 <b>${esc(homeRegion(c))}</b></span>` : ""}
                                 <span>🚛 <b>${a.trucks}</b> маш.</span>
                                 <span>📄 ${a.records} відпр.</span>
                                 <span>📅 ${[...a.months].sort().map(monthName).join(", ")}</span>
                                 ${countries.length > 1 ? `<span>🌍 ${esc([...a.countries.entries()].sort((x, y) => y[1] - x[1]).map(([k]) => cName(k)).join(", "))}</span>` : ""}
                                 ${[...a.dirs].length > 1 || !document.getElementById("cmDir").value ? `<span>${[...a.dirs].join(" + ")}</span>` : ""}
-                                ${regions.length ? `<span>📍 ${esc(regions.join(", "))}</span>` : ""}
+                                ${regions.length ? `<span title="Де вантажились за митними даними">📍 ${[...a.dirs][0] === "Імпорт" ? "розвантаж." : "вантаж."}: ${esc(regions.join(", "))}</span>` : ""}
                                 ${borderTop ? `<span>🛂 ${esc(borderTop)}</span>` : ""}
                             </div>
                             ${a.cities.size ? `<div class="cm-facts cm-cities"><span>🏁 ${[...a.dirs].length === 1 ? ([...a.dirs][0] === "Імпорт" ? "Звідки (місто)" : "Куди (місто)") : "Міста"}: <b>${cityList(a.cities, 6, city)}</b></span></div>` : `<div class="cm-facts cm-light"><span>🏁 Місто ${[...a.dirs][0] === "Імпорт" ? "відправлення" : "призначення"} в деклараціях не вказане</span></div>`}
