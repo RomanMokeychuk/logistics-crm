@@ -34,6 +34,10 @@
         .nba-list{display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow:auto}
         .nba-item{display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid #e5e7eb;background:#fff;border-radius:10px;padding:10px 12px;cursor:pointer;font:inherit}
         .nba-item:hover{border-color:#c9a23a;background:#fffaf0}.nba-item[disabled]{opacity:.55;cursor:default}
+        .nba-item.has{background:#f8fafc;border-style:dashed}
+        .nba-note{display:grid;grid-template-columns:1fr 150px;gap:8px}.nba-note textarea{font:inherit;padding:10px 12px;border:1px solid #d6dbe3;border-radius:10px;resize:vertical;min-height:58px}
+        .nba-note label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#475569}
+        @media(max-width:560px){.nba-note{grid-template-columns:1fr}}
         .nba-item b{font-size:14px}.nba-sub{font-size:12.5px;color:#64748b}
         .nba-msg{font-size:13px;color:#64748b}.nba-ok{color:#15803d;font-weight:600}`;
         document.head.appendChild(st);
@@ -47,9 +51,9 @@
         const shown = rows.filter((r) => !nq || norm([r.addresses, r.direction, r.cargo, r.comment, r.truck].join(" ")).includes(nq));
         list.innerHTML = shown.length ? shown.map((r) => {
             const has = (r.carriers || []).some((c) => (car && String(c.id) === String(car.id)) || (code && digits(c.edrpou) === code));
-            return `<button type="button" class="nba-item" data-id="${esc(r.id)}"${has ? " disabled title=\"Цей перевізник уже є в цьому записі\"" : ""}>
+            return `<button type="button" class="nba-item${has ? " has" : ""}" data-id="${esc(r.id)}"${has ? " title=\"Перевізник уже тут — натисніть, щоб дописати коментар / ціну\"" : ""}>
                 <b>${esc(r.addresses || r.direction || "Запис")}</b>
-                <span class="nba-sub">${[r.status, r.direction, r.cargo, r.truck, r.comment].filter(Boolean).map(esc).join(" · ")} · перевізників: ${(r.carriers || []).length}${has ? " · ✓ уже тут" : ""}</span>
+                <span class="nba-sub">${[r.status, r.direction, r.cargo, r.truck, r.comment].filter(Boolean).map(esc).join(" · ")} · перевізників: ${(r.carriers || []).length}${has ? " · ✓ уже тут — дописати коментар" : ""}</span>
             </button>`;
         }).join("") : `<div class="nba-msg">Нічого не знайдено</div>`;
     }
@@ -64,6 +68,10 @@
         ov.className = "nba-ov";
         ov.innerHTML = `<div class="nba" role="dialog" aria-modal="true" aria-labelledby="nbaT">
             <div class="nba-h"><h3 id="nbaT">📒 Додати «${esc(car.name || "перевізника")}» у Блокнот</h3><button type="button" class="nba-x" aria-label="Закрити">✕</button></div>
+            <div class="nba-note">
+                <label>Коментар — про що говорили<textarea id="nbaNote" rows="2" placeholder="напр.: є машина з 08.12, 3200 €, передзвонити завтра о 10"></textarea></label>
+                <label>Ціна перевізника<input id="nbaPrice" placeholder="напр. 3200 €" autocomplete="off"></label>
+            </div>
             <input id="nbaQ" type="search" placeholder="Пошук запису: місто, країна, вантаж…" autocomplete="off">
             <div class="nba-list" id="nbaList"><div class="nba-msg">Завантаження…</div></div>
             <div class="nba-msg" id="nbaMsg">Оберіть запис — перевізник з контактами з'явиться в ньому.</div>
@@ -73,7 +81,7 @@
         ov.addEventListener("click", (e) => { if (e.target === ov || e.target.closest(".nba-x")) close(); });
         ov.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
         ov.querySelector("#nbaQ").addEventListener("input", (e) => paint(e.target.value));
-        ov.querySelector("#nbaQ").focus();
+        ov.querySelector("#nbaNote").focus();
 
         const { data: s } = await sb().auth.getSession();
         const uid = s?.session?.user?.id;
@@ -83,18 +91,34 @@
         paint("");
 
         ov.querySelector("#nbaList").addEventListener("click", async (e) => {
-            const b = e.target.closest(".nba-item:not([disabled])");
+            const b = e.target.closest(".nba-item");
             if (!b) return;
             const r = rows.find((x) => String(x.id) === b.dataset.id);
             if (!r) return;
-            b.disabled = true;
-            const now = new Date().toISOString();
-            const list = [...(r.carriers || []), { id: car.id, name: car.name || car.edrpou || "", edrpou: car.edrpou ? String(car.edrpou) : "", price: "", note: "з реєстру перевізників", contacts: contactsOf(car), added: now, at: now }];
-            const { error: e2 } = await sb().from("my_requests").update({ carriers: list }).eq("id", r.id);
+            const note = ov.querySelector("#nbaNote").value.trim();
+            const price = ov.querySelector("#nbaPrice").value.trim();
             const msg = ov.querySelector("#nbaMsg");
+            const now = new Date().toISOString();
+            const day = new Date().toLocaleDateString("uk-UA", { day: "2-digit", month: "2-digit" });
+            const code = digits(car.edrpou);
+            const idx = (r.carriers || []).findIndex((c) => String(c.id) === String(car.id) || (code && digits(c.edrpou) === code));
+            let list;
+            if (idx >= 0) {
+                // вже є — дописуємо коментар / ціну до наявного
+                if (!note && !price) { msg.textContent = "Цей перевізник уже тут. Напишіть коментар або ціну вгорі — і натисніть ще раз, щоб дописати."; return; }
+                list = [...r.carriers];
+                const old = list[idx];
+                list[idx] = { ...old, note: [old.note, note && `${day}: ${note}`].filter(Boolean).join(" · "), price: price || old.price || "", at: now };
+            } else {
+                list = [...(r.carriers || []), { id: car.id, name: car.name || car.edrpou || "", edrpou: car.edrpou ? String(car.edrpou) : "", price, note: note ? `${day}: ${note}` : "з реєстру перевізників", contacts: contactsOf(car), added: now, at: now }];
+            }
+            b.disabled = true;
+            const { error: e2 } = await sb().from("my_requests").update({ carriers: list }).eq("id", r.id);
             if (e2) { msg.textContent = "Помилка: " + e2.message; b.disabled = false; return; }
             r.carriers = list;
-            msg.innerHTML = `<span class="nba-ok">✓ Додано в «${esc(r.addresses || r.direction || "запис")}».</span> <a href="notebook.html" target="_top">Відкрити Блокнот →</a>`;
+            ov.querySelector("#nbaNote").value = "";
+            ov.querySelector("#nbaPrice").value = "";
+            msg.innerHTML = `<span class="nba-ok">✓ ${idx >= 0 ? "Дописано" : "Додано"} в «${esc(r.addresses || r.direction || "запис")}».</span> <a href="notebook.html" target="_top">Відкрити Блокнот →</a>`;
             paint(ov.querySelector("#nbaQ").value);
         });
     }
