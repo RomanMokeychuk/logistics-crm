@@ -211,6 +211,30 @@ function countryBadge(country) {
     return `<span class="badge-country" title="${escapeHtml(country)}">${escapeHtml(code ? code.toUpperCase() : country)}</span>`;
 }
 
+// Коротке місце з адреси: місто / село / область (без вулиці, індексу, будинку).
+// «вул. Шевченка 5, м. Бровари, Київська обл., 07400» → «Бровари, Київська обл.»
+function shortPlace(address) {
+    const parts = String(address || "").split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
+    if (!parts.length) return "";
+    const STREET = /^(вул|вулиця|ул|улица|пр-т|просп|проспект|пров|провулок|бул|бульвар|шосе|пл\.|площа|ul\.|ulica|al\.|aleja|str\.|strada|straße|strasse|str\b|via|rue|calle|street|st\.|road|rd\.|буд|будинок|кв\.|оф\.|офіс|склад|термінал|terminal|warehouse|magazyn)/i;
+    const ZIP = /^(\d[\d\s-]{2,8}\d|[a-z]{1,2}-?\d{2,5}(-\d{3})?|\d{2}-\d{3})$/i;
+    const COUNTRY = /^(україна|ukraine|польща|poland|polska|німеччина|germany|deutschland|італія|italy|italia|нідерланди|netherlands|бельгія|belgium|туреччина|turkey|türkiye|вірменія|armenia|грузія|georgia|румунія|romania|молдова|moldova|литва|lithuania|франція|france|іспанія|spain|чехія|czechia|словаччина|slovakia|угорщина|hungary)$/i;
+    const keep = parts.filter((x) => !STREET.test(x) && !ZIP.test(x) && !COUNTRY.test(x) && !/^\d+[a-zа-яіїє]?$/i.test(x));
+    const PLACE = /^(м\.|місто|с\.|село|смт|сел\.|селище|г\.|город)\s*/i;
+    const town = keep.find((x) => PLACE.test(x)) || keep.find((x) => !/обл|район|р-н|region|woj/i.test(x)) || "";
+    const region = keep.find((x) => /обл|woj|region/i.test(x)) || "";
+    const out = [town.replace(PLACE, "").replace(/\s+\d{4,6}$/, ""), region && region !== town ? region.replace(/область/i, "обл.") : ""].filter(Boolean).join(", ");
+    return out.length > 34 ? out.slice(0, 33) + "…" : out;
+}
+
+// У таблиці/квадратиках: код країни + коротко місто/село/область; уся адреса — при наведенні
+function placeCell(country, address, extra) {
+    const place = shortPlace(address);
+    const more = (Array.isArray(extra) ? extra : []).filter((p) => p && (p.country || p.address)).length;
+    const tip = [country, address].filter(Boolean).join(" — ");
+    return `${countryBadge(country)}${place ? `<div class="cell-place" title="${escapeHtml(tip)}">${escapeHtml(place)}</div>` : ""}${more ? `<div class="cell-place-more" title="Ще ${more} точк${more === 1 ? "а" : more < 5 ? "и" : "ок"}">+${more}</div>` : ""}`;
+}
+
 // Країна + під нею місто/адреса — для картки запиту
 // Кілька логістів — кожен з нового рядка
 function logistListHtml(r) {
@@ -880,8 +904,8 @@ function renderRequests() {
             <td class="cell-num">${r.req_no ? `<span class="req-no" title="Номер запиту — постійний">№ ${r.req_no}</span>` : index + 1}</td>
             <td class="cell-client">${newBadge}<strong>${escapeHtml(r.client) || "—"}</strong></td>
             <td>${typeBadge(r.request_type)}</td>
-            <td class="cell-country">${countryBadge(r.load_country)}</td>
-            <td class="cell-country">${countryBadge(r.unload_country)}</td>
+            <td class="cell-country">${placeCell(r.load_country, r.load_address, r.extra_loads)}</td>
+            <td class="cell-country">${placeCell(r.unload_country, r.unload_address, r.extra_unloads)}</td>
             <td>${statusBadge(r.status)}${refusalLine(r, true)}</td>
             <td class="cell-date">${formatDesiredDate(r.desired_date, r.desired_date_to) || "—"}</td>
             <td class="cell-person">${escapeHtml(r.sales) || "—"}</td>
