@@ -282,8 +282,8 @@ const NB = (() => {
         const ids = [...new Set(cs.map((c) => c.id).filter(Boolean))];
         const map = new Map();
         for (let i = 0; i < ids.length; i += 300) {
-            const { data } = await sbClient.from("carriers").select("id, edrpou, profile_url").in("id", ids.slice(i, i + 300));
-            (data || []).forEach((c) => map.set(String(c.id), { lardi: c.profile_url || "", edrpou: c.edrpou || "" }));
+            const { data } = await sbClient.from("carriers").select("id, edrpou, profile_url, region_ukr, city, logo_url").in("id", ids.slice(i, i + 300));
+            (data || []).forEach((c) => map.set(String(c.id), { lardi: c.profile_url || "", edrpou: c.edrpou || "", region: c.region_ukr || "", city: c.city || "", logo: c.logo_url || "" }));
         }
         // скільки угод уже було з цим перевізником у FURA
         const deals = new Map();
@@ -307,6 +307,13 @@ const NB = (() => {
         QUEUE = q;
     }
     const lardiOf = (c) => (c.id && LINKS.get(String(c.id))?.lardi) || "";
+    // Область перевізника з картки FURA: «ОДЕСЬКА ОБЛ., Ізмаїл»
+    const regionOf = (c) => {
+        const x = c.id && LINKS.get(String(c.id));
+        if (!x || !x.region) return "";
+        const city = String(x.city || "").split(",")[0].trim();
+        return x.region + (city && !x.region.toLowerCase().includes(city.toLowerCase()) ? ", " + city : "");
+    };
     const queueOf = (c) => QUEUE.get(qKey(c.edrpou || (c.id && LINKS.get(String(c.id))?.edrpou))) || [];
 
     /* ---------- місця: країна / регіон (воєводство, область) / місто ---------- */
@@ -502,12 +509,14 @@ const NB = (() => {
     }
     function carrierHtml(c, i, r) {
         const name = esc(c.name || "Перевізник");
-        const nameEl = `<div class="nb-cnrow"><span class="nb-cname">${c.id ? '<i class="bx bxs-check-circle nb-infura" title="Є у FURA"></i> ' : ""}${name}</span>${cpBtn(c.name, "Копіювати назву")}</div>`;
+        const reg = regionOf(c);
+        const nameEl = `<div class="nb-cnrow">${nbAvatar(c.name, c.id && LINKS.get(String(c.id))?.logo)}<span class="nb-cname">${c.id ? '<i class="bx bxs-check-circle nb-infura" title="Є у FURA"></i> ' : ""}${name}</span>${cpBtn(c.name, "Копіювати назву")}</div>`;
         const on = r && ansSel(r.id).has(ansKey(c));
         return `<div class="nb-carrier${on ? " nb-ans-on" : ""}" data-ci="${i}" title="Натисніть, щоб відкрити">
             ${nameEl}
             ${r ? `<button type="button" class="nb-ansbtn${on ? " on" : ""}" data-ans="${esc(ansKey(c))}" title="${on ? "Прибрати з відповіді" : "Додати в «Дати відповідь» (ціна, перевізник)"}">${on ? "✓ у відповіді" : "＋ у відповідь"}</button>` : ""}
             ${c.edrpou ? `<button type="button" class="nb-code" data-copy="${esc(c.edrpou)}" title="Копіювати">${esc(c.edrpou)} <i class="bx bx-copy"></i></button>` : ""}
+            ${reg ? `<div class="nb-creg" title="Область перевізника (з картки FURA)">📍 ${esc(reg)}</div>` : ""}
             ${c.price ? `<div class="nb-price">${esc(cleanPrice(c.price))}</div>` : ""}
             ${(c.contacts || []).slice(0, 2).map((k) => `<div class="nb-cph">📞 ${esc(k.name || "")}${k.name && k.phone ? " · " : ""}${k.phone ? `<button type="button" class="nb-code" data-copy="${esc(k.phone)}" title="Копіювати номер">${esc(k.phone)} <i class="bx bx-copy"></i></button>` : ""}</div>`).join("")}
             ${(c.contacts || []).length > 2 ? `<div class="nb-cph nb-muted">ще ${(c.contacts.length - 2)} контакт(и)</div>` : ""}
