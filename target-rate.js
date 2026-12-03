@@ -29,6 +29,16 @@
     const LEVEL = { 3: "та сама область / воєводство / квадрат", 2: "сусідні області / той самий округ", 1: "та сама частина країни", 0: "ті самі країни" };
     const FRESH_DAYS = 7; // ціна міняється щотижня — беремо останні 7 днів; старіші лише якщо свіжих немає (з ⚠)
 
+    // Форма оплати з Lardi: готівка (і на картку) / безготівка (рахунок, з ПДВ). Обидві або невідомо — "".
+    const payOf = (t) => {
+        const x = String(t || "").toLowerCase();
+        const bank = /безгот|безнал|рахун|пдв|ндс|vat|bank/.test(x);
+        const cash = /готів|налич|cash|карт/.test(x.replace(/безготів\S*|безнал\S*/g, ""));
+        return cash && !bank ? "cash" : bank && !cash ? "bank" : "";
+    };
+    const PAY_LABEL = { cash: "готівка", bank: "безготівка" };
+    const PAY_KEY = "fura_tr_pay";
+    const payMode = () => { try { const v = localStorage.getItem(PAY_KEY); return v === "cash" || v === "bank" ? v : ""; } catch (e) { return ""; } };
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[c]);
     const num = (v) => {
         const m = String(v ?? "").replace(/\s/g, "").replace(",", ".").match(/\d+(\.\d+)?/);
@@ -205,7 +215,7 @@
             a && b
                 ? client
                       .from("lardi_cargo")
-                      .select("id, seen_first, seen_last, date_from, from_country, to_country, from_town, from_region, from_zone, to_town, to_region, to_zone, price, currency, body_types, mass_t, payment_unit, owner_name, owner_type, owner_ref")
+                      .select("id, seen_first, seen_last, date_from, from_country, to_country, from_town, from_region, from_zone, to_town, to_region, to_zone, price, currency, body_types, mass_t, payment_unit, payment_forms, owner_name, owner_type, owner_ref")
                       .eq("from_country", a)
                       .eq("to_country", b)
                       .gte("seen_last", sinceD)
@@ -216,7 +226,7 @@
             a && b
                 ? client
                       .from("lardi_trucks")
-                      .select("id, seen_first, seen_last, from_country, to_country, from_town, from_region, from_zone, to_town, to_region, to_zone, price, currency, body_types, mass_t, payment_unit, owner_name, owner_ref, carrier_id")
+                      .select("id, seen_first, seen_last, from_country, to_country, from_town, from_region, from_zone, to_town, to_region, to_zone, price, currency, body_types, mass_t, payment_unit, payment_forms, owner_name, owner_ref, carrier_id")
                       .eq("from_country", a)
                       .eq("to_country", b)
                       .gte("seen_last", sinceD)
@@ -347,9 +357,12 @@
                     bkey: x.owner_ref ? bkey(x.owner_ref, null) : bkey(null, x.owner_name),
                     type: x.owner_type || "",
                     carrier_id: x.carrier_id || null,
+                    pay: payOf(x.payment_forms),
                     id: x.id,
                 }))
-                .filter((x) => x.price > 50);
+                .filter((x) => x.price > 50)
+                .filter((x) => !mode || x.pay === mode);
+        const mode = payMode();
 
         const summarize = (items, min) => {
             if (!items.length) return null;
@@ -359,8 +372,9 @@
             const b = preferBody(w.use, want, min);
             const p = pickLevel(b.use, min);
             const prices = p.use.map((x) => x.price);
-            const byType = {};
+            const byType = {}, byPay = {};
             for (const x of p.use) if (x.type) (byType[x.type] = byType[x.type] || []).push(x.price);
+            for (const x of p.use) if (x.pay) (byPay[x.pay] = byPay[x.pay] || []).push(x.price);
             // Зміна ціни: цей тиждень проти минулого (той самий рівень близькості маршруту)
             const day = 864e5, nowT = Date.now();
             const pool = b.use.filter((x) => x.level >= p.level);
@@ -374,6 +388,7 @@
                 trend,
                 cur, med: median(prices), min: Math.min(...prices), max: Math.max(...prices), n: p.use.length, level: p.level, fresh: p.fresh, days: p.days, few: p.few, oldest: p.oldest, same: b.same, wsame: w.wsame, prices,
                 types: Object.entries(byType).map(([k, v]) => ({ type: k, med: median(v), n: v.length })),
+                pays: ["cash", "bank"].filter((k) => byPay[k]).map((k) => ({ pay: k, med: median(byPay[k]), n: byPay[k].length })),
                 list: [...b.use].sort((x, y) => y.level - x.level || String(y.at).localeCompare(String(x.at))),
             };
         };
@@ -383,6 +398,7 @@
         out.lardi = summarize(lardiRows(lardi), MIN_LARDI);
         out.trucks = summarize(lardiRows(trucks || []), 2);
         out.hidden = hidden;
+        out.mode = mode;
 
         // Підсумок: середнє медіан усіх джерел в одній валюті (валюта — логістів, інакше першого джерела)
         const srcs = [out.logist, out.lardi, out.trucks].filter(Boolean);
@@ -518,6 +534,7 @@
         s
             ? `<div class="tr-src"><span class="tr-src-name">${label}</span><b>${money(s.med, s.cur)}</b>${fx(s.med, s.cur)}${trendHtml(s.trend, s.cur)}
                <span class="tr-hint">${UNIT[label]}: ${s.n} · ${money(s.min)}–${money(s.max)} · ${LEVEL[s.level]}${s.wsame ? ` · вага ${W_LABEL[s.wsame]}` : ""}${s.same ? " · той самий кузов" : ""}${s.few ? ` · <span class="tr-old">⚠ лише ${s.n} — замало для оцінки, у підсумок не пішло</span>` : s.fresh ? ` · за ${s.days} дн.` : ` · <span class="tr-old">⚠ за ${IN_TARGET_DAYS} дн. мало цін — взято за ${s.days} дн. (з ${dmy(s.oldest)})${s.skipped ? ", у підсумок не пішли" : ""}</span>`}</span>
+               ${s.pays && s.pays.length ? `<span class="tr-hint tr-types">${s.pays.map((x) => `${PAY_LABEL[x.pay]}: <b>${money(x.med)}</b> (${x.n})`).join(" · ")}</span>` : ""}
                ${s.types.length > 1 ? `<span class="tr-hint tr-types">${s.types.map((x) => `${esc(TYPE_SHORT[x.type] || x.type)}: <b>${money(x.med)}</b> (${x.n})`).join(" · ")}</span>` : ""}</div>`
             : `<div class="tr-src tr-none"><span class="tr-src-name">${label}</span><span class="tr-hint">немає цін за ${label === "Логісти" ? LOGIST_DAYS : LARDI_DAYS} днів</span></div>`;
 
@@ -530,9 +547,9 @@
             ${lg.length ? `<div class="tr-sub">Відповіді логістів</div>
             ${lg.map((x) => `<a class="tr-it${isOld(x.at) ? " tr-stale" : ""}" href="requests.html?open=${encodeURIComponent(x.id)}">${lv(x)}<span class="tr-d">${dmy(x.at)}</span><span class="tr-r">${esc(x.route || "—")}${x.t ? `<span class="tr-hint"> · ${esc(String(Math.round(x.t * 10) / 10).replace(".", ","))} т</span>` : ""}<span class="tr-hint"> · ${esc(x.who)}</span></span><b>${fx(x.price, x.cur)} ${money(x.price, x.cur)}${x.chosen ? " ✓" : ""}</b></a>`).join("")}` : ""}
             ${ld.length ? `<div class="tr-sub">Lardi — хто виставив вантаж і за скільки</div>
-            ${ld.map((x) => `<div class="tr-it${isOld(x.at) ? " tr-stale" : ""}">${lv(x)}<span class="tr-d">${dmy(x.at)}</span><span class="tr-r">${esc(x.route || "—")}${x.mass ? `<span class="tr-hint"> · ${esc(x.mass)} т</span>` : ""}${x.who ? `<span class="tr-hint"> · ${esc(x.who)}</span>` : ""}${x.type ? ` <span class="tr-tag">${esc(TYPE_SHORT[x.type] || x.type)}</span>` : ""}${blkBtn(x)}</span><b>${fx(x.price, x.cur)} ${money(x.price, x.cur)}</b></div>`).join("")}` : ""}
+            ${ld.map((x) => `<div class="tr-it${isOld(x.at) ? " tr-stale" : ""}">${lv(x)}<span class="tr-d">${dmy(x.at)}</span><span class="tr-r">${esc(x.route || "—")}${x.mass ? `<span class="tr-hint"> · ${esc(x.mass)} т</span>` : ""}${x.who ? `<span class="tr-hint"> · ${esc(x.who)}</span>` : ""}${x.type ? ` <span class="tr-tag">${esc(TYPE_SHORT[x.type] || x.type)}</span>` : ""}${x.pay ? ` <span class="tr-tag tr-pay-${x.pay}">${PAY_LABEL[x.pay]}</span>` : ""}${blkBtn(x)}</span><b>${fx(x.price, x.cur)} ${money(x.price, x.cur)}</b></div>`).join("")}` : ""}
             ${tk.length ? `<div class="tr-sub">Lardi — машини: за скільки перевізник готовий їхати</div>
-            ${tk.map((x) => `<${x.carrier_id ? `a href="carriers.html?open=${encodeURIComponent(x.carrier_id)}"` : "div"} class="tr-it${isOld(x.at) ? " tr-stale" : ""}">${lv(x)}<span class="tr-d">${dmy(x.at)}</span><span class="tr-r">${esc(x.route || "—")}${x.mass ? `<span class="tr-hint"> · ${esc(x.mass)} т</span>` : ""}${x.who ? `<span class="tr-hint"> · ${esc(x.who)}</span>` : ""}${x.carrier_id ? ` <span class="tr-tag tr-tag-f">є у FURA</span>` : ""}${blkBtn(x)}</span><b>${fx(x.price, x.cur)} ${money(x.price, x.cur)}</b></${x.carrier_id ? "a" : "div"}>`).join("")}` : ""}
+            ${tk.map((x) => `<${x.carrier_id ? `a href="carriers.html?open=${encodeURIComponent(x.carrier_id)}"` : "div"} class="tr-it${isOld(x.at) ? " tr-stale" : ""}">${lv(x)}<span class="tr-d">${dmy(x.at)}</span><span class="tr-r">${esc(x.route || "—")}${x.mass ? `<span class="tr-hint"> · ${esc(x.mass)} т</span>` : ""}${x.who ? `<span class="tr-hint"> · ${esc(x.who)}</span>` : ""}${x.carrier_id ? ` <span class="tr-tag tr-tag-f">є у FURA</span>` : ""}${x.pay ? ` <span class="tr-tag tr-pay-${x.pay}">${PAY_LABEL[x.pay]}</span>` : ""}${blkBtn(x)}</span><b>${fx(x.price, x.cur)} ${money(x.price, x.cur)}</b></${x.carrier_id ? "a" : "div"}>`).join("")}` : ""}
             ${t.blocked.length ? `<details class="tr-bl"><summary>🚫 Заблоковані (${t.blocked.length})${t.hidden ? ` · у цьому напрямку не враховано цін: ${t.hidden}` : ""}</summary>
                 ${t.blocked.map((b) => `<div class="tr-bl-row"><span>${esc(b.name || b.key)}<span class="tr-hint">${b.blocked_by ? " · " + esc(b.blocked_by) : ""}</span></span>${canEdit() ? `<button type="button" class="tr-btn" data-unblk="${esc(b.key)}">розблокувати</button>` : ""}</div>`).join("")}</details>` : ""}
             <div class="tr-hint tr-legend"><span class="tr-lv tr-lv3"></span> та сама область / воєводство / квадрат <span class="tr-lv tr-lv2"></span> сусідні області / той самий округ <span class="tr-lv tr-lv1"></span> та сама частина України <span class="tr-lv tr-lv0"></span> лише країни · ✓ — варіант, який обрав Sales</div>`;
@@ -554,6 +571,9 @@
                     ${manual ? `<button type="button" class="tr-btn" data-tr="clear" title="Повернути розрахунок">✕</button>` : ""}
                 </span>` : ""}
             </div>
+            ${t ? `<div class="tr-pays" role="group" aria-label="Форма оплати">Оплата:
+                ${[["", "усі"], ["cash", "готівка"], ["bank", "безготівка"]].map(([k, l]) => `<button type="button" class="tr-chip${(t.mode || "") === k ? " on" : ""}" data-pay="${k}">${l}</button>`).join("")}
+                <span class="tr-hint">${t.mode ? `рахую лише Lardi з оплатою «${PAY_LABEL[t.mode]}»; відповіді логістів — усі` : "готівка й безготівка разом"}</span></div>` : ""}
             ${forecastHtml(fc)}
             <div class="tr-edit" hidden>
                 <input type="number" min="0" step="50" class="tr-in" value="${manual ? esc(num(r.target_price)) : t?.target || ""}" placeholder="сума" />
@@ -620,6 +640,14 @@
                 const wasOpen = !!body.querySelector(".tr-more[open]");
                 await mount(r);
                 if (wasOpen) body.querySelector(".tr-more")?.setAttribute("open", "");
+                return;
+            }
+            const pc = e.target.closest("[data-pay]");
+            if (pc) {
+                try { localStorage.setItem(PAY_KEY, pc.dataset.pay); } catch (_) { /* без пам'яті */ }
+                const wasOpen = !!body.querySelector(".tr-det[open]");
+                await mount(r);
+                if (wasOpen) box.querySelector(".tr-det")?.setAttribute("open", "");
                 return;
             }
             const b = e.target.closest("[data-tr]");
@@ -690,6 +718,10 @@
             .tr-main{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
             .tr-big{font-size:20px}.tr-fx{font-size:12.5px;color:#6b7280;font-weight:500;margin-left:4px}.offer-price .tr-fx{display:block;margin:0}.tr-it b .tr-fx{margin:0 6px 0 0}.tr-range{font-size:14px;color:#334155}.tr-trend{font-size:13px;font-weight:700;border-radius:8px;padding:1px 8px}.tr-up{background:#fee2e2;color:#b91c1c}.tr-down{background:#dcfce7;color:#166534}.tr-flat{background:#f1f5f9;color:#475569}.tr-muted{color:#94a3b8;font-size:16px}
             .tr-hint{font-size:12px;color:#6b7280}
+            .tr-pays{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 2px;font-size:12.5px;color:#334155}
+            .tr-chip{border:1px solid #d6dbe3;background:#fff;border-radius:14px;padding:2px 10px;font-size:12.5px;cursor:pointer;color:#334155}
+            .tr-chip.on{background:#1f2937;border-color:#1f2937;color:#fff}
+            .tr-pay-cash{background:#fef3c7!important;color:#92400e!important}.tr-pay-bank{background:#e0f2fe!important;color:#075985!important}
             .tr-acts{margin-left:auto;display:flex;gap:6px}
             .tr-btn{border:1px solid #d6dbe3;background:#fff;border-radius:8px;padding:3px 10px;font-size:12.5px;cursor:pointer;color:#334155}
             .tr-btn:hover{border-color:#c8a14a}
