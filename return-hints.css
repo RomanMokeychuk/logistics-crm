@@ -53,3 +53,20 @@
 .rh-sel { flex: 1 1 320px; max-width: 560px; font: inherit; font-size: 14px; padding: 9px 10px; border: 1px solid var(--f-border, #d6dbe3); border-radius: 10px; background: #fff; color: #0f172a; }
 .rh-bar { flex-wrap: wrap; }
 .rh-bar .rh-status { flex: 1 1 200px; }
+
+/* Вибір кількох запитів */
+.rh-pick { position: relative; flex: 1 1 340px; max-width: 620px; }
+.rh-pick-s { list-style: none; cursor: pointer; padding: 9px 34px 9px 12px; border: 1px solid #d6dbe3; border-radius: 10px; background: #fff; color: #0f172a; font-size: 14px; font-weight: 600; position: relative; }
+.rh-pick-s::-webkit-details-marker { display: none; }
+.rh-pick-s::after { content: "▾"; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #64748b; }
+.rh-pick[open] .rh-pick-s { border-color: #c9a23a; }
+.rh-pick-box { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 6px); background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 16px 40px rgba(15,23,42,.18); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.rh-pick-acts { display: flex; gap: 10px; align-items: center; }
+.rh-pick-q { flex: 1; font: inherit; font-size: 13px; padding: 7px 10px; border: 1px solid #d6dbe3; border-radius: 8px; }
+.rh-lnk { border: 0; background: none; color: #1d4ed8; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; padding: 4px 2px; }
+.rh-pick-list { max-height: 46vh; overflow: auto; display: flex; flex-direction: column; }
+.rh-pick-i { display: flex; gap: 8px; align-items: flex-start; padding: 7px 6px; border-radius: 8px; font-size: 13px; color: #0f172a; cursor: pointer; }
+.rh-pick-i:hover { background: #fffaf0; }
+.rh-pick-i input { margin-top: 2px; width: 16px; height: 16px; flex: none; }
+.rh-pick-t { color: #64748b; font-size: 11px; background: #f1f5f9; border-radius: 6px; padding: 1px 6px; }
+.rh-pick-go { align-self: flex-end; }

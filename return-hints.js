@@ -54,8 +54,15 @@
     const staffName = (id) => (typeof staffById === "function" ? staffById(id)?.full_name : "") || "";
     // Обраний запит: «Зворотні» рахуються лише під нього (або під усі, якщо обрано «усі мої»)
     const SEL_KEY = "fura_rh_req";
-    const selGet = () => { try { return localStorage.getItem(SEL_KEY) || ""; } catch (e) { return ""; } };
-    const selSet = (v) => { try { localStorage.setItem(SEL_KEY, v || ""); } catch (e) { /* без пам'яті */ } };
+    // Обрані запити: масив id або "all"
+    const selGet = () => {
+        let v = "";
+        try { v = localStorage.getItem(SEL_KEY) || ""; } catch (e) { return []; }
+        if (v === "all") return "all";
+        try { const a = JSON.parse(v); return Array.isArray(a) ? a.map(String) : []; } catch (e) { return v ? [v] : []; }
+    };
+    const selSet = (v) => { try { localStorage.setItem(SEL_KEY, v === "all" ? "all" : JSON.stringify(v || [])); } catch (e) { /* без пам'яті */ } };
+    const selKeyOf = (v) => (v === "all" ? "all" : (v || []).slice().sort().join(","));
 
     // «Польща» → «з Польщі»
     const GEN = { "НІДЕРЛАНДИ": "Нідерландів", "ПОЛЬША": "Польщі" };
@@ -130,7 +137,7 @@
     async function compute(onProgress, sel) {
         const L = lib();
         const all = myRequests();
-        const list = sel && sel !== "all" ? all.filter((r) => String(r.id) === String(sel)) : all;
+        const list = sel === "all" ? all : all.filter((r) => (sel || []).includes(String(r.id)));
         const memo = new Map();
         const by = new Map();
         let errors = [], passedMissing = false, done = 0;
@@ -255,7 +262,10 @@
                 <h2 id="rhTitle">↩ Зворотні — кому написати зараз</h2>
                 <div class="qm-sub">Машини з вантажем, що щойно виїхали з України (або виїдуть за добу) у бік ваших завантажень. За 1–3 дні вони розвантажаться й шукатимуть вантаж назад. Пишете ви — зі свого месенджера.</div>
             </div><button type="button" class="qm-close" data-rh="close" title="Закрити"><i class="bx bx-x"></i></button></div>
-            <div class="rh-bar"><select class="rh-sel" aria-label="Під який запит шукати"></select><span class="rh-status"></span><button type="button" class="btn btn-secondary" data-rh="refresh"><i class="bx bx-refresh"></i> Оновити</button></div>
+            <div class="rh-bar"><details class="rh-pick"><summary class="rh-pick-s"></summary><div class="rh-pick-box">
+                <div class="rh-pick-acts"><button type="button" class="rh-lnk" data-rh-pick="all">усі</button><button type="button" class="rh-lnk" data-rh-pick="none">жодного</button><input type="search" class="rh-pick-q" placeholder="пошук: місто, №…"></div>
+                <div class="rh-pick-list"></div>
+                <button type="button" class="btn btn-primary rh-pick-go" data-rh-pick="go">Показати</button></div></details><span class="rh-status"></span><button type="button" class="btn btn-secondary" data-rh="refresh"><i class="bx bx-refresh"></i> Оновити</button></div>
             <div class="rh-opts">
                 <div class="rh-msgr" role="group" aria-label="Месенджер">${Object.entries(MSGR).map(([k, m]) => `<button type="button" data-rh-msgr="${k}"><i class="bx ${m.ico}"></i> ${m.name}</button>`).join("")}</div>
                 <label class="rh-opt"><input type="checkbox" class="rh-o-short"> ✂️ Коротко</label>
@@ -273,7 +283,26 @@
         document.body.appendChild(overlay);
         overlay.addEventListener("click", onClick);
         overlay.addEventListener("change", onChange);
-        overlay.querySelector(".rh-sel").addEventListener("change", (e) => { selSet(e.target.value); state = null; open(); });
+        // Вибір кількох запитів
+        const pick = overlay.querySelector(".rh-pick");
+        const picked = () => [...pick.querySelectorAll(".rh-pick-list input:checked")].map((x) => x.value);
+        const apply = () => {
+            const ids = picked(), n = myRequests().length;
+            selSet(ids.length && ids.length === n && n > 1 ? "all" : ids);
+            pick.open = false; state = null; open();
+        };
+        pick.addEventListener("click", (e) => {
+            const a = e.target.closest("[data-rh-pick]")?.dataset.rhPick;
+            if (!a) return;
+            if (a === "go") return apply();
+            pick.querySelectorAll(".rh-pick-list input").forEach((x) => { if (!x.closest("label").hidden) x.checked = a === "all"; });
+            paintPickSum();
+        });
+        pick.addEventListener("change", (e) => { if (e.target.matches(".rh-pick-list input")) paintPickSum(); });
+        pick.querySelector(".rh-pick-q").addEventListener("input", (e) => {
+            const q = e.target.value.trim().toLowerCase();
+            pick.querySelectorAll(".rh-pick-list label").forEach((l) => { l.hidden = !!q && !l.textContent.toLowerCase().includes(q); });
+        });
         overlay.addEventListener("input", (e) => {
             if (e.target.matches(".rh-text")) e.target.dataset.edited = "1";
             if (e.target.matches(".rh-o-price")) { LSset("fura_rh_price", e.target.value); retext(); }
@@ -300,7 +329,7 @@
         if (!lib()) return null;
         const sel = selValid();
         if (!sel) return null;
-        if (!force && state && state.sel === sel && Date.now() - state.at < CFG.cacheMin * 60000) return state;
+        if (!force && state && selKeyOf(state.sel) === selKeyOf(sel) && Date.now() - state.at < CFG.cacheMin * 60000) return state;
         if (busy) return busy;
         busy = compute((d, n) => { if (overlay?.classList.contains("active")) overlay.querySelector(".rh-status").textContent = `Перевіряю запити: ${d} з ${n}…`; }, sel)
             .then((s) => ({ ...s, sel }))
@@ -312,26 +341,36 @@
     // Обраний запит, якщо він ще серед відкритих; інакше — нічого
     function selValid() {
         const v = selGet();
-        if (v === "all") return "all";
-        return v && myRequests().some((r) => String(r.id) === v) ? v : "";
+        if (v === "all") return myRequests().length ? "all" : "";
+        const have = new Set(myRequests().map((r) => String(r.id)));
+        const ok = v.filter((id) => have.has(id));
+        return ok.length ? ok : "";
+    }
+    function paintPickSum() {
+        const box = overlay.querySelector(".rh-pick");
+        const n = box.querySelectorAll(".rh-pick-list input:checked").length, all = box.querySelectorAll(".rh-pick-list input").length;
+        box.querySelector(".rh-pick-s").textContent = n ? (n === all && all > 1 ? `Усі мої запити (${all})` : `Обрано запитів: ${n} з ${all}`) : `— оберіть запити (${all}) —`;
+        box.querySelector(".rh-pick-go").textContent = n ? `Показати (${n})` : "Показати";
     }
     function paintSel() {
         const list = myRequests();
         const v = selValid();
-        overlay.querySelector(".rh-sel").innerHTML =
-            `<option value=""${v ? "" : " selected"}>— оберіть запит (${list.length}) —</option>` +
-            list.map((r) => `<option value="${esc(r.id)}"${v === String(r.id) ? " selected" : ""}>${r.req_no ? "№ " + esc(r.req_no) + " · " : ""}${esc(lineOf(r))}</option>`).join("") +
-            (list.length > 1 ? `<option value="all"${v === "all" ? " selected" : ""}>усі мої запити (${list.length})</option>` : "");
+        const on = (id) => v === "all" || (Array.isArray(v) && v.includes(String(id)));
+        const exp = (r) => lib().paramsOf(r).exportLike;
+        overlay.querySelector(".rh-pick-list").innerHTML = list.map((r) => `<label class="rh-pick-i"><input type="checkbox" value="${esc(r.id)}"${on(r.id) ? " checked" : ""}>
+            <span>${r.req_no ? "<b>№ " + esc(r.req_no) + "</b> · " : ""}${esc(lineOf(r))} <small class="rh-pick-t">${exp(r) ? "експорт" : "імпорт"}</small></span></label>`).join("") || `<p class="qm-empty">Немає відкритих міжнародних запитів</p>`;
+        overlay.querySelector(".rh-pick-q").value = "";
+        paintPickSum();
     }
     async function open(reqId) {
         ensure().classList.add("active");
-        if (typeof reqId === "string" && reqId) selSet(reqId);
+        if (typeof reqId === "string" && reqId) selSet([reqId]);
         paintSel();
         if (!selValid()) {
             overlay.querySelector(".rh-status").textContent = "";
             overlay.querySelector(".rh-warn").hidden = true;
             const why = typeof reqId === "string" && reqId ? "Цей запит не підходить для «Зворотних»: потрібен відкритий запит (Запит / Відповідь / В роботі) за кордон або з-за кордону, де ви логіст, із завантаженням у найближчі " + CFG.dateWindowDays + " днів. " : "";
-            overlay.querySelector(".rh-list").innerHTML = `<p class="qm-empty">${esc(why)}${myRequests().length ? "Оберіть угорі запит. Імпорт — покажу, хто щойно поїхав з вантажем у країну завантаження і шукатиме вантаж назад. Експорт — хто поїхав з вантажем у країну розвантаження і зараз повертається в Україну." : "У вас немає відкритих міжнародних запитів із завантаженням у найближчі " + CFG.dateWindowDays + " днів."}</p>`;
+            overlay.querySelector(".rh-list").innerHTML = `<p class="qm-empty">${esc(why)}${myRequests().length ? "Оберіть угорі один або кілька запитів і натисніть «Показати». Імпорт — покажу, хто щойно поїхав з вантажем у країну завантаження і шукатиме вантаж назад. Експорт — хто поїхав з вантажем у країну розвантаження і зараз повертається в Україну." : "У вас немає відкритих міжнародних запитів із завантаженням у найближчі " + CFG.dateWindowDays + " днів."}</p>`;
             return updNext();
         }
         overlay.querySelector(".rh-list").innerHTML = `<p class="qm-empty">Шукаю машини в Черзі під цей запит…</p>`;
@@ -345,7 +384,7 @@
         const box = overlay.querySelector(".rh-list");
         const st = s.stats;
         overlay.querySelector(".rh-status").textContent =
-            (s.sel === "all" ? `Запитів: ${st.requests} · ` : "") + `кому написати: ${s.list.length}` +
+            (st.requests > 1 ? `Запитів: ${st.requests} · ` : "") + `кому написати: ${s.list.length}` +
             (st.cooled ? ` · уже писали за добу: ${st.cooled}` : "") +
             (st.noContact ? ` · без телефону: ${st.noContact}` : "") +
             ` · оновлено ${new Date(s.at).toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" })}`;
