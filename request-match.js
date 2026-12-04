@@ -133,6 +133,7 @@
             transit: TRANSIT[load] ?? 2,
             from, to,
             importLike: abroadLoad && isUA(unload),
+            exportLike: isUA(load) && !!unload && !isUA(unload),
         };
     }
 
@@ -193,9 +194,9 @@
             inChunks(forms, async (part) => (await client.from("carriers")
                 .select("id, name, edrpou, phone_1, phone_2, contact_person_1, contact_person_2, region_ukr, city, profile_url, tg_chat_id, rating, trailer_type, match_hidden_reason, match_hidden_until")
                 .in("edrpou", part)).data),
-            p.importLike
+            p.importLike || p.back
                 ? inChunks(forms, async (part) => (await client.from("carrier_routes")
-                      .select("edrpou, records, trucks, month").eq("direction", "Імпорт").eq("country", p.load).in("edrpou", part)).data)
+                      .select("edrpou, records, trucks, month").eq("direction", p.back ? "Експорт" : "Імпорт").eq("country", p.back ? p.unload : p.load).in("edrpou", part)).data)
                 : Promise.resolve([]),
             client.from("deals").select("carrier_id, carrier_edrpou").limit(10000).then((r) => r.data || []),
         ]);
@@ -282,7 +283,14 @@
             const loaded = !/порожн/i.test(t.qtype || "");
             const dest = loaded ? predict(t) : null;
             let days = p.transit + (loaded ? 1 : 0), repoKm = null, sameCountry = false, cityHit = null;
-            if (dest) {
+            const same = (a, b) => a === b || ([a, b].includes("ПОЛЬЩА") && [a, b].includes("ПОЛЬША"));
+            if (p.back) {
+                // Експорт: машина поїхала з вантажем у країну розвантаження нашого запиту → туди + розвантаження + назад до кордону
+                if (!dest || !same(dest.country, p.unload)) return null;
+                const T = TRANSIT[p.unload] ?? p.transit;
+                days = T + 1 + T + 1;
+                sameCountry = true;
+            } else if (dest) {
                 repoKm = dest.country === p.load || (dest.country === "ПОЛЬЩА" && p.load === "ПОЛЬША") ? 0 : distKm(COORD[dest.country], COORD[p.load]);
                 sameCountry = repoKm === 0;
                 const toDest = TRANSIT[dest.country] ?? p.transit;
@@ -290,6 +298,7 @@
                 if (loadCity.length >= 4) cityHit = dest.cities.find((c) => { const sc = simple(c); return sc.length >= 4 && (sc.includes(loadCity) || loadCity.includes(sc)); }) || null;
             }
             const avail = dayStart(new Date(crossed.getTime() + days * DAY));
+            if (p.back && avail < today - 2 * DAY) return null; // уже давно повернувся — можливо, вже в новому рейсі
             const ready = avail < today ? today : avail;
             const off = ready < p.from ? Math.round((p.from - ready) / DAY) : ready > p.to ? Math.round((ready - p.to) / DAY) : 0;
             const late = ready > p.to;
@@ -304,8 +313,8 @@
                 s += near * Math.min(1, 0.4 + dest.conf); // впевненість прогнозу
                 if (cityHit) s += 6;
             }
-            return { t, crossed, loaded, ready, off, late, passed: !!t.passed_at, s, dest, repoKm, sameCountry, cityHit };
-        });
+            return { t, crossed, loaded, ready, off, late, passed: !!t.passed_at, s, dest, repoKm, sameCountry, cityHit, back: !!p.back };
+        }).filter(Boolean);
 
         // Групуємо за перевізником: найкраща машина + скільки ще
         const by = new Map();
@@ -344,7 +353,7 @@
             if (b.loaded && b.dest) {
                 const pct = Math.round(b.dest.conf * 100);
                 why.push(`везе, ймовірно: ${nice(b.dest.country)}${b.dest.cities.length ? " (" + b.dest.cities.join(", ") + ")" : ""} — ${pct}% ${b.dest.own ? "рейсів цього тягача" : "рейсів перевізника"}`);
-                why.push(b.sameCountry ? `розвантажиться в країні завантаження → вільний ~${fmtDay(b.ready)}` : `звідти ~${Math.round(b.repoKm)} км до країни завантаження → вільний ~${fmtDay(b.ready)}`);
+                why.push(b.back ? `розвантажиться там і повернеться в Україну ~${fmtDay(b.ready)}` : b.sameCountry ? `розвантажиться в країні завантаження → вільний ~${fmtDay(b.ready)}` : `звідти ~${Math.round(b.repoKm)} км до країни завантаження → вільний ~${fmtDay(b.ready)}`);
                 if (b.cityHit) why.push(`часто буває в ${b.cityHit} — поруч із завантаженням`);
             } else {
                 why.push(b.loaded ? `з вантажем, куди — невідомо → вільний ~${fmtDay(b.ready)}` : `порожній → може бути на завантаженні ~${fmtDay(b.ready)}`);
@@ -353,7 +362,7 @@
             else why.push(b.late ? `запізнення ~${b.off} дн.` : `раніше на ~${b.off} дн.`);
             if (fit > 1) why.push(`ще ${fit - 1} машин(и) у вікні`);
             if (dealsN) why.push(`${dealsN} угод(и) з нами`);
-            if (laneN) why.push(`возить ${nice(p.load)} → Україна (${laneN} декл.)`);
+            if (laneN) why.push(p.back ? `возить Україна → ${nice(p.unload)} (${laneN} декл.)` : `возить ${nice(p.load)} → Україна (${laneN} декл.)`);
             if (badN) why.push(`⚠ ${badN} негативн. відгук(и) за 60 дн.`);
 
             list.push({ g, c, hidden, dealsN, laneN, badN, tg, phone, fit, score, why });
@@ -870,6 +879,6 @@
     });
 
     // Те саме ядро підбору — для «↩ Зворотні» (return-hints.js): підказки по всіх запитах логіста
-    const lib = { paramsOf, loadTrucks, loadContext, rank, parseWhen, normPlate, cpKey, cpShort, keyCode, nice, fmtDay, fmtDT, firstName, greet, phoneD, isUA };
+    const lib = { EXITS, TRANSIT, paramsOf, loadTrucks, loadContext, rank, parseWhen, normPlate, cpKey, cpShort, keyCode, nice, fmtDay, fmtDT, firstName, greet, phoneD, isUA };
     window.furaQueueMatch = { buttonHtml, open, lib, _test: { paramsOf, rank, parseWhen, normPlate, cpKey } };
 })();

@@ -40,6 +40,8 @@
         skipDays: 7,            // «Пропустити» ховає на стільки днів
         workFrom: 8, workTo: 20, // коли писати перевізникам (Київ)
         cacheMin: 10,
+        backHours: 20 * 24,     // експорт: хто поїхав туди за останні 20 днів (історія зберігається 21 день)
+        backMaxOffDays: 2,      // експорт: повернення ± стільки днів від дати завантаження
     };
     const OPEN = ["Запит", "Відповідь", "В роботі"];
     const DAY = 86400000, HOUR = 3600000;
@@ -76,7 +78,7 @@
         return reqs().filter((r) => {
             if (!OPEN.includes(r.status)) return false;
             const p = lib().paramsOf(r);
-            if (!p.importLike) return false;
+            if (!p.importLike && !(p.exportLike && lib().EXITS?.[p.unload])) return false;
             if (r.desired_date && (p.to < today || p.from > until)) return false;
             if (boss) return true;
             const mine = r.status === "В роботі" ? String(r.logistician_id || "") === String(s.id) : idsOf(r).includes(String(s.id));
@@ -87,9 +89,11 @@
     /* ---------- 2–3. Підбір під кожен запит ---------- */
     async function matchRequest(r, memo) {
         const L = lib();
-        const p = L.paramsOf(r);
-        const opt = { bodies: p.bodies, passedHours: CFG.passedHours, onlyUa: true };
-        const key = `${p.load}|${p.bodies.join(",")}`;
+        let p = L.paramsOf(r);
+        // Експорт (з України): шукаємо тих, хто ПОЇХАВ з вантажем у країну розвантаження й тепер повертається
+        if (p.exportLike) p = { ...p, back: true, exits: L.EXITS[p.unload] || [], transit: L.TRANSIT[p.unload] ?? 3 };
+        const opt = { bodies: p.bodies, passedHours: p.back ? CFG.backHours : CFG.passedHours, onlyUa: true };
+        const key = `${p.back ? "back:" + p.unload : p.load}|${p.bodies.join(",")}`;
         if (!memo.has(key)) {
             memo.set(key, (async () => {
                 const t = await L.loadTrucks(p, opt);
@@ -100,7 +104,7 @@
                 const loaded = (x) => !/порожн/i.test(x.qtype || "") && fits(x);
                 let trucks = [
                     ...t.passed.filter(loaded),
-                    ...t.queue.filter((x) => loaded(x) && (L.parseWhen(x.entry_at)?.getTime() ?? Infinity) <= soon),
+                    ...(p.back ? [] : t.queue.filter((x) => loaded(x) && (L.parseWhen(x.entry_at)?.getTime() ?? Infinity) <= soon)),
                 ];
                 const seen = new Set();
                 trucks = trucks.filter((x) => (seen.has(x.tractor) ? false : seen.add(x.tractor)));
@@ -112,7 +116,7 @@
         const m = await memo.get(key);
         if (!m.ctx) return { list: [], error: m.error, passedMissing: m.passedMissing };
         const list = L.rank(m.trucks, m.ctx, p).filter((x) =>
-            x.c && !x.hidden && x.g.best.loaded && x.g.best.off <= CFG.maxOffDays && !x.badN && x.score >= CFG.minScore);
+            x.c && !x.hidden && x.g.best.loaded && x.g.best.off <= (p.back ? CFG.backMaxOffDays : CFG.maxOffDays) && !x.badN && x.score >= CFG.minScore);
         return { list, error: m.error, passedMissing: m.passedMissing };
     }
 
@@ -223,17 +227,18 @@
     }
     function textFor(g, items, who) {
         const L = lib();
+        const exp = items.every(({ r }) => lib().paramsOf(r).exportLike);
         const countries = [...new Set(items.map(({ r }) => String(r.load_country || "").trim().toUpperCase()))];
-        const from = countries.length === 1 ? ` з ${genitive(countries[0])}` : "";
+        const from = exp ? "" : countries.length === 1 ? ` з ${genitive(countries[0])}` : "";
         const n = L.firstName(who);
         const hi = opt.greet ? `${L.greet()}${n ? ", " + n : ""}! ` : "";
         const price = opt.price.trim();
         if (opt.short) {  // коротко — щоб Viber вставив текст у поле сам (≈ до 95 символів)
             const more = items.length > 1 ? ` (+${items.length - 1})` : "";
-            return `${hi}Зворотне${from}: ${shortLine(items[0].r)}${more}.${price ? " Ціна: " + price + "." : ""} Цікавить?`;
+            return `${hi}${exp ? "Наступний рейс" : "Зворотне" + from}: ${shortLine(items[0].r)}${more}.${price ? " Ціна: " + price + "." : ""} Цікавить?`;
         }
         const sign = opt.sign.trim() || "Грандар, відділ автоперевезень";
-        return `${hi}Якщо шукаєте зворотне завантаження${from} — маємо:\n` +
+        return `${hi}${exp ? "Коли повернетесь в Україну — маємо наступне завантаження:" : `Якщо шукаєте зворотне завантаження${from} — маємо:`}\n` +
             items.map(({ r }) => lineOf(r)).join("\n") +
             `\n\n${price ? `Ціна: ${price}. Цікавить?` : "Цікаво? Напишіть вашу ставку."}\n${sign}`;
     }
@@ -304,7 +309,7 @@
         return busy;
     }
 
-    // Обраний запит, якщо він ще серед відкритих імпортних; інакше — нічого
+    // Обраний запит, якщо він ще серед відкритих; інакше — нічого
     function selValid() {
         const v = selGet();
         if (v === "all") return "all";
@@ -316,7 +321,7 @@
         overlay.querySelector(".rh-sel").innerHTML =
             `<option value=""${v ? "" : " selected"}>— оберіть запит (${list.length}) —</option>` +
             list.map((r) => `<option value="${esc(r.id)}"${v === String(r.id) ? " selected" : ""}>${r.req_no ? "№ " + esc(r.req_no) + " · " : ""}${esc(lineOf(r))}</option>`).join("") +
-            (list.length > 1 ? `<option value="all"${v === "all" ? " selected" : ""}>усі мої імпортні запити (${list.length})</option>` : "");
+            (list.length > 1 ? `<option value="all"${v === "all" ? " selected" : ""}>усі мої запити (${list.length})</option>` : "");
     }
     async function open(reqId) {
         ensure().classList.add("active");
@@ -325,8 +330,8 @@
         if (!selValid()) {
             overlay.querySelector(".rh-status").textContent = "";
             overlay.querySelector(".rh-warn").hidden = true;
-            const why = typeof reqId === "string" && reqId ? "Цей запит не підходить для «Зворотних»: потрібен відкритий імпортний запит (Запит / Відповідь / В роботі), де ви логіст, із завантаженням у найближчі " + CFG.dateWindowDays + " днів. " : "";
-            overlay.querySelector(".rh-list").innerHTML = `<p class="qm-empty">${esc(why)}${myRequests().length ? "Оберіть угорі запит — покажу, хто зараз їде з вантажем у той бік і шукатиме вантаж назад саме під нього." : "У вас немає відкритих імпортних запитів із завантаженням у найближчі " + CFG.dateWindowDays + " днів."}</p>`;
+            const why = typeof reqId === "string" && reqId ? "Цей запит не підходить для «Зворотних»: потрібен відкритий запит (Запит / Відповідь / В роботі) за кордон або з-за кордону, де ви логіст, із завантаженням у найближчі " + CFG.dateWindowDays + " днів. " : "";
+            overlay.querySelector(".rh-list").innerHTML = `<p class="qm-empty">${esc(why)}${myRequests().length ? "Оберіть угорі запит. Імпорт — покажу, хто щойно поїхав з вантажем у країну завантаження і шукатиме вантаж назад. Експорт — хто поїхав з вантажем у країну розвантаження і зараз повертається в Україну." : "У вас немає відкритих міжнародних запитів із завантаженням у найближчі " + CFG.dateWindowDays + " днів."}</p>`;
             return updNext();
         }
         overlay.querySelector(".rh-list").innerHTML = `<p class="qm-empty">Шукаю машини в Черзі під цей запит…</p>`;
@@ -340,7 +345,7 @@
         const box = overlay.querySelector(".rh-list");
         const st = s.stats;
         overlay.querySelector(".rh-status").textContent =
-            (s.sel === "all" ? `Імпортних запитів: ${st.requests} · ` : "") + `кому написати: ${s.list.length}` +
+            (s.sel === "all" ? `Запитів: ${st.requests} · ` : "") + `кому написати: ${s.list.length}` +
             (st.cooled ? ` · уже писали за добу: ${st.cooled}` : "") +
             (st.noContact ? ` · без телефону: ${st.noContact}` : "") +
             ` · оновлено ${new Date(s.at).toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" })}`;
@@ -353,7 +358,7 @@
         w.innerHTML = warns.map(esc).join("<br>");
         paintLimit();
         if (!s.list.length) {
-            box.innerHTML = `<p class="qm-empty">${st.requests ? "Зараз немає машин з вантажем, які встигають під ваші імпортні запити. Черга оновлюється кожні ~30 хв — загляньте пізніше." : "У вас немає відкритих імпортних запитів із завантаженням у найближчі " + CFG.dateWindowDays + " днів."}</p>`;
+            box.innerHTML = `<p class="qm-empty">${st.requests ? "Зараз немає машин, які встигають під цей запит. Черга оновлюється кожні ~30 хв — загляньте пізніше." : "У вас немає відкритих міжнародних запитів із завантаженням у найближчі " + CFG.dateWindowDays + " днів."}</p>`;
             return updNext();
         }
         const boss = roleOk(me(), ["head", "admin"]);
@@ -362,8 +367,8 @@
             const chips = [
                 b.passed ? `<span class="qm-chip hot">проїхав ${esc(L.cpShort(t.checkpoint))} ${esc(L.fmtDT(b.crossed))}</span>` : `<span class="qm-chip">у черзі ${esc(L.cpShort(t.checkpoint))}, в'їзд ~${esc(L.fmtDT(b.crossed))}</span>`,
                 b.dest ? `<span class="qm-chip">везе → ${esc(L.nice(b.dest.country))} ${Math.round(b.dest.conf * 100)}%</span>` : `<span class="qm-chip">з вантажем</span>`,
-                b.sameCountry ? `<span class="qm-chip hot">розвантажиться в країні завантаження</span>` : "",
-                `<span class="qm-chip good">вільний ~${esc(L.fmtDay(b.ready))}</span>`,
+                b.sameCountry && !b.back ? `<span class="qm-chip hot">розвантажиться в країні завантаження</span>` : "",
+                b.back ? `<span class="qm-chip good">назад в Україні ~${esc(L.fmtDay(b.ready))}</span>` : `<span class="qm-chip good">вільний ~${esc(L.fmtDay(b.ready))}</span>`,
                 g.best.dealsN ? `<span class="qm-chip good">🤝 ${g.best.dealsN} угод</span>` : "",
                 g.best.tg ? `<span class="qm-chip good">Telegram</span>` : "",
             ].join("");
@@ -533,7 +538,7 @@
         if (!s || !roleOk(s, ["logist", "head", "admin"]) || document.getElementById("returnHintsBtn")) return;
         const anchor = document.getElementById("openRequestModalBtn");
         if (!anchor) return;
-        anchor.insertAdjacentHTML("beforebegin", `<button type="button" class="btn btn-secondary rh-btn" id="returnHintsBtn" title="Машини з вантажем, що щойно виїхали в бік ваших імпортних завантажень — кому написати про зворотний">↩ Зворотні <span class="rh-badge" hidden></span></button>`);
+        anchor.insertAdjacentHTML("beforebegin", `<button type="button" class="btn btn-secondary rh-btn" id="returnHintsBtn" title="Імпорт: хто щойно поїхав у країну завантаження. Експорт: хто поїхав у країну розвантаження і повертається. Кому написати.">↩ Зворотні <span class="rh-badge" hidden></span></button>`);
         document.getElementById("returnHintsBtn").addEventListener("click", () => open());
         // лічильник — у фоні, лише якщо запит уже обрано
         setTimeout(() => load(false).catch(() => null), 4000);
