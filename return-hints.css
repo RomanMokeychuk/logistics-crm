@@ -48,3 +48,8 @@
 .rh-o-note { flex-basis: 100%; color: #15803d; font-size: 12px; }
 .rh-go .bx { font-size: 16px; vertical-align: -3px; }
 .rh-opts [hidden] { display: none !important; }
+
+/* Вибір запиту */
+.rh-sel { flex: 1 1 320px; max-width: 560px; font: inherit; font-size: 14px; padding: 9px 10px; border: 1px solid var(--f-border, #d6dbe3); border-radius: 10px; background: #fff; color: #0f172a; }
+.rh-bar { flex-wrap: wrap; }
+.rh-bar .rh-status { flex: 1 1 200px; }

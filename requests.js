@@ -2501,7 +2501,10 @@ function matchLinkHtml(r) {
     if (!country) return "";
     const trailer = splitTypes(r.transport_type)[0] || "";
     const q = new URLSearchParams({ match: "1", dir, country, ...(trailer ? { trailer } : {}) });
-    return `<a class="btn-match" href="carriers.html?${q.toString()}" title="Хто реально возить цим напрямком (митні дані)">🎯 Підібрати перевізників</a>`;
+    const back = dir === "Імпорт" && window.furaReturnHints
+        ? ` <button type="button" class="btn-match" data-rh-open="${escapeHtml(String(r.id))}" title="Хто зараз їде з вантажем у бік завантаження й шукатиме зворотний — саме під цей запит">↩ Зворотні</button>`
+        : "";
+    return `<a class="btn-match" href="carriers.html?${q.toString()}" title="Хто реально возить цим напрямком (митні дані)">🎯 Підібрати перевізників</a>${back}`;
 }
 
 // Блок "Відповіді логістів" в картці запиту

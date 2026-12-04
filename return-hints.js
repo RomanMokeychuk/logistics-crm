@@ -50,6 +50,10 @@
     const roleOk = (s, list) => (typeof hasRole === "function" ? hasRole(s, list) : list.includes(s?.role));
     const idsOf = (r) => (typeof logistIdsOf === "function" ? logistIdsOf(r) : r.logistician_id ? [String(r.logistician_id)] : []);
     const staffName = (id) => (typeof staffById === "function" ? staffById(id)?.full_name : "") || "";
+    // Обраний запит: «Зворотні» рахуються лише під нього (або під усі, якщо обрано «усі мої»)
+    const SEL_KEY = "fura_rh_req";
+    const selGet = () => { try { return localStorage.getItem(SEL_KEY) || ""; } catch (e) { return ""; } };
+    const selSet = (v) => { try { localStorage.setItem(SEL_KEY, v || ""); } catch (e) { /* без пам'яті */ } };
 
     // «Польща» → «з Польщі»
     const GEN = { "НІДЕРЛАНДИ": "Нідерландів", "ПОЛЬША": "Польщі" };
@@ -119,9 +123,10 @@
     }
 
     /* ---------- 4–5. Склейка за перевізником + правила проти спаму ---------- */
-    async function compute(onProgress) {
+    async function compute(onProgress, sel) {
         const L = lib();
-        const list = myRequests();
+        const all = myRequests();
+        const list = sel && sel !== "all" ? all.filter((r) => String(r.id) === String(sel)) : all;
         const memo = new Map();
         const by = new Map();
         let errors = [], passedMissing = false, done = 0;
@@ -245,7 +250,7 @@
                 <h2 id="rhTitle">↩ Зворотні — кому написати зараз</h2>
                 <div class="qm-sub">Машини з вантажем, що щойно виїхали з України (або виїдуть за добу) у бік ваших завантажень. За 1–3 дні вони розвантажаться й шукатимуть вантаж назад. Пишете ви — зі свого месенджера.</div>
             </div><button type="button" class="qm-close" data-rh="close" title="Закрити"><i class="bx bx-x"></i></button></div>
-            <div class="rh-bar"><span class="rh-status"></span><button type="button" class="btn btn-secondary" data-rh="refresh"><i class="bx bx-refresh"></i> Оновити</button></div>
+            <div class="rh-bar"><select class="rh-sel" aria-label="Під який запит шукати"></select><span class="rh-status"></span><button type="button" class="btn btn-secondary" data-rh="refresh"><i class="bx bx-refresh"></i> Оновити</button></div>
             <div class="rh-opts">
                 <div class="rh-msgr" role="group" aria-label="Месенджер">${Object.entries(MSGR).map(([k, m]) => `<button type="button" data-rh-msgr="${k}"><i class="bx ${m.ico}"></i> ${m.name}</button>`).join("")}</div>
                 <label class="rh-opt"><input type="checkbox" class="rh-o-short"> ✂️ Коротко</label>
@@ -263,6 +268,7 @@
         document.body.appendChild(overlay);
         overlay.addEventListener("click", onClick);
         overlay.addEventListener("change", onChange);
+        overlay.querySelector(".rh-sel").addEventListener("change", (e) => { selSet(e.target.value); state = null; open(); });
         overlay.addEventListener("input", (e) => {
             if (e.target.matches(".rh-text")) e.target.dataset.edited = "1";
             if (e.target.matches(".rh-o-price")) { LSset("fura_rh_price", e.target.value); retext(); }
@@ -287,17 +293,43 @@
 
     async function load(force) {
         if (!lib()) return null;
-        if (!force && state && Date.now() - state.at < CFG.cacheMin * 60000) return state;
+        const sel = selValid();
+        if (!sel) return null;
+        if (!force && state && state.sel === sel && Date.now() - state.at < CFG.cacheMin * 60000) return state;
         if (busy) return busy;
-        busy = compute((d, n) => { if (overlay?.classList.contains("active")) overlay.querySelector(".rh-status").textContent = `Перевіряю запити: ${d} з ${n}…`; })
+        busy = compute((d, n) => { if (overlay?.classList.contains("active")) overlay.querySelector(".rh-status").textContent = `Перевіряю запити: ${d} з ${n}…`; }, sel)
+            .then((s) => ({ ...s, sel }))
             .then((s) => { state = s; badge(); return s; })
             .finally(() => { busy = null; });
         return busy;
     }
 
-    async function open() {
+    // Обраний запит, якщо він ще серед відкритих імпортних; інакше — нічого
+    function selValid() {
+        const v = selGet();
+        if (v === "all") return "all";
+        return v && myRequests().some((r) => String(r.id) === v) ? v : "";
+    }
+    function paintSel() {
+        const list = myRequests();
+        const v = selValid();
+        overlay.querySelector(".rh-sel").innerHTML =
+            `<option value=""${v ? "" : " selected"}>— оберіть запит (${list.length}) —</option>` +
+            list.map((r) => `<option value="${esc(r.id)}"${v === String(r.id) ? " selected" : ""}>${r.req_no ? "№ " + esc(r.req_no) + " · " : ""}${esc(lineOf(r))}</option>`).join("") +
+            (list.length > 1 ? `<option value="all"${v === "all" ? " selected" : ""}>усі мої імпортні запити (${list.length})</option>` : "");
+    }
+    async function open(reqId) {
         ensure().classList.add("active");
-        overlay.querySelector(".rh-list").innerHTML = `<p class="qm-empty">Шукаю машини в Черзі під ваші запити…</p>`;
+        if (typeof reqId === "string" && reqId) selSet(reqId);
+        paintSel();
+        if (!selValid()) {
+            overlay.querySelector(".rh-status").textContent = "";
+            overlay.querySelector(".rh-warn").hidden = true;
+            const why = typeof reqId === "string" && reqId ? "Цей запит не підходить для «Зворотних»: потрібен відкритий імпортний запит (Запит / Відповідь / В роботі), де ви логіст, із завантаженням у найближчі " + CFG.dateWindowDays + " днів. " : "";
+            overlay.querySelector(".rh-list").innerHTML = `<p class="qm-empty">${esc(why)}${myRequests().length ? "Оберіть угорі запит — покажу, хто зараз їде з вантажем у той бік і шукатиме вантаж назад саме під нього." : "У вас немає відкритих імпортних запитів із завантаженням у найближчі " + CFG.dateWindowDays + " днів."}</p>`;
+            return updNext();
+        }
+        overlay.querySelector(".rh-list").innerHTML = `<p class="qm-empty">Шукаю машини в Черзі під цей запит…</p>`;
         try { await load(false); } catch (e) { overlay.querySelector(".rh-list").innerHTML = `<p class="qm-empty">Помилка: ${esc(e.message || e)}</p>`; return; }
         render();
     }
@@ -308,7 +340,7 @@
         const box = overlay.querySelector(".rh-list");
         const st = s.stats;
         overlay.querySelector(".rh-status").textContent =
-            `Імпортних запитів у роботі: ${st.requests} · кому написати: ${s.list.length}` +
+            (s.sel === "all" ? `Імпортних запитів: ${st.requests} · ` : "") + `кому написати: ${s.list.length}` +
             (st.cooled ? ` · уже писали за добу: ${st.cooled}` : "") +
             (st.noContact ? ` · без телефону: ${st.noContact}` : "") +
             ` · оновлено ${new Date(s.at).toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" })}`;
@@ -475,6 +507,7 @@
         const act = e.target.closest("[data-rh]")?.dataset.rh;
         if (act === "close") return overlay.classList.remove("active");
         if (act === "refresh") {
+            if (!selValid()) return open();
             overlay.querySelector(".rh-list").innerHTML = `<p class="qm-empty">Оновлюю…</p>`;
             return load(true).then(render, (err) => (overlay.querySelector(".rh-list").innerHTML = `<p class="qm-empty">Помилка: ${esc(err.message || err)}</p>`));
         }
@@ -501,8 +534,8 @@
         const anchor = document.getElementById("openRequestModalBtn");
         if (!anchor) return;
         anchor.insertAdjacentHTML("beforebegin", `<button type="button" class="btn btn-secondary rh-btn" id="returnHintsBtn" title="Машини з вантажем, що щойно виїхали в бік ваших імпортних завантажень — кому написати про зворотний">↩ Зворотні <span class="rh-badge" hidden></span></button>`);
-        document.getElementById("returnHintsBtn").addEventListener("click", open);
-        // лічильник — у фоні, коли сторінка вже завантажилась
+        document.getElementById("returnHintsBtn").addEventListener("click", () => open());
+        // лічильник — у фоні, лише якщо запит уже обрано
         setTimeout(() => load(false).catch(() => null), 4000);
     }
 
@@ -514,6 +547,14 @@
             if (me() && lib()) mountButton();
         }
     }, 500);
+
+    // Кнопка «↩ Зворотні» у картці запиту — одразу під цей запит
+    document.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-rh-open]");
+        if (!b || !lib()) return;
+        e.preventDefault();
+        open(b.dataset.rhOpen);
+    });
 
     window.furaReturnHints = { open, CFG, _test: { compute, textFor, genitive, myRequests, lineOf } };
 })();
