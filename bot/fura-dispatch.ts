@@ -28,7 +28,7 @@ type Any = any;
 
 const env = (k: string, d = "") => Deno.env.get(k) ?? d;
 const BOT_TOKEN = env("TELEGRAM_BOT_TOKEN");
-const APP_URL = env("APP_URL", "https://fura-crm.pages.dev").replace(/\/$/, "");
+const APP_URL = env("APP_URL", "https://romanmokeychuk.github.io/logistics-crm").replace(/\/$/, "");
 const COMPANY = "Грандар";
 
 const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
