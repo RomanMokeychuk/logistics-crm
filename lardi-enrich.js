@@ -492,6 +492,26 @@
             const { data } = await worker.recognize(cv);
             return String(data?.text || "").replace(/[ \t]+\n/g, "\n").trim();
         }
+        // Прибираємо «сміття» розпізнавання: значки Viber/Telegram читаються як «0) (3», «Г)», «як»…
+        // Рядок з телефоном → «Ім'я Прізвище» + окремим рядком чистий номер +380XXXXXXXXX
+        function cleanOcr(t) {
+            const out = [];
+            for (const raw of String(t || "").split(/\n/)) {
+                const line = raw.replace(/[|_•·]/g, " ").trim();
+                const m = line.match(/\+?\s*3\s*8\s*0(?:[\s\-().]*\d){9}/);
+                if (m) {
+                    const d = m[0].replace(/\D/g, "");
+                    const words = line.slice(0, m.index).replace(/^[^A-Za-zА-Яа-яІіЇїЄєҐґ']+/, "").split(/\s+/)
+                        .filter((w) => /^[A-ZА-ЯІЇЄҐ][A-Za-zА-Яа-яІіЇїЄєҐґ'’-]+[.,:]?$/.test(w)).slice(0, 4);
+                    if (words.length) out.push(words.join(" ").replace(/[.,:]$/, ""));
+                    out.push("+" + d.slice(-12));
+                    continue;
+                }
+                const letters = (line.match(/[A-Za-zА-Яа-яІіЇїЄєҐґ]/g) || []).length;
+                if (letters >= 4) out.push(line.replace(/^\d+[.)]\s*/, ""));
+            }
+            return out.join("\n");
+        }
         async function readShots(files) {
             files = [...files].filter((f) => /^image\//.test(f.type)).slice(0, 4);
             if (!files.length) return false;
@@ -502,7 +522,7 @@
                 const texts = [];
                 for (const [i, f] of files.entries()) {
                     res.innerHTML = `<div class="le-load">📷 Читаю скріншот${files.length > 1 ? ` ${i + 1} з ${files.length}` : ""}… (перший раз ~15–30 с — завантажується розпізнавання)</div>`;
-                    texts.push(await localOcr(f));
+                    texts.push(cleanOcr(await localOcr(f)));
                 }
                 ta.value = [ta.value.trim(), ...texts].filter(Boolean).join("\n");
                 show();
