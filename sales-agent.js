@@ -2218,13 +2218,54 @@ document.addEventListener("DOMContentLoaded", async () => {
         body.innerHTML = "";
         body.appendChild(fr);
     }
-    async function fileOf(m, i, onProg) { return partFile(m.fp, m.uid, (m.attachments || [])[i] || {}, onProg); }
+    let FG = 0; // скільки файлів зараз відкриває людина — мініатюри в цей час чекають
+    async function fileOf(m, i, onProg) { FG++; try { return await partFile(m.fp, m.uid, (m.attachments || [])[i] || {}, onProg); } finally { FG--; setTimeout(mthPump, 50); } }
     const LOADING = new Map(); // той самий файл не качаємо двічі паралельно
     const mb = (n) => (n / 1048576).toFixed(1).replace(".", ",") + " МБ";
+    /* ---------- Кеш вкладень у браузері: вдруге файл відкривається миттєво, без пошти ---------- *
+     * Лише на цьому комп'ютері й лише для власника скриньки (ключ містить id користувача). Живе 30 днів. */
+    const FC_NAME = "fura-mail-files-v1", FC_MAX = 25 * 1048576, FC_DAYS = 30;
+    let FC_USER = "";
+    async function fcUser() {
+        if (FC_USER) return FC_USER;
+        try { const { data: { session } } = await sbClient.auth.getSession(); FC_USER = session?.user?.id || ""; } catch (_) { /* */ }
+        return FC_USER;
+    }
+    const fcUrl = (u, key) => `${location.origin}/__fura_mail_cache/${encodeURIComponent(u)}/${encodeURIComponent(key)}`;
+    async function fcGet(key) {
+        try {
+            if (!("caches" in window)) return null;
+            const u = await fcUser(); if (!u) return null;
+            const c = await caches.open(FC_NAME);
+            const r = await c.match(fcUrl(u, key));
+            if (!r) return null;
+            if (Date.now() - Number(r.headers.get("x-at") || 0) > FC_DAYS * 864e5) { c.delete(fcUrl(u, key)); return null; }
+            const blob = await r.blob();
+            return { name: decodeURIComponent(r.headers.get("x-name") || ""), type: blob.type || r.headers.get("content-type") || "application/octet-stream", kind: r.headers.get("x-kind") || "", url: URL.createObjectURL(blob), size: blob.size };
+        } catch (_) { return null; }
+    }
+    async function fcPut(key, blob, f) {
+        try {
+            if (!("caches" in window) || blob.size > FC_MAX) return;
+            const u = await fcUser(); if (!u) return;
+            const c = await caches.open(FC_NAME);
+            await c.put(fcUrl(u, key), new Response(blob, { headers: { "content-type": f.type || "application/octet-stream", "x-name": encodeURIComponent(f.name || ""), "x-kind": f.kind || "", "x-at": String(Date.now()) } }));
+        } catch (_) { /* місця немає / приватне вікно — просто без кешу */ }
+    }
+    // Мініатюри (маленькі картинки) — у тому ж кеші
+    async function thGet(key) { const f = await fcGet("th|" + key); return f ? f.url : ""; }
+    async function thPut(key, dataUrl) { try { const b = await (await fetch(dataUrl)).blob(); await fcPut("th|" + key, b, { type: b.type, name: "", kind: "img" }); } catch (_) { /* */ } }
+
     async function partFile(fp, uid, att, onProg) {
         const key = `${fp}|${uid}|${att.part}`;
         if (FILES.has(key)) return FILES.get(key);
-        if (!LOADING.has(key)) LOADING.set(key, partLoad(fp, uid, att, key, onProg).finally(() => LOADING.delete(key)));
+        if (!LOADING.has(key)) LOADING.set(key, (async () => {
+            const hit = await fcGet(key);
+            if (hit) { FILES.set(key, hit); return hit; }
+            const f = await partLoad(fp, uid, att, key, onProg);
+            try { const b = await (await fetch(f.url)).blob(); fcPut(key, b, f); } catch (_) { /* */ }
+            return f;
+        })().finally(() => LOADING.delete(key)));
         return LOADING.get(key);
     }
     async function partLoad(fp, uid, att, key, onProg) {
@@ -2303,6 +2344,17 @@ document.addEventListener("DOMContentLoaded", async () => {
         const want = (k === "img" || k === "pdf") && (Number(a.size) || 0) <= MTH_MAX;
         return `<span class="sa-mth"${want && !ready ? ` data-mth="${escapeHtml(key)}" data-fp="${escapeHtml(fp)}" data-uid="${escapeHtml(uid)}" data-part="${escapeHtml(a.part)}" data-name="${escapeHtml(a.name || "")}" data-type="${escapeHtml(a.type || "")}"` : ""}>${ready ? `<img src="${ready}" alt="">` : `<i class="bx ${ic}" style="color:${col}"></i>`}</span>`;
     }
+    // Фото → маленька копія 240 px (щоб мініатюра не тягнула з кешу цілі мегабайти)
+    async function imgThumb(url) {
+        try {
+            const im = new Image(); im.src = url; await im.decode();
+            const sc = Math.min(1, 240 / Math.max(im.naturalWidth, im.naturalHeight));
+            const cv = document.createElement("canvas");
+            cv.width = Math.max(1, Math.round(im.naturalWidth * sc)); cv.height = Math.max(1, Math.round(im.naturalHeight * sc));
+            cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
+            return cv.toDataURL("image/jpeg", 0.8);
+        } catch (_) { return url; }
+    }
     async function pdfThumb(url) {
         if (!window.furaPdfLib) return "";
         const lib = await window.furaPdfLib();
@@ -2318,15 +2370,20 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     const MQ = []; let mBusy = 0;
     function mthPump() {
-        while (mBusy < 2 && MQ.length) {
+        while (mBusy < 2 && MQ.length && !FG) {
             const el = MQ.shift();
             if (!el.isConnected) continue;
             mBusy++;
             const key = el.dataset.mth;
-            partFile(el.dataset.fp, el.dataset.uid, { part: el.dataset.part, name: el.dataset.name, type: el.dataset.type })
-                .then(async (f) => (f.kind === "img" ? f.url : f.kind === "pdf" ? await pdfThumb(f.url) : ""))
-                .then((url) => {
+            thGet(key)
+                .then(async (cached) => {
+                    if (cached) return { url: cached, fresh: false };
+                    const f = await partFile(el.dataset.fp, el.dataset.uid, { part: el.dataset.part, name: el.dataset.name, type: el.dataset.type });
+                    return { url: f.kind === "img" ? await imgThumb(f.url) : f.kind === "pdf" ? await pdfThumb(f.url) : "", fresh: true };
+                })
+                .then(({ url, fresh }) => {
                     if (!url) return;
+                    if (fresh) thPut(key, url);
                     MTHUMB.set(key, url);
                     document.querySelectorAll(`.sa-mth[data-mth="${CSS.escape(key)}"]`).forEach((x) => { x.innerHTML = `<img src="${url}" alt="">`; x.removeAttribute("data-mth"); });
                 })
