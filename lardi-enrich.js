@@ -469,17 +469,44 @@
             img.onerror = bad;
             img.src = URL.createObjectURL(file);
         });
+        // Розпізнавання тексту на скріншоті локально (tesseract.js, укр + рос + англ), без оплати
+        async function localOcr(file) {
+            if (!window.Tesseract) await new Promise((ok, bad) => {
+                const sc = document.createElement("script");
+                sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+                sc.onload = ok; sc.onerror = () => bad(new Error("не завантажилось розпізнавання — перевірте інтернет"));
+                document.head.appendChild(sc);
+            });
+            if (!window.__leOcr) window.__leOcr = window.Tesseract.createWorker(["ukr", "rus", "eng"]);
+            const worker = await window.__leOcr;
+            // збільшуємо дрібний текст ×2 і робимо сірим — так цифри телефонів читаються точніше
+            const img = new Image(); img.src = URL.createObjectURL(file); await img.decode();
+            const k = Math.min(2, 3000 / Math.max(img.width, img.height));
+            const cv = document.createElement("canvas");
+            cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+            const cx = cv.getContext("2d");
+            cx.filter = "grayscale(1) contrast(1.2)";
+            cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height);
+            cx.drawImage(img, 0, 0, cv.width, cv.height);
+            URL.revokeObjectURL(img.src);
+            const { data } = await worker.recognize(cv);
+            return String(data?.text || "").replace(/[ \t]+\n/g, "\n").trim();
+        }
         async function readShots(files) {
             files = [...files].filter((f) => /^image\//.test(f.type)).slice(0, 4);
             if (!files.length) return false;
             const res = box.querySelector(".le-res");
             res.innerHTML = `<div class="le-load">📷 Читаю скріншот… (5–20 с)</div>`;
             try {
-                const images = await Promise.all(files.map(shrink));
-                const r = await call({ action: "ocr", images });
-                ta.value = [ta.value.trim(), r.text || ""].filter(Boolean).join("\n");
+                // Безкоштовно і прямо в браузері (Tesseract) — без Claude API і без витрат
+                const texts = [];
+                for (const [i, f] of files.entries()) {
+                    res.innerHTML = `<div class="le-load">📷 Читаю скріншот${files.length > 1 ? ` ${i + 1} з ${files.length}` : ""}… (перший раз ~15–30 с — завантажується розпізнавання)</div>`;
+                    texts.push(await localOcr(f));
+                }
+                ta.value = [ta.value.trim(), ...texts].filter(Boolean).join("\n");
                 show();
-            } catch (err) { res.innerHTML = `<div class="le-err">${esc(err.message)}</div>`; }
+            } catch (err) { res.innerHTML = `<div class="le-err">Не вдалося прочитати скріншот: ${esc(err.message || err)}</div>`; }
             return true;
         }
         ta.addEventListener("paste", (e) => {
