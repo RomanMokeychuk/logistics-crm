@@ -879,7 +879,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (save === true) try { localStorage.setItem(SIG_KEY, JSON.stringify(g)); } catch (_) { /* без пам'яті */ }
         $("saSigShort").textContent = g.on ? [g.name, g.title].filter(Boolean).join(" | ") || "заповніть ім'я" : "без підпису";
         const line = (t) => (t ? `<p>${escapeHtml(t)}</p>` : "");
-        const im = SIGIMG.img ? `<img src="${SIGIMG.img}" alt="" style="width:${Math.min(SIGIMG.w || 300, 420)}px;max-width:100%;height:auto" />` : "";
+        const im = SIGIMG.img ? `<img src="${SIGIMG.img}" alt="" style="width:${SIGIMG.w || 300}px;max-width:100%;height:auto" />` : "";
         $("saSigPrev").innerHTML = !g.on ? "" : SIGIMG.img && SIGIMG.mode === "img"
             ? `${line(g.greet)}${im}`
             : `${line(g.greet)}${line([g.name, g.title].filter(Boolean).join(" | "))}${line(g.company)}${line(g.phone)}${g.email ? `<p><u>${escapeHtml(g.email)}</u></p>` : ""}${im || `<img src="email-logo.png" alt="GRANDAR" width="96" />`}`;
@@ -890,7 +890,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     let SIGIMG = (() => { try { return JSON.parse(localStorage.getItem(SIGIMG_KEY) || "null") || {}; } catch (_) { return {}; } })();
     function sigImgUi() {
         const has = !!SIGIMG.img;
-        $("saSigMode").hidden = !has; $("saSigImgDel").hidden = !has;
+        $("saSigMode").hidden = !has; $("saSigImgDel").hidden = !has; $("saSigSizeWrap").hidden = !has;
+        if (has) { $("saSigImgW").value = SIGIMG.w || 300; $("saSigImgWv").textContent = (SIGIMG.w || 300) + " px"; }
         $("saSigMode").value = SIGIMG.mode === "img" ? "img" : "both";
         $("saSigImgLbl").textContent = has ? "Змінити картинку" : "Картинка підпису";
         $("saSigImgHint").textContent = has ? "у листі буде вбудована в текст (не окремим файлом)" : "PNG, JPG або PDF — піде вбудованою в лист";
@@ -969,6 +970,14 @@ document.addEventListener("DOMContentLoaded", async () => {
         } catch (er) { toast(er.message || "Не вдалося прочитати файл", true); }
     });
     $("saSigMode").addEventListener("change", (e) => { SIGIMG = { ...SIGIMG, mode: e.target.value, at: Date.now() }; sigShow(); sigImgSave(); });
+    // Розмір картинки в листі (ширина, px) — повзунок; зберігаємо через пів секунди після зупинки
+    let sizeT = 0;
+    $("saSigImgW").addEventListener("input", (e) => {
+        SIGIMG = { ...SIGIMG, w: Number(e.target.value) || 300, at: Date.now() };
+        $("saSigImgWv").textContent = SIGIMG.w + " px";
+        sigShow();
+        clearTimeout(sizeT); sizeT = setTimeout(sigImgSave, 600);
+    });
     $("saSigImgDel").addEventListener("click", () => { SIGIMG = { img: "", w: 0, mode: "both", at: Date.now() }; sigShow(); sigImgSave(); });
     const sigForSend = (g) => (g.on ? { ...g, ...(SIGIMG.img ? { img: SIGIMG.img, img_w: SIGIMG.w, mode: SIGIMG.mode || "both" } : {}) } : null);
     function sigFill() {

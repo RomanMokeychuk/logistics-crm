@@ -28,7 +28,7 @@
             rel="stylesheet" />
         <link rel="stylesheet" href="theme.css?v=202611302205" />
         <link rel="stylesheet" href="agents.css?v=202611302205" />
-        <link rel="stylesheet" href="sales-agent.css?v=202612071420" />
+        <link rel="stylesheet" href="sales-agent.css?v=202612071440" />
         <link rel="stylesheet" href="design.css?v=202612030315" />
     </head>
     <body class="sa-only-mail">
@@ -90,6 +90,7 @@
                                 <option value="both">Текст + картинка</option>
                                 <option value="img">Тільки картинка</option>
                             </select>
+                            <label class="sa-sig-size" id="saSigSizeWrap" hidden>Розмір <input type="range" id="saSigImgW" min="80" max="500" step="10" /> <b id="saSigImgWv"></b></label>
                             <button type="button" class="sa-sig-imgdel" id="saSigImgDel" hidden>прибрати картинку</button>
                             <span class="sa-muted sa-sig-imghint" id="saSigImgHint">PNG, JPG або PDF — піде вбудованою в лист</span>
                         </div>
@@ -259,7 +260,7 @@
 
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-        <script src="sales-agent.js?v=202612071420"></script>
+        <script src="sales-agent.js?v=202612071440"></script>
         <script src="shell.js?v=202612071225"></script>
         <script src="notify.js?v=202611302205"></script>
         <script src="lock.js?v=202611302205"></script>
