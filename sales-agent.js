@@ -879,8 +879,98 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (save === true) try { localStorage.setItem(SIG_KEY, JSON.stringify(g)); } catch (_) { /* без пам'яті */ }
         $("saSigShort").textContent = g.on ? [g.name, g.title].filter(Boolean).join(" | ") || "заповніть ім'я" : "без підпису";
         const line = (t) => (t ? `<p>${escapeHtml(t)}</p>` : "");
-        $("saSigPrev").innerHTML = g.on ? `${line(g.greet)}${line([g.name, g.title].filter(Boolean).join(" | "))}${line(g.company)}${line(g.phone)}${g.email ? `<p><u>${escapeHtml(g.email)}</u></p>` : ""}<img src="email-logo.png" alt="GRANDAR" width="96" />` : "";
+        const im = SIGIMG.img ? `<img src="${SIGIMG.img}" alt="" style="width:${Math.min(SIGIMG.w || 300, 420)}px;max-width:100%;height:auto" />` : "";
+        $("saSigPrev").innerHTML = !g.on ? "" : SIGIMG.img && SIGIMG.mode === "img"
+            ? `${line(g.greet)}${im}`
+            : `${line(g.greet)}${line([g.name, g.title].filter(Boolean).join(" | "))}${line(g.company)}${line(g.phone)}${g.email ? `<p><u>${escapeHtml(g.email)}</u></p>` : ""}${im || `<img src="email-logo.png" alt="GRANDAR" width="96" />`}`;
+        sigImgUi();
     }
+    /* ---- Картинка підпису (PNG/JPG/PDF) — у кожного своя, у базі FURA (таблиця mail_signature) ---- */
+    const SIGIMG_KEY = "fura_compose_sig_img";
+    let SIGIMG = (() => { try { return JSON.parse(localStorage.getItem(SIGIMG_KEY) || "null") || {}; } catch (_) { return {}; } })();
+    function sigImgUi() {
+        const has = !!SIGIMG.img;
+        $("saSigMode").hidden = !has; $("saSigImgDel").hidden = !has;
+        $("saSigMode").value = SIGIMG.mode === "img" ? "img" : "both";
+        $("saSigImgLbl").textContent = has ? "Змінити картинку" : "Картинка підпису";
+        $("saSigImgHint").textContent = has ? "у листі буде вбудована в текст (не окремим файлом)" : "PNG, JPG або PDF — піде вбудованою в лист";
+    }
+    async function sigImgSave() {
+        try { localStorage.setItem(SIGIMG_KEY, JSON.stringify(SIGIMG)); } catch (_) { toast("Картинка завелика для цього браузера", true); }
+        try {
+            const { data: { user } } = await sbClient.auth.getUser();
+            if (!user) return;
+            const row = { user_id: user.id, img: SIGIMG.img || null, img_w: SIGIMG.w || null, mode: SIGIMG.mode || "both", updated_at: new Date().toISOString() };
+            const { error } = await sbClient.from("mail_signature").upsert(row);
+            if (error && /mail_signature/.test(error.message)) toast("Картинку збережено лише в цьому браузері. Щоб вона була на всіх пристроях — виконайте mail_signature.sql у Supabase.", true);
+        } catch (_) { /* без мережі — лишається в браузері */ }
+    }
+    (async () => {
+        try {
+            const { data: { user } } = await sbClient.auth.getUser();
+            if (!user) return;
+            const { data } = await sbClient.from("mail_signature").select("img, img_w, mode, updated_at").eq("user_id", user.id).maybeSingle();
+            if (data && (Date.parse(data.updated_at) || 0) >= (SIGIMG.at || 0)) {
+                SIGIMG = { img: data.img || "", w: data.img_w || 0, mode: data.mode || "both", at: Date.parse(data.updated_at) || 0 };
+                try { localStorage.setItem(SIGIMG_KEY, JSON.stringify(SIGIMG)); } catch (_) { /* */ }
+                sigShow();
+            }
+        } catch (_) { /* таблиці ще немає — працюємо з браузером */ }
+    })();
+    // Файл → картинка: PDF — перша сторінка; обрізаємо білі поля; до 900 px завширшки; до ~300 КБ
+    async function sigImgFrom(file) {
+        let cv = document.createElement("canvas");
+        if (/pdf/i.test(file.type) || /\.pdf$/i.test(file.name)) {
+            if (!window.furaPdfLib) throw new Error("Переглядач PDF ще не завантажився — спробуйте ще раз за секунду");
+            const lib = await window.furaPdfLib();
+            const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+            const pg = await doc.getPage(1);
+            const v0 = pg.getViewport({ scale: 1 });
+            const vp = pg.getViewport({ scale: Math.min(4, 1800 / v0.width) });
+            cv.width = Math.ceil(vp.width); cv.height = Math.ceil(vp.height);
+            const cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height);
+            await pg.render({ canvasContext: cx, viewport: vp }).promise;
+            doc.destroy?.();
+        } else {
+            const im = new Image(); im.src = URL.createObjectURL(file); await im.decode();
+            cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+            const cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(im, 0, 0);
+        }
+        // обрізаємо білі (майже білі) поля
+        const cx = cv.getContext("2d"), { width: W, height: H } = cv, px = cx.getImageData(0, 0, W, H).data;
+        let x0 = W, y0 = H, x1 = -1, y1 = -1;
+        for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) {
+            const i = (y * W + x) * 4;
+            if (px[i] < 240 || px[i + 1] < 240 || px[i + 2] < 240) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        }
+        if (x1 < 0) throw new Error("Картинка порожня");
+        const pad = Math.round(Math.max(W, H) * 0.01);
+        x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(W - 1, x1 + pad); y1 = Math.min(H - 1, y1 + pad);
+        const cw = x1 - x0 + 1, ch = y1 - y0 + 1, sc = Math.min(1, 900 / cw);
+        const out = document.createElement("canvas");
+        out.width = Math.round(cw * sc); out.height = Math.round(ch * sc);
+        const ox = out.getContext("2d"); ox.fillStyle = "#fff"; ox.fillRect(0, 0, out.width, out.height);
+        ox.imageSmoothingQuality = "high"; ox.drawImage(cv, x0, y0, cw, ch, 0, 0, out.width, out.height);
+        let url = out.toDataURL("image/png");
+        for (const q of [0.9, 0.82, 0.72]) { if (url.length < 300000) break; url = out.toDataURL("image/jpeg", q); }
+        if (url.length >= 400000) throw new Error("Картинка завелика — спробуйте простішу (до ~300 КБ)");
+        // у листі — половина пікселів (чітко на Retina), не ширше 450 px
+        return { img: url, w: Math.min(450, Math.round(out.width / 2)) };
+    }
+    $("saSigImgFile").addEventListener("change", async (e) => {
+        const f = e.target.files?.[0]; e.target.value = "";
+        if (!f) return;
+        try {
+            const r = await sigImgFrom(f);
+            SIGIMG = { ...r, mode: SIGIMG.mode || "both", at: Date.now() };
+            $("saSigOn").checked = true;
+            sigShow(true); await sigImgSave();
+            toast("Картинку підпису збережено ✓");
+        } catch (er) { toast(er.message || "Не вдалося прочитати файл", true); }
+    });
+    $("saSigMode").addEventListener("change", (e) => { SIGIMG = { ...SIGIMG, mode: e.target.value, at: Date.now() }; sigShow(); sigImgSave(); });
+    $("saSigImgDel").addEventListener("click", () => { SIGIMG = { img: "", w: 0, mode: "both", at: Date.now() }; sigShow(); sigImgSave(); });
+    const sigForSend = (g) => (g.on ? { ...g, ...(SIGIMG.img ? { img: SIGIMG.img, img_w: SIGIMG.w, mode: SIGIMG.mode || "both" } : {}) } : null);
     function sigFill() {
         const g = sigGet();
         if (!g.email && status?.from) g.email = (String(status.from).match(/<([^>]+)>/) || [])[1] || "";
@@ -1265,7 +1355,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             const g = sigRead();
             clearTimeout(dT);
             await saving.catch(() => {});
-            const r = await api({ action: "compose", draft_uid: draft.uid || undefined, draft_folder: draft.folder || undefined, in_reply_to: inReplyTo || undefined, to: form.to.value, cc: form.cc.value, bcc: form.bcc.value, subject: form.subject.value, body: form.body.value, quote: qText || undefined, attachments, signature: g.on ? g : null });
+            const r = await api({ action: "compose", draft_uid: draft.uid || undefined, draft_folder: draft.folder || undefined, in_reply_to: inReplyTo || undefined, to: form.to.value, cc: form.cc.value, bcc: form.bcc.value, subject: form.subject.value, body: form.body.value, quote: qText || undefined, attachments, signature: sigForSend(g) });
             try { localStorage.removeItem(DRAFT); } catch (_) { /* без пам'яті */ }
             window.furaMailAutoBook?.([{ _sent: true, to: form.to.value, cc: [form.cc.value, form.bcc.value].join(",") }]);
             const hadDraft = draft.uid; draft = { uid: 0, folder: "" }; dirty = false;

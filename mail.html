@@ -28,7 +28,7 @@
             rel="stylesheet" />
         <link rel="stylesheet" href="theme.css?v=202611302205" />
         <link rel="stylesheet" href="agents.css?v=202611302205" />
-        <link rel="stylesheet" href="sales-agent.css?v=202611302205" />
+        <link rel="stylesheet" href="sales-agent.css?v=202612071420" />
         <link rel="stylesheet" href="design.css?v=202612030315" />
     </head>
     <body class="sa-only-mail">
@@ -83,6 +83,15 @@
                             <input data-sig="company" placeholder="GRANDAR LLC" />
                             <input data-sig="phone" placeholder="+38 0__ ___ __ __ (Mobile/Telegram/WhatsApp/Viber)" />
                             <input data-sig="email" placeholder="mrs@grandarltd.com" />
+                        </div>
+                        <div class="sa-sig-img">
+                            <label class="btn btn-secondary sa-sig-imgbtn"><i class="bx bx-image-add"></i> <span id="saSigImgLbl">Картинка підпису</span><input type="file" id="saSigImgFile" accept="image/png,image/jpeg,image/webp,application/pdf,.pdf" hidden /></label>
+                            <select id="saSigMode" class="sa-sig-mode" hidden aria-label="Як показувати підпис">
+                                <option value="both">Текст + картинка</option>
+                                <option value="img">Тільки картинка</option>
+                            </select>
+                            <button type="button" class="sa-sig-imgdel" id="saSigImgDel" hidden>прибрати картинку</button>
+                            <span class="sa-muted sa-sig-imghint" id="saSigImgHint">PNG, JPG або PDF — піде вбудованою в лист</span>
                         </div>
                         <div class="sa-sig-prev" id="saSigPrev"></div>
                     </details>
@@ -250,7 +259,7 @@
 
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-        <script src="sales-agent.js?v=202612071215"></script>
+        <script src="sales-agent.js?v=202612071420"></script>
         <script src="shell.js?v=202612071225"></script>
         <script src="notify.js?v=202611302205"></script>
         <script src="lock.js?v=202611302205"></script>

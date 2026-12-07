@@ -1172,11 +1172,23 @@ async function actionSend(body: Any, me: Any) {
 
 // Підпис як в Outlook: синім, ім'я | посада, компанія, телефон, e-mail, логотип GRANDAR
 const LOGO_URL = env("SALES_LOGO_URL", "https://romanmokeychuk.github.io/logistics-crm/email-logo.png");
-function signatureOf(sig: Any): { text: string; html: string } {
-    if (!sig || typeof sig !== "object") return { text: "", html: "" };
+function signatureOf(sig: Any): { text: string; html: string; atts: Any[] } {
+    if (!sig || typeof sig !== "object") return { text: "", html: "", atts: [] };
     const f = (k: string) => clip(String(sig[k] || ""), 160).trim();
     const name = f("name"), title = f("title"), company = f("company"), phone = f("phone"), email = f("email"), greet = f("greet");
-    if (!name && !company && !phone && !email) return { text: "", html: "" };
+    // Картинка підпису (з FURA, data:image/…;base64) — вбудовуємо в лист через cid, щоб Outlook/Gmail показували її одразу
+    const m = /^data:(image\/(?:png|jpeg));base64,([A-Za-z0-9+/=]+)$/.exec(String(sig.img || ""));
+    const img = m && m[2].length < 420000 ? { type: m[1], data: m[2] } : null;
+    const imgW = Math.max(60, Math.min(600, Number(sig.img_w) || 300));
+    const CID = "fura-signature@grandarltd";
+    const atts = img ? [{ filename: img.type === "image/png" ? "signature.png" : "signature.jpg", content: img.data, encoding: "base64", contentType: img.type, cid: CID, contentDisposition: "inline" }] : [];
+    const imgHtml = img ? `<img src="cid:${CID}" alt="${esc(name || company || "signature")}" width="${imgW}" style="display:block;margin-top:6px;border:0;width:${imgW}px;max-width:100%;height:auto">` : "";
+    if (img && sig.mode === "img") {
+        const st0 = "font-family:Calibri,Arial,sans-serif;font-size:15px;color:#2F5496;margin:0 0 10px 0";
+        const text0 = ["", greet, [name, title].filter(Boolean).join(" | "), company, phone, email].filter((x, i) => i === 0 || x).join("\n");
+        return { text: text0, html: `<div style="margin-top:22px">${greet ? `<p style="${st0}">${esc(greet)}</p>` : ""}${imgHtml}</div>`, atts };
+    }
+    if (!name && !company && !phone && !email) return img ? { text: "", html: `<div style="margin-top:22px">${imgHtml}</div>`, atts } : { text: "", html: "", atts: [] };
     const text = ["", greet, [name, title].filter(Boolean).join(" | "), company, phone, email].filter((x, i) => i === 0 || x).join("\n");
     const st = "font-family:Calibri,Arial,sans-serif;font-size:15px;color:#2F5496;margin:0 0 10px 0";
     const p = (t: string) => (t ? `<p style="${st}">${t}</p>` : "");
@@ -1186,9 +1198,9 @@ function signatureOf(sig: Any): { text: string; html: string } {
         p(esc(company)) +
         p(esc(phone)) +
         (email ? `<p style="${st}"><a href="mailto:${esc(email)}" style="color:#2F5496">${esc(email)}</a></p>` : "") +
-        (sig.logo === false ? "" : `<img src="${esc(LOGO_URL)}" alt="GRANDAR" width="116" style="display:block;margin-top:6px;border:0">`) +
+        (img ? imgHtml : sig.logo === false ? "" : `<img src="${esc(LOGO_URL)}" alt="GRANDAR" width="116" style="display:block;margin-top:6px;border:0">`) +
         `</div>`;
-    return { text, html };
+    return { text, html, atts };
 }
 
 /* ================================================================== */
@@ -1656,7 +1668,7 @@ async function actionCompose(body: Any, me: Any) {
     if (size > 15 * 1024 * 1024) return fail(400, "Вкладення завеликі (разом до 15 МБ)");
     const sig = signatureOf(body.signature);
     const reply = body.in_reply_to ? { "In-Reply-To": clip(body.in_reply_to, 300), References: clip(body.in_reply_to, 300) } : undefined;
-    const r = await smtpSend(box, { to, cc, bcc, subject, text: text + sig.text, html: htmlOf(text) + sig.html, attachments, headers: reply });
+    const r = await smtpSend(box, { to, cc, bcc, subject, text: text + sig.text, html: htmlOf(text) + sig.html, attachments: [...attachments, ...sig.atts], headers: reply });
     if (r.error) return fail(502, r.error);
     console.log("compose:", me?.email, "→", to.join(","), cc.length ? "cc " + cc.join(",") : "", subject);
     return ok({ to, cc, bcc });
