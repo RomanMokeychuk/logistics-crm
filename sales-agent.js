@@ -1009,7 +1009,11 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
         } catch (_) { /* без мережі — лишається підпис цього браузера */ }
     })();
-    $("saSig").addEventListener("input", () => { sigShow(true); sigCloudSave(); });
+    $("saSig").addEventListener("input", (e) => {
+        // вибір «Текст + картинка / Тільки картинка» і повзунок розміру мають свої обробники — тут їх не чіпаємо
+        if (e.target.closest?.("#saSigMode, #saSigImgW, #saSigImgFile")) return;
+        sigShow(true); sigCloudSave();
+    });
     $("saSigOn").addEventListener("change", () => { sigShow(true); sigCloudSave(); });
     // Мініатюри вкладень: фото — саме фото, PDF — перша сторінка, інше — значок за типом файлу
     const THUMB = new WeakMap();
