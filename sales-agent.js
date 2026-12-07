@@ -877,7 +877,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     function sigShow(save) {
         const g = sigRead();
         if (save === true) try { localStorage.setItem(SIG_KEY, JSON.stringify(g)); } catch (_) { /* без пам'яті */ }
-        $("saSigShort").textContent = g.on ? [g.name, g.title].filter(Boolean).join(" | ") || "заповніть ім'я" : "без підпису";
+        $("saSigShort").textContent = g.on ? [g.name, g.title].filter(Boolean).join(" | ") || (SIGIMG.img ? "картинка підпису" : "заповніть ім'я") : "без підпису";
         const line = (t) => (t ? `<p>${escapeHtml(t)}</p>` : "");
         const im = SIGIMG.img ? `<img src="${SIGIMG.img}" alt="" style="width:${SIGIMG.w || 300}px;max-width:100%;height:auto" />` : "";
         $("saSigPrev").innerHTML = !g.on ? "" : SIGIMG.img && SIGIMG.mode === "img"
@@ -982,11 +982,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     const sigForSend = (g) => (g.on ? { ...g, ...(SIGIMG.img ? { img: SIGIMG.img, img_w: SIGIMG.w, mode: SIGIMG.mode || "both" } : {}) } : null);
     function sigFill() {
         const g = sigGet();
-        if (!g.email && status?.from) g.email = (String(status.from).match(/<([^>]+)>/) || [])[1] || "";
+        // e-mail підставляємо лише для зовсім нового підпису (якщо ви його стерли — не повертаємо)
+        if (!g.email && !g.ts && !SIGIMG.img && status?.from) g.email = (String(status.from).match(/<([^>]+)>/) || [])[1] || "";
         $("saSigOn").checked = g.on !== false;
         document.querySelectorAll("#saSig [data-sig]").forEach((el) => (el.value = g[el.dataset.sig] || ""));
         sigShow();
-        if (!g.name) $("saSig").open = true;
+        // редактор відкриваємо сам лише коли підпису ще немає зовсім (ні імені, ні картинки)
+        if (!g.name && !SIGIMG.img) $("saSig").open = true;
     }
     // підпис зберігається у вашому профілі FURA — однаковий у Chrome, Safari і на телефоні
     let sigT = 0;
