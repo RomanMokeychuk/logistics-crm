@@ -227,7 +227,12 @@
                     // лише схожі на телефон: +…, 380…, 0XX… (а не номер профілю чи ЄДРПОУ)
                     if (d.length < 10 || d.length > 13 || !(/^\s*\+/.test(p) || /^380/.test(d) || (/^0\d{9}$/.test(d)))) continue;
                     const k = d.slice(-9);
-                    if (seen.has(k)) continue;
+                    if (seen.has(k)) {
+                        // той самий номер трапився вдруге (напр. на скріншоті) — якщо тепер є ім'я, а раніше не було, підставляємо
+                        const was = contacts.find((x) => digits(x.phone).slice(-9) === k);
+                        if (was && !was.name && name) was.name = name.replace(/,(?=\S)/g, ", ");
+                        continue;
+                    }
                     seen.add(k);
                     contacts.push({ name: name.replace(/,(?=\S)/g, ", "), phone: normPhone(p) });
                 }
@@ -341,7 +346,7 @@
         // Ім'я біля телефону можна замінити на ім'я з Lardi, якщо зараз там загальне слово («Офіс»),
         // ПІБ директора чи назва компанії (підставлені з реєстру) — це не та людина, що на телефоні.
         const nrm = (v) => String(v || "").toLowerCase().replace(/[«»"'’.,()]/g, " ").replace(/\s+/g, " ").trim();
-        const notPerson = (nm) => GENERIC.test(nm) || (c.director && nrm(nm) === nrm(c.director)) || (c.name && nrm(nm) === nrm(c.name));
+        const notPerson = (nm) => GENERIC.test(nm) || /^(ФЛП|ФОП|ТОВ|ПП|ЧП|ПрАТ|ТзОВ|ПАТ|ООО|LLC)(?=[\s"«]|$)/i.test(String(nm || "").trim()) || (c.director && nrm(nm) === nrm(c.director)) || (c.name && nrm(nm) === nrm(c.name));
         const sameMan = (a, b) => { const x = nrm(a), y = nrm(b); return !x || !y || x === y || x.includes(y) || y.includes(x); };
         const extras = Array.isArray(c.extra_contacts) ? c.extra_contacts : [];
         const renamed = extras.map((x) => {
