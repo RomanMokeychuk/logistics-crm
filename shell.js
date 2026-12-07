@@ -724,8 +724,18 @@
         loadAssistant();
         // Номер телефону → дзвінок / Viber / WhatsApp / Telegram (phone-links.js)
         addScript("phone-links.js?v=202612010915");
-        // ✨ Помічник тексту в полях для листів і повідомлень (ai-writer.js)
-        addScript("ai-writer.js?v=202612010915");
+        // Платні ШІ-функції (Claude API) — поки ВИМКНЕНО, щоб не витрачати кошти.
+        // Щоб увімкнути назад: AI_PAID_OFF = false.
+        const AI_PAID_OFF = true;
+        if (AI_PAID_OFF) {
+            // ховаємо: «Т Текст» (розпізнавання PDF/фото) і «Перекласти» лист
+            const st = document.createElement("style");
+            st.textContent = '.mk-ocr-btn, [data-mr="tr"] { display: none !important; }';
+            document.head.appendChild(st);
+        } else {
+            // ✨ Помічник тексту в полях для листів і повідомлень (ai-writer.js)
+            addScript("ai-writer.js?v=202612010915");
+        }
         // Один пошук на всю CRM у верхній смузі (global-search.js)
         if (window.top === window.self) {
             addScript("global-search.js?v=202612010915");
