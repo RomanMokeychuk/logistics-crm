@@ -1223,16 +1223,16 @@ body,
    «Згорнути все» і «Редагувати» — тихі, праворуч біля ✕ (щоб не натискати випадково) */
 #carrierCardOverlay .carrier-card-topbar h2 { flex: none; }
 #carrierCardOverlay .carrier-card-actions { flex: 1; min-width: 0; flex-wrap: nowrap; justify-content: flex-start; }
-#carrierCardOverlay #nbAddBtn { order: 1; margin-right: 14px; }
-#carrierCardOverlay #leBtn { order: 2; }
+#carrierCardOverlay #nbAddBtn { order: 1; }
+#carrierCardOverlay #leBtn { order: 2; margin-left: auto; }
 #carrierCardOverlay #lePasteBtn { order: 3; }
-#carrierCardOverlay #leNoBtn { order: 4; }
+#carrierCardOverlay #leNoBtn { order: 4; margin-right: auto; }
 #carrierCardOverlay #cmCollAll,
 #carrierCardOverlay .carrier-card-actions > button[onclick^="editFromCard"] {
     order: 8; background: transparent; box-shadow: none; border: 1px solid rgba(71, 85, 105, .35);
     color: #475569; font-weight: 600; font-size: 12.5px; padding: 6px 10px;
 }
-#carrierCardOverlay #cmCollAll { margin-left: auto; }
+#carrierCardOverlay #cmCollAll { margin-left: 0; }
 #carrierCardOverlay #cmCollAll:hover,
 #carrierCardOverlay .carrier-card-actions > button[onclick^="editFromCard"]:hover { background: rgba(255, 255, 255, .55); }
 #carrierCardOverlay .carrier-card-actions > .close-btn { order: 9; margin-left: 6px; }
