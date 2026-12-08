@@ -2,8 +2,8 @@
 -- FURA — Контейнерний відділ: права доступу
 --  • Контейнери: керівник відділу (Контейнерний + Керівник/Адмін) і Розробник бачать УСІ коносаменти;
 --    решта людей відділу — лише ті, що створили самі.
---  • Ліди і клієнти: люди відділу бачать усіх (обох відділів) у списку,
---    але телефони, пошту, реквізити — лише своїх (як Sales в авто-відділі).
+--  • Ліди і клієнти: усі бачать список обох відділів; контакти й картку — лише свої.
+--    Керівник контейнерного відділу — ще й усіх, кого ведуть люди контейнерного відділу.
 -- Запустити: Supabase → SQL Editor → New query → вставити все → Run. Можна повторно.
 -- ================================================================
 
@@ -47,7 +47,12 @@ create policy "cont_units_team" on public.cont_units for all to authenticated
     using (exists (select 1 from public.cont_bls b where b.id = bl_id))
     with check (exists (select 1 from public.cont_bls b where b.id = bl_id));
 
--- 3. Ліди і клієнти: людина контейнерного відділу = як Sales (свої — повністю, чужі — без контактів)
+-- 3. Ліди і клієнти
+--  • Sales контейнерного відділу: у списку бачать усіх (обох відділів), але телефон / пошту /
+--    реквізити й картку — лише своїх.
+--  • Керівник контейнерного відділу (Контейнерний + Керівник): у списку бачить усіх,
+--    а відкрити повністю може лише тих, кого ведуть / занесли люди контейнерного відділу.
+--  • Керівник / адмін БЕЗ позначки «Контейнерний відділ» — як і раніше, усіх.
 create or replace function public.lead_visible(p_sales_id text, p_created_by text, p_sales_ids text[])
 returns boolean
 language plpgsql
@@ -63,10 +68,24 @@ begin
      where lower(s.email) = lower(coalesce(auth.jwt() ->> 'email', '')) and s.active
      limit 1;
     if me_id is null then return false; end if;
-    if me_roles ~ '(^|[^a-z_])(head|admin)([^a-z_]|$)' or me_role in ('head', 'admin') then return true; end if;
-    if me_roles ~ '(^|[^a-z_])(sales|cont)([^a-z_]|$)' or me_role = 'sales' then
-        return coalesce(p_sales_id = me_id, false) or me_id = any(coalesce(p_sales_ids, '{}'::text[]));
+    -- свій лід / клієнт — завжди
+    if coalesce(p_sales_id = me_id, false) or me_id = any(coalesce(p_sales_ids, '{}'::text[])) then return true; end if;
+    -- контейнерний відділ
+    if me_roles ~ '(^|[^a-z_])cont([^a-z_]|$)' then
+        if me_roles ~ '(^|[^a-z_])(head|admin)([^a-z_]|$)' then
+            return exists (
+                select 1 from public.staff t
+                 where coalesce(t.roles::text, '') ~ '(^|[^a-z_])cont([^a-z_]|$)'
+                   and (t.id::text = p_sales_id
+                        or t.id::text = any(coalesce(p_sales_ids, '{}'::text[]))
+                        or (nullif(trim(p_created_by), '') is not null
+                            and (lower(t.full_name) = lower(trim(p_created_by)) or lower(t.email) = lower(trim(p_created_by)))))
+            );
+        end if;
+        return false;
     end if;
+    -- авто-відділ: керівник / адмін — усіх
+    if me_roles ~ '(^|[^a-z_])(head|admin)([^a-z_]|$)' or me_role in ('head', 'admin') then return true; end if;
     return false;
 end;
 $$;
