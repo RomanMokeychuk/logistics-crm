@@ -45,6 +45,21 @@ type Any = any;
 const env = (k: string, d = "") => Deno.env.get(k) ?? d;
 
 const AI_KEY = env("ANTHROPIC_API_KEY");
+
+// Справжня перевірка ключа Claude (а не «чи заповнений»): безкоштовний запит списку моделей.
+// Результат пам'ятаємо 10 хв, щоб не смикати Anthropic щоразу.
+let AI_CHECK: { at: number; ok: boolean; err: string } = { at: 0, ok: false, err: "" };
+async function aiCheck(): Promise<{ ok: boolean; err: string }> {
+    if (!AI_KEY) return { ok: false, err: "немає ключа ANTHROPIC_API_KEY у Secrets" };
+    if (Date.now() - AI_CHECK.at < 10 * 60_000) return AI_CHECK;
+    try {
+        const r = await fetch("https://api.anthropic.com/v1/models?limit=1", { headers: { "x-api-key": AI_KEY.trim(), "anthropic-version": "2023-06-01" } });
+        const j = await r.json().catch(() => ({}));
+        const err = r.ok ? "" : r.status === 401 ? "ключ недійсний (401) — замініть ANTHROPIC_API_KEY" : r.status === 403 ? "немає доступу (403)" : `помилка ${r.status}: ${j?.error?.message || ""}`;
+        AI_CHECK = { at: Date.now(), ok: r.ok, err };
+    } catch (e) { AI_CHECK = { at: Date.now() - 9 * 60_000, ok: false, err: "Anthropic не відповідає: " + (e as Error).message }; }
+    return AI_CHECK;
+}
 const MODEL = env("SALES_MODEL", "claude-sonnet-5-5");
 const FAST_MODEL = env("SALES_FAST_MODEL", "claude-haiku-5-5");
 const RESEND_KEY = env("RESEND_API_KEY");
@@ -175,7 +190,7 @@ async function claude(opts: {
         const res = await fetch("https://api.anthropic.com/v1/messages", {
             method: "POST",
             headers: {
-                "x-api-key": AI_KEY,
+                "x-api-key": AI_KEY.trim(),
                 "anthropic-version": "2023-06-01",
                 "content-type": "application/json",
             },
@@ -1879,7 +1894,7 @@ Deno.serve(async (req) => {
             case "set_primary": out = await actionSetPrimary(body); break;
             case "manual_reply": out = await actionManualReply(body, me); break;
             case "status": out = ok({
-                ai: !!AI_KEY, mail: USE_SMTP || !!(RESEND_KEY && FROM), from: USE_SMTP ? SMTP_FROM : FROM || null, mail_via: USE_SMTP ? "smtp" : RESEND_KEY ? "resend" : null, mail_reader: !!(await boxOf(me)), mail_box: (await boxOf(me))?.from || null, mail_own: !!(await boxOf(me)) && (await boxOf(me)) !== ENV_BOX, mail_can_connect: !!ENC_KEY, mail_default_domain: MAIL_DEFAULT_DOMAIN, daily_limit: DAILY_LIMIT, sent_today: await sentToday(),
+                ai: (await aiCheck()).ok, ai_err: (await aiCheck()).err, mail: USE_SMTP || !!(RESEND_KEY && FROM), from: USE_SMTP ? SMTP_FROM : FROM || null, mail_via: USE_SMTP ? "smtp" : RESEND_KEY ? "resend" : null, mail_reader: !!(await boxOf(me)), mail_box: (await boxOf(me))?.from || null, mail_own: !!(await boxOf(me)) && (await boxOf(me)) !== ENV_BOX, mail_can_connect: !!ENC_KEY, mail_default_domain: MAIL_DEFAULT_DOMAIN, daily_limit: DAILY_LIMIT, sent_today: await sentToday(),
                 auto_followup: AUTO_FOLLOWUP, paid_min_score: PAID_MIN_SCORE,
                 sources: {
                     opendatabot: !!env("OPENDATABOT_API_KEY"), youcontrol: !!(env("YOUCONTROL_API_KEY") && env("YOUCONTROL_URL")),

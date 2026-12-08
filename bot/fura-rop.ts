@@ -35,6 +35,21 @@ const AI_KEY = env("ANTHROPIC_API_KEY");
 const MODEL = env("ROP_MODEL", "claude-sonnet-5-5");
 const CRON_SECRET = env("ROP_CRON_SECRET");
 
+// Справжня перевірка ключа Claude (а не «чи заповнений»): безкоштовний запит списку моделей.
+// Результат пам'ятаємо 10 хв, щоб не смикати Anthropic щоразу.
+let AI_CHECK: { at: number; ok: boolean; err: string } = { at: 0, ok: false, err: "" };
+async function aiCheck(): Promise<{ ok: boolean; err: string }> {
+    if (!AI_KEY) return { ok: false, err: "немає ключа ANTHROPIC_API_KEY у Secrets" };
+    if (Date.now() - AI_CHECK.at < 10 * 60_000) return AI_CHECK;
+    try {
+        const r = await fetch("https://api.anthropic.com/v1/models?limit=1", { headers: { "x-api-key": AI_KEY.trim(), "anthropic-version": "2023-06-01" } });
+        const j = await r.json().catch(() => ({}));
+        const err = r.ok ? "" : r.status === 401 ? "ключ недійсний (401) — замініть ANTHROPIC_API_KEY" : r.status === 403 ? "немає доступу (403)" : `помилка ${r.status}: ${j?.error?.message || ""}`;
+        AI_CHECK = { at: Date.now(), ok: r.ok, err };
+    } catch (e) { AI_CHECK = { at: Date.now() - 9 * 60_000, ok: false, err: "Anthropic не відповідає: " + (e as Error).message }; }
+    return AI_CHECK;
+}
+
 const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
 
 const CORS = {
@@ -185,7 +200,7 @@ async function claude(system: string, user: string, maxTokens = 3000): Promise<s
         const res = await fetch("https://api.anthropic.com/v1/messages", {
             method: "POST",
             headers: {
-                "x-api-key": AI_KEY,
+                "x-api-key": AI_KEY.trim(),
                 "anthropic-version": "2023-06-01",
                 "content-type": "application/json",
             },
@@ -1194,7 +1209,7 @@ Deno.serve(async (req) => {
             case "assign": out = await actionAssign(body, me); break;
             case "settings": out = await actionSettings(body, me); break;
             case "status":
-                out = ok({ ai: !!AI_KEY, cron: !!CRON_SECRET, boss: isBoss(me), model: MODEL });
+                out = await (async () => { const c = await aiCheck(); return ok({ ai: c.ok, ai_err: c.err, cron: !!CRON_SECRET, boss: isBoss(me), model: MODEL }); })();
                 break;
             default: out = fail(400, "unknown action");
         }

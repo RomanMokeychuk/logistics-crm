@@ -450,3 +450,7 @@
     align-items: flex-start;
     gap: 4px;
 }
+
+.rop-ai { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; color: #334155; max-width: 360px; }
+.rop-ai .rop-dot { width: 9px; height: 9px; border-radius: 50%; background: #94a3b8; flex: none; }
+.rop-ai.good .rop-dot { background: #16a34a; } .rop-ai.bad .rop-dot { background: #dc2626; } .rop-ai.bad { color: #b91c1c; }

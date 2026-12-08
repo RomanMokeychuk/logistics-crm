@@ -146,7 +146,7 @@ async function loadStatus() {
     document.body.classList.toggle("sa-mail-on", !!s.mail);
     const item = (ok, label) => `<span class="sa-st"><span class="sa-dot ${ok ? "good" : "bad"}"></span>${escapeHtml(label)}</span>`;
     $("saStatus").innerHTML = [
-        item(s.ai, "Claude"),
+        s.ai ? item(true, "Claude") : `<span class="sa-st" title="${escapeHtml(s.ai_err || "")}"><span class="sa-dot bad"></span>Claude${s.ai_err ? ": " + escapeHtml(s.ai_err) : ""}</span>`,
         item(s.mail, s.mail ? `Пошта: ${s.from}` : "Пошта не налаштована"),
         item(s.sources.opendatabot || s.sources.youcontrol, "Реєстр (Opendatabot / YouControl)"),
         item(s.sources.snov, "Snov.io"),

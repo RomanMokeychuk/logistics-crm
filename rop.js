@@ -112,6 +112,24 @@ function toast(text, isError = false) {
     toastTimer = setTimeout(() => el.classList.remove("show"), isError ? 7000 : 3000);
 }
 
+// Індикатор Claude (як в AI-продажах): зелений — ключ робочий, червоний — з причиною
+async function aiIndicator() {
+    let el = document.getElementById("ropAi");
+    if (!el) {
+        el = document.createElement("span");
+        el.id = "ropAi"; el.className = "rop-ai";
+        document.getElementById("ropRunBtn")?.parentElement?.prepend(el);
+    }
+    el.innerHTML = `<span class="rop-dot"></span>Claude: перевіряю…`;
+    try {
+        const s = await api({ action: "status" });
+        el.className = "rop-ai " + (s.ai ? "good" : "bad");
+        el.title = s.ai ? `Підключено · модель ${s.model || ""}` : s.ai_err || "";
+        el.innerHTML = `<span class="rop-dot"></span>Claude${s.ai ? "" : ": " + escapeHtml(s.ai_err || "не підключено")}`;
+    } catch (e) { el.className = "rop-ai bad"; el.innerHTML = `<span class="rop-dot"></span>Claude: ${escapeHtml(e.message)}`; }
+}
+document.addEventListener("DOMContentLoaded", () => setTimeout(aiIndicator, 600));
+
 async function api(body) {
     const { data, error } = await sbClient.functions.invoke("fura-rop", { body });
     if (error) {
