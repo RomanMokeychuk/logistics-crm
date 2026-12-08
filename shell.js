@@ -235,10 +235,16 @@
     function cachedRoles() {
         try { return JSON.parse(sessionStorage.getItem("fura_me") || "null")?.roles || []; } catch (e) { return []; }
     }
+    // Відділ людини: роль «cont» (Контейнерний відділ) у Співробітниках.
+    // Перемикатися між відділами можуть: Розробник, а також керівник/адмін із позначкою контейнерного відділу (напр. комерційний директор обох відділів).
+    const canSwitchDept = (r) => r.includes("dev") || (r.includes("cont") && (r.includes("head") || r.includes("admin")));
     function deptMode(roles) {
-        let on = false;
-        try { on = localStorage.getItem("fura_dept") === "cont"; } catch (e) { /* без пам'яті */ }
-        return on && (roles || cachedRoles()).includes("dev") ? "cont" : "";
+        const r = roles || cachedRoles();
+        const mine = r.includes("cont") ? "cont" : "";
+        if (!canSwitchDept(r)) return mine;
+        let v = "";
+        try { v = localStorage.getItem("fura_dept") || ""; } catch (e) { /* без пам'яті */ }
+        return v === "cont" ? "cont" : v === "auto" ? "" : mine;
     }
     let builtDept = "";
 
@@ -272,7 +278,7 @@
         </svg>`,
     };
 
-    const ROLE_LABELS = { admin: "Адмін", head: "Керівник", sales: "Sales", logist: "Логіст", dev: "Розробник" };
+    const ROLE_LABELS = { admin: "Адмін", head: "Керівник", sales: "Sales", logist: "Логіст", dev: "Розробник", cont: "Контейнери" };
 
     const esc = (s) =>
         String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[c]);
@@ -364,7 +370,7 @@
         });
         aside.querySelector(".fura-dept-sw").addEventListener("click", () => {
             const toCont = builtDept !== "cont";
-            try { localStorage.setItem("fura_dept", toCont ? "cont" : ""); sessionStorage.removeItem("fura_sb"); } catch (e) { /* без пам'яті */ }
+            try { localStorage.setItem("fura_dept", toCont ? "cont" : "auto"); sessionStorage.removeItem("fura_sb"); } catch (e) { /* без пам'яті */ }
             location.href = "home.html";
         });
         aside.querySelector(".fura-logout").addEventListener("click", () => {
@@ -457,7 +463,7 @@
             a.hidden = !a.dataset.only.split(",").some((r) => roles.includes(r));
         });
         const sw = document.querySelector(".fura-dept-sw");
-        if (sw) sw.hidden = !roles.includes("dev");
+        if (sw) sw.hidden = !canSwitchDept(roles);
     }
     // Ролі вже точно відомі: якщо меню побудоване не для того відділу — перебудувати
     function syncDept(name, roles) {

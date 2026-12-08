@@ -26,6 +26,8 @@ const STAFF_ROLES = [
     },
     // Бачить нові розділи, які ще в розробці (напр. «Контейнери»). Ставить і бачить лише адмін.
     { value: "dev", label: "Розробник", cls: "role-dev", icon: "bx-code-alt" },
+    // Позначка відділу: людина з Контейнерного відділу — бачить меню контейнерників
+    { value: "cont", label: "Контейнерний відділ", cls: "role-cont", icon: "bx-cube" },
 ];
 
 let staffCache = [];
@@ -151,7 +153,25 @@ function renderStaff() {
     }
 
     tableBody.innerHTML = "";
-    staffCache.forEach((s, i) => {
+    // Два відділи окремими блоками: спершу Авто, потім Контейнерний
+    const isCont = (s) => (Array.isArray(s.roles) ? s.roles : []).includes("cont");
+    const groups = [
+        ["🚛 Авто-відділ", staffCache.filter((s) => !isCont(s))],
+        ["📦 Контейнерний відділ", staffCache.filter(isCont)],
+    ].filter(([, list]) => list.length);
+    let n = 0;
+    groups.forEach(([title, list]) => {
+        if (groups.length > 1 || title.includes("Контейнер")) {
+            const h = document.createElement("tr");
+            h.className = "staff-dept-row";
+            h.innerHTML = `<td colspan="8">${title} <span>${list.filter((s) => s.active).length}</span></td>`;
+            tableBody.appendChild(h);
+        }
+        list.forEach((s) => renderStaffRow(s, n++));
+    });
+}
+function renderStaffRow(s, i) {
+    {
         const tr = document.createElement("tr");
         const editable = canEdit(s);
         tr.className =
@@ -192,7 +212,7 @@ function renderStaff() {
         });
 
         tableBody.appendChild(tr);
-    });
+    }
 }
 
 /* ================================================================= *

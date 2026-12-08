@@ -190,3 +190,8 @@
     background: #fff4d6;
     color: #7a5a07;
 }
+
+.role-cont { background: #e0f2fe; color: #075985; border-color: #7dd3fc; }
+.role-option:has(input:checked).role-cont { border-color: #0284c7; background: #e0f2fe; color: #075985; }
+.staff-dept-row td { background: rgba(201, 162, 58, .10); font-weight: 800; font-size: 13px; letter-spacing: .02em; color: #1f2937; padding: 10px 14px !important; }
+.staff-dept-row td span { margin-left: 6px; font-weight: 700; color: #6b7280; }
