@@ -103,6 +103,8 @@ const NB = (() => {
     function cacheRows() { try { sessionStorage.setItem(ROWS_KEY, JSON.stringify(ROWS.map(({ _hay, _places, ...r }) => r))); } catch (_) { /* завеликий */ } }
     function scrollBack() { if (savedScroll) $(".nb-scroll").scrollTop = savedScroll; }
 
+    // картка перевізника у вікні поверх Блокнота (глобальний пошук) додала його в запис — оновити
+    window.furaNbReload = () => load().catch(() => {});
     async function load() {
         try {
             const cached = NB_VIEW ? null : JSON.parse(sessionStorage.getItem(ROWS_KEY) || "null");
@@ -1067,7 +1069,7 @@ const NB = (() => {
         d.className = "nb-cedit";
         d.dataset.id = c.id || "";
         d.innerHTML = `
-            <div class="nb-cpick"><input class="nb-cin" placeholder="Перевізник: назва або ЄДРПОУ (з FURA або вручну)" value="${esc(c.name || "")}" /><div class="nb-sugg hidden"></div></div>
+            <div class="nb-cpick"><input class="nb-cin" placeholder="Перевізник: назва, ЄДРПОУ або телефон (з FURA або вручну)" value="${esc(c.name || "")}" /><div class="nb-sugg hidden"></div></div>
             <input class="nb-ccode" placeholder="ЄДРПОУ" value="${esc(c.edrpou || "")}" />
             <input class="nb-cprice" placeholder="Ціна (2200 €)" value="${esc(c.price || "")}" />
             <input class="nb-cnote" placeholder="Нотатка: коли може, умови…" value="${esc(c.note || "")}" />
@@ -1296,7 +1298,7 @@ const NB = (() => {
     const hidePop = () => $("#nbPop").classList.add("hidden");
 
     /* ---------- підказки перевізників з FURA ---------- */
-    let sugT = 0;
+    let sugT = 0, SUGG = new Map();
     async function suggest(input) {
         const box = input.parentElement.querySelector(".nb-sugg");
         const q = input.value.trim();
@@ -1304,12 +1306,18 @@ const NB = (() => {
         if (q.length < 2) { box.classList.add("hidden"); return; }
         const digits = q.replace(/\D/g, "");
         const safe = q.replace(/[,()*%]/g, " ");
-        let req = sbClient.from("carriers").select("id, name, edrpou, region_ukr, city").limit(8);
-        req = digits.length >= 5 && digits.length === q.replace(/\s/g, "").length ? req.ilike("edrpou", `${digits}%`) : req.ilike("name", `%${safe}%`);
+        let req = sbClient.from("carriers").select("id, name, edrpou, region_ukr, city, contact_person_1, phone_1, contact_person_2, phone_2").limit(8);
+        // лише цифри (+, пробіли, дужки) — це ЄДРПОУ або телефон того, хто подзвонив
+        const onlyNum = digits.length >= 5 && /^[\d\s+()\-]+$/.test(q);
+        const tail = digits.slice(-7);
+        req = onlyNum
+            ? req.or([`edrpou.ilike.${digits}%`, ...(digits.length >= 6 ? [`phone_1.ilike.%${tail}%`, `phone_2.ilike.%${tail}%`] : [])].join(","))
+            : req.or([`name.ilike.%${safe}%`, `contact_person_1.ilike.%${safe}%`, `contact_person_2.ilike.%${safe}%`].join(","));
         const { data } = await req;
         if (input.value.trim() !== q) return;
         if (!data?.length) { box.classList.add("hidden"); return; }
-        box.innerHTML = data.map((c) => `<button type="button" data-id="${esc(c.id)}" data-name="${esc(c.name)}" data-code="${esc(c.edrpou || "")}"><b>${esc(c.name)}</b><span>${esc(c.edrpou || "")} · ${esc(c.city || c.region_ukr || "")}</span></button>`).join("");
+        SUGG = new Map(data.map((c) => [String(c.id), c]));
+        box.innerHTML = data.map((c) => `<button type="button" data-id="${esc(c.id)}" data-name="${esc(c.name)}" data-code="${esc(c.edrpou || "")}"><b>${esc(c.name)}</b><span>${[c.edrpou, c.city || c.region_ukr, c.phone_1].filter(Boolean).map(esc).join(" · ")}</span></button>`).join("");
         box.classList.remove("hidden");
     }
 
@@ -1684,6 +1692,11 @@ const NB = (() => {
                 d.dataset.id = s.dataset.id;
                 $(".nb-cin", d).value = s.dataset.name;
                 $(".nb-ccode", d).value = s.dataset.code;
+                // контакти з реєстру — якщо ще не вписані вручну
+                const c = SUGG.get(String(s.dataset.id));
+                const filled = [...d.querySelectorAll('.nb-ct [data-ct="phone"]')].some((x) => x.value.trim());
+                const cts = c ? [[c.contact_person_1, c.phone_1], [c.contact_person_2, c.phone_2]].filter(([n, p]) => n || p).map(([n, p]) => ({ name: n || "", phone: p || "" })) : [];
+                if (!filled && cts.length) $(".nb-cts-list", d).innerHTML = cts.map(ctRow).join("");
                 s.parentElement.classList.add("hidden");
                 $(".nb-cprice", d).focus();
             }

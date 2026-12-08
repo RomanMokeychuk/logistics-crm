@@ -10,6 +10,8 @@
     const digits = (v) => String(v || "").replace(/\D/g, "").replace(/^0+/, "");
     const CLOSED = ["Закрито", "Відмова"];
     let rows = [], car = null;
+    // на чому зосереджено в Блокноті (зберігає notebook.js)
+    const focusId = () => { try { return String(JSON.parse(localStorage.getItem("fura_nb_state") || "null")?.focus || ""); } catch (e) { return ""; } };
 
     async function carrierRow(id) {
         try { const c = (allCarriersCache || []).find((x) => String(x.id) === String(id)); if (c) return c; } catch (e) { /* без кешу */ } // eslint-disable-line no-undef
@@ -39,6 +41,7 @@
         .nba-note label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#475569}
         @media(max-width:560px){.nba-note{grid-template-columns:1fr}}
         .nba-item b{font-size:14px}.nba-sub{font-size:12.5px;color:#64748b}
+        .nba-item.focus{border:2px solid #c9a23a;background:#fffaf0}.nba-tag{font-size:11px;font-weight:700;color:#8f6a1f;background:#fdecc0;border-radius:999px;padding:1px 7px;margin-left:4px}
         .nba-msg{font-size:13px;color:#64748b}.nba-ok{color:#15803d;font-weight:600}`;
         document.head.appendChild(st);
     }
@@ -49,10 +52,14 @@
         const nq = norm(q);
         const code = digits(car?.edrpou);
         const shown = rows.filter((r) => !nq || norm([r.addresses, r.direction, r.cargo, r.comment, r.truck].join(" ")).includes(nq));
+        // запис, на якому зосереджено в Блокноті, — першим
+        const fx = focusId();
+        if (fx) shown.sort((a, b) => (String(b.id) === fx) - (String(a.id) === fx));
         list.innerHTML = shown.length ? shown.map((r) => {
             const has = (r.carriers || []).some((c) => (car && String(c.id) === String(car.id)) || (code && digits(c.edrpou) === code));
-            return `<button type="button" class="nba-item${has ? " has" : ""}" data-id="${esc(r.id)}"${has ? " title=\"Перевізник уже тут — натисніть, щоб дописати коментар / ціну\"" : ""}>
-                <b>${esc(r.addresses || r.direction || "Запис")}</b>
+            const isF = String(r.id) === fx;
+            return `<button type="button" class="nba-item${has ? " has" : ""}${isF ? " focus" : ""}" data-id="${esc(r.id)}"${has ? " title=\"Перевізник уже тут — натисніть, щоб дописати коментар / ціну\"" : ""}>
+                <b>${isF ? "🎯 " : ""}${esc(r.addresses || r.direction || "Запис")}${isF ? ` <span class="nba-tag">зараз у роботі</span>` : ""}</b>
                 <span class="nba-sub">${[r.status, r.direction, r.cargo, r.truck, r.comment].filter(Boolean).map(esc).join(" · ")} · перевізників: ${(r.carriers || []).length}${has ? " · ✓ уже тут — дописати коментар" : ""}</span>
             </button>`;
         }).join("") : `<div class="nba-msg">Нічого не знайдено</div>`;
@@ -116,6 +123,7 @@
             const { error: e2 } = await sb().from("my_requests").update({ carriers: list }).eq("id", r.id);
             if (e2) { msg.textContent = "Помилка: " + e2.message; b.disabled = false; return; }
             r.carriers = list;
+            try { window.parent?.furaNbReload?.(); window.furaNbReload?.(); } catch (e2x) { /* інша сторінка */ }
             ov.querySelector("#nbaNote").value = "";
             ov.querySelector("#nbaPrice").value = "";
             msg.innerHTML = `<span class="nba-ok">✓ ${idx >= 0 ? "Дописано" : "Додано"} в «${esc(r.addresses || r.direction || "запис")}».</span> <a href="notebook.html" target="_top">Відкрити Блокнот →</a>`;
