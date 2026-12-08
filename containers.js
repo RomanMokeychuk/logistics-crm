@@ -235,10 +235,10 @@ const CT = (() => {
         const { data: s } = await sbClient.auth.getSession();
         const user = s?.session?.user;
         if (!user) { location.href = "login.html"; return; }
-        // Поки сторінка в розробці — лише роль «Розробник»
+        // Сторінка контейнерного відділу: роль «Контейнерний відділ» або «Розробник»
         const { data: st } = await sbClient.from("staff").select("roles, active").ilike("email", user.email || "").limit(1);
         const roles = Array.isArray(st?.[0]?.roles) ? st[0].roles : [];
-        if (!st?.[0]?.active || !roles.includes("dev")) { location.replace("home.html"); return; }
+        if (!st?.[0]?.active || !roles.some((r) => r === "dev" || r === "cont")) { location.replace("home.html"); return; }
         document.body.style.visibility = "visible";
 
         $("#ctAdd").addEventListener("click", () => open(null));

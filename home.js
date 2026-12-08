@@ -69,19 +69,27 @@ async function renderHome(session) {
 
     // Лічильники (кожен бачить тільки те, що йому доступно)
     const [{ data: reqs }, { data: leads }] = await Promise.all([
-        sbClient.from("requests").select("id, status, created_at, logistician_ids, logistician_id, answers"),
+        sbClient.from("requests").select("id, status, created_at, sales_id, logistician_ids, logistician_id, answers"),
         sbClient.from("leads").select("id, status, sales_id, next_contact"),
     ]);
     const myId = String(me?.id || "");
-    const newReqs = (reqs || []).filter((r) => r.status === "Запит");
+    // Контейнерний відділ: лічильники лише по людях свого відділу
+    const cont = window.furaDept?.(roles) === "cont";
+    const team = new Set((staff || []).filter((s) => rolesOf(s).includes("cont")).map((s) => String(s.id)));
+    const ofTeam = (id) => team.has(String(id ?? ""));
+    const allReqs = cont
+        ? (reqs || []).filter((r) => ofTeam(r.sales_id) || ofTeam(r.logistician_id) || (r.logistician_ids || []).some(ofTeam))
+        : reqs || [];
+    const allLeads = cont ? (leads || []).filter((l) => ofTeam(l.sales_id)) : leads || [];
+    const newReqs = allReqs.filter((r) => r.status === "Запит");
     const overdue = newReqs.filter((r) => Date.now() - new Date(r.created_at).getTime() > 2 * 3600000);
     const forMe = newReqs.filter((r) => {
         const ids = (r.logistician_ids || []).map(String);
         const answered = (r.answers || []).some((a) => String(a.logist_id) === myId);
         return (ids.includes(myId) || String(r.logistician_id) === myId) && !answered;
     });
-    const inWork = (reqs || []).filter((r) => r.status === "В роботі");
-    const toCall = (leads || []).filter(
+    const inWork = allReqs.filter((r) => r.status === "В роботі");
+    const toCall = allLeads.filter(
         (l) =>
             (isBoss || String(l.sales_id) === myId) &&
             l.next_contact &&
@@ -92,8 +100,12 @@ async function renderHome(session) {
     const cards = [
         quickCard({ href: "requests.html?new=1", icon: "bx-plus-circle", color: "#2a78d6", title: "Новий запит", sub: "Створити запит для логіста" }),
         quickCard({ href: "leads.html?new=1", icon: "bx-user-plus", color: "#1baf7a", title: "Новий лід", sub: "Додати клієнта" }),
-        quickCard({ href: "deals.html?new=1", icon: "bx-file", color: "#0d9488", title: "Нова угода", sub: "Перевізник, авто, водій, дати" }),
-        quickCard({ href: "carriers.html?new=1", icon: "bx-car", color: "#6250d6", title: "Додати перевізника", sub: "У реєстр перевізників" }),
+        ...(cont
+            ? [quickCard({ href: "containers.html", icon: "bx-cube", color: "#0d9488", title: "Контейнери", sub: "Коносаменти і трекінг" })]
+            : [
+                  quickCard({ href: "deals.html?new=1", icon: "bx-file", color: "#0d9488", title: "Нова угода", sub: "Перевізник, авто, водій, дати" }),
+                  quickCard({ href: "carriers.html?new=1", icon: "bx-car", color: "#6250d6", title: "Додати перевізника", sub: "У реєстр перевізників" }),
+              ]),
         quickCard({
             href: "requests.html",
             icon: "bx-time-five",
@@ -115,12 +127,12 @@ async function renderHome(session) {
             icon: "bx-phone-call",
             color: "#e87ba4",
             title: "Кому подзвонити сьогодні",
-            sub: isBoss ? "усі Sales" : "ваші клієнти",
+            sub: isBoss ? (cont ? "контейнерний відділ" : "усі Sales") : "ваші клієнти",
             count: toCall.length || "",
             countTone: "tone-amber",
         }),
         quickCard({ href: "requests.html", icon: "bx-briefcase", color: "#008300", title: "В роботі", sub: "запити, де обрано логіста", count: inWork.length || "" }),
-        quickCard({ href: "reports.html", icon: "bx-bar-chart-alt-2", color: "#2a78d6", title: "Підсумки місяця", sub: "графіки і хто як працює" }),
+        quickCard({ href: "reports.html", icon: "bx-bar-chart-alt-2", color: "#2a78d6", title: "Підсумки місяця", sub: cont ? "контейнерний відділ" : "графіки і хто як працює" }),
     );
 
     document.getElementById("quickGrid").innerHTML = cards.join("");

@@ -40,6 +40,9 @@ let me = null;
 let isBoss = false;
 let isSales = false;
 let seesMoney = false;
+// Контейнерний відділ: показуємо лише його людей (null — усі)
+let deptIds = null, deptNames = null;
+const inDept = (id, name) => !deptIds || deptIds.has(String(id ?? "")) || deptNames.has(String(name ?? ""));
 let P = null; // період: { unit: month|quarter|year, y, m } (m — перший місяць періоду)
 let tab = "overview";
 let chartMode = "profit";
@@ -393,7 +396,7 @@ function peopleRows(R, PR) {
 
     // Sales: кожен, хто має роль Sales / Керівник, або фігурує в запитах / угодах
     const keys = new Map();
-    staff.filter((s) => s.active && rolesOf(s).some((r) => ["sales", "head"].includes(r))).forEach((s) => keys.set(String(s.id), s.full_name));
+    staff.filter((s) => s.active && inDept(s.id) && rolesOf(s).some((r) => ["sales", "head"].includes(r))).forEach((s) => keys.set(String(s.id), s.full_name));
     reqs.forEach((r) => (r.sales_id || r.sales) && keys.set(String(r.sales_id || r.sales), nameOf(r.sales_id) || r.sales));
     money.sales.forEach((g) => keys.set(g.key, g.label));
     const notesBy = new Map();
@@ -410,7 +413,7 @@ function peopleRows(R, PR) {
             newLeads: allLeads.filter((l) => String(l.sales_id || l.sales) === key && inR(l.created_at, R)).length,
             notes: notesBy.get(label) || 0,
         };
-    }).filter((r) => r.requests || r.deals || r.newLeads || r.notes);
+    }).filter((r) => (r.requests || r.deals || r.newLeads || r.notes) && inDept(r.key, r.label));
 
     // Логісти
     const lg = new Map();
@@ -436,7 +439,7 @@ function peopleRows(R, PR) {
     const logists = [...lg.values()].map((x) => {
         const g = money.logists.find((m) => m.key === x.key) || { ...A.summarize([]), items: [] };
         return { ...g, ...x, kind: "logist", time: median(x.times) };
-    }).filter((r) => r.answers || r.assigned || r.deals);
+    }).filter((r) => (r.answers || r.assigned || r.deals) && inDept(r.key, r.label));
     return { sales, logists };
 }
 
@@ -817,6 +820,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     isBoss = roles.some((r) => ["admin", "head"].includes(r));
     isSales = roles.includes("sales");
     seesMoney = isBoss || isSales;
+    if (window.furaDept?.(roles) === "cont") {
+        const team = staff.filter((s) => rolesOf(s).includes("cont"));
+        deptIds = new Set(team.map((s) => String(s.id)));
+        deptNames = new Set(team.map((s) => s.full_name).filter(Boolean));
+    }
 
     let saved = {};
     try {
@@ -836,6 +844,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         : seesMoney
           ? `<i class='bx bx-lock-alt'></i> Ви бачите свою роботу, своїх клієнтів і гроші лише своїх угод`
           : `<i class='bx bx-lock-alt'></i> Ви бачите тільки свою роботу і своїх клієнтів`;
+    if (deptIds) $("repScope").innerHTML += ` <span class="rep-dept"><i class='bx bx-cube'></i> лише контейнерний відділ</span>`;
     $("kpiGrid").innerHTML = `<div class="kpi"><span class="kpi-label">Завантаження…</span></div>`;
 
     try {
@@ -849,6 +858,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         allDeals = deals.map((d) => ({ ...d, _m: A.dealMoney(d) }));
         // Sales бачить гроші лише своїх угод
         if (!isBoss) allDeals = allDeals.filter(isMyDeal);
+        // Контейнерний відділ бачить лише запити, ліди й угоди своїх людей
+        if (deptIds) {
+            allRequests = allRequests.filter((r) => inDept(r.sales_id, r.sales) || inDept(r.logistician_id, r.logistician) || (r.logistician_ids || []).some((id) => deptIds.has(String(id))));
+            allLeads = allLeads.filter((l) => inDept(l.sales_id, l.sales));
+            allDeals = allDeals.filter((d) => inDept(d.sales_id, d.sales) || inDept(d.logist_id, d.logist_name));
+        }
     } catch (e) {
         $("repScope").innerHTML = `<span class="an-warn">Не вдалося завантажити дані: ${esc(e.message)}</span>`;
         return;

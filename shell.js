@@ -180,7 +180,7 @@
                 { href: "notebook.html", icon: "bx-notepad", label: "Блокнот" },
                 { href: "deals.html", icon: "bx-file", label: "Угоди" },
                 // Контейнерний відділ — у розробці: бачить лише роль «Розробник» (ставить адмін у «Співробітниках»)
-                { href: "containers.html", icon: "bx-cube", label: "Контейнери", only: ["dev"] },
+                { href: "containers.html", icon: "bx-cube", label: "Контейнери", only: ["dev", "cont"] },
                 { href: "echerha.html", svg: "cherga", label: "Черга" },
                 {
                     icon: "bx-line-chart", label: "Ларді", key: "lardi",
@@ -219,6 +219,7 @@
             items: [
                 { href: "home.html", icon: "bx-home-alt", label: "Головна" },
                 { href: "reports.html", icon: "bx-bar-chart-alt-2", label: "Підсумки" },
+                { href: "containers.html", icon: "bx-cube", label: "Контейнери" },
                 { href: "requests.html", icon: "bx-list-ul", label: "Запити" },
                 { href: "mail.html", icon: "bx-mail-send", label: "Пошта" },
             ],
@@ -247,6 +248,8 @@
         return v === "cont" ? "cont" : v === "auto" ? "" : mine;
     }
     let builtDept = "";
+    // Для сторінок (Головна, Підсумки): у якому відділі зараз людина — "cont" або ""
+    window.furaDept = (roles) => deptMode(roles);
 
     // Логотип FURA (той самий, що logo.svg), але в помаранчевому квадраті
     const LOGO_SVG = `<svg viewBox="0 0 64 64" width="40" height="40" aria-hidden="true" class="fl-svg">
