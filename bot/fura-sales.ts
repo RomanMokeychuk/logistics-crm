@@ -45,6 +45,8 @@ type Any = any;
 const env = (k: string, d = "") => Deno.env.get(k) ?? d;
 
 const AI_KEY = env("ANTHROPIC_API_KEY");
+// Новий тип ключів (sk-ant-usr-…) інколи вимагає ID робочого простору — необов\'язковий секрет ANTHROPIC_WORKSPACE_ID
+const AI_WS = (Deno.env.get("ANTHROPIC_WORKSPACE_ID") || "").trim();
 
 // Справжня перевірка ключа Claude (а не «чи заповнений»): безкоштовний запит списку моделей.
 // Результат пам'ятаємо 10 хв, щоб не смикати Anthropic щоразу.
@@ -53,7 +55,7 @@ async function aiCheck(): Promise<{ ok: boolean; err: string }> {
     if (!AI_KEY) return { ok: false, err: "немає ключа ANTHROPIC_API_KEY у Secrets" };
     if (Date.now() - AI_CHECK.at < 10 * 60_000) return AI_CHECK;
     try {
-        const r = await fetch("https://api.anthropic.com/v1/models?limit=1", { headers: { "x-api-key": AI_KEY.trim(), "anthropic-version": "2023-06-01" } });
+        const r = await fetch("https://api.anthropic.com/v1/models?limit=1", { headers: { "x-api-key": AI_KEY.trim(), "anthropic-version": "2023-06-01", ...(AI_WS ? { "anthropic-workspace-id": AI_WS } : {}) } });
         const j = await r.json().catch(() => ({}));
         const err = r.ok ? "" : r.status === 401 ? "ключ недійсний (401) — замініть ANTHROPIC_API_KEY" : r.status === 403 ? "немає доступу (403)" : `помилка ${r.status}: ${j?.error?.message || ""}`;
         AI_CHECK = { at: Date.now(), ok: r.ok, err };
@@ -191,6 +193,7 @@ async function claude(opts: {
             method: "POST",
             headers: {
                 "x-api-key": AI_KEY.trim(),
+                ...(AI_WS ? { "anthropic-workspace-id": AI_WS } : {}),
                 "anthropic-version": "2023-06-01",
                 "content-type": "application/json",
             },
