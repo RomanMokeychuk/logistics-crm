@@ -231,6 +231,13 @@
                 { href: "leads.html", icon: "bx-briefcase-alt-2", label: "Ліди" },
             ],
         },
+        {
+            group: "Система",
+            items: [
+                { href: "staff.html", icon: "bx-id-card", label: "Співробітники" },
+                { href: "guide.html", icon: "bx-help-circle", label: "Як працювати" },
+            ],
+        },
     ];
     // Режим «Контейнерний відділ»: увімкнений перемикачем і лише для ролі «Розробник»
     function cachedRoles() {
