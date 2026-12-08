@@ -217,23 +217,17 @@
         {
             group: "Контейнерний відділ",
             items: [
-                { href: "containers.html", icon: "bx-cube", label: "Контейнери" },
-                // Угоди, Блокнот, «Запити в авто-відділ» — поки не потрібні (повернемося пізніше)
+                { href: "home.html", icon: "bx-home-alt", label: "Головна" },
+                { href: "reports.html", icon: "bx-bar-chart-alt-2", label: "Підсумки" },
+                { href: "requests.html", icon: "bx-list-ul", label: "Запити" },
                 { href: "mail.html", icon: "bx-mail-send", label: "Пошта" },
             ],
         },
         {
-            group: "Довідники",
+            group: "Клієнти і ліди",
             items: [
                 { href: "clients.html", icon: "bx-buildings", label: "Клієнти" },
                 { href: "leads.html", icon: "bx-briefcase-alt-2", label: "Ліди" },
-            ],
-        },
-        {
-            group: "Система",
-            items: [
-                { href: "staff.html", icon: "bx-id-card", label: "Співробітники" },
-                { href: "guide.html", icon: "bx-help-circle", label: "Як працювати" },
             ],
         },
     ];
@@ -332,7 +326,7 @@
 
         aside.classList.add("fura-sidebar");
         aside.classList.toggle("fura-dept-cont", builtDept === "cont");
-        const homeHref = builtDept === "cont" ? "containers.html" : "home.html";
+        const homeHref = "home.html";
         aside.innerHTML = `
             <a href="${homeHref}" class="fura-brand" title="Головна сторінка">
                 <span class="fura-brand-icon">${LOGO_SVG}</span>
@@ -371,7 +365,7 @@
         aside.querySelector(".fura-dept-sw").addEventListener("click", () => {
             const toCont = builtDept !== "cont";
             try { localStorage.setItem("fura_dept", toCont ? "cont" : ""); sessionStorage.removeItem("fura_sb"); } catch (e) { /* без пам'яті */ }
-            location.href = toCont ? "containers.html" : "home.html";
+            location.href = "home.html";
         });
         aside.querySelector(".fura-logout").addEventListener("click", () => {
             if (typeof logout === "function") logout();
@@ -496,7 +490,6 @@
             applyUser(box, name, roles);
             try { sessionStorage.setItem("fura_me", JSON.stringify({ name, roles })); } catch (e) { /* без кешу */ }
             syncDept(name, roles);
-            if (deptMode(roles) === "cont" && currentPage() === "home.html") location.replace("containers.html");
         } catch (e) {
             console.warn("FURA shell:", e);
         }
