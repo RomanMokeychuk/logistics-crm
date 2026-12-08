@@ -137,27 +137,34 @@ async function loadStaff() {
     renderStaff();
 }
 
+// Контейнерний відділ (перемикач у меню): бачимо лише людей цього відділу
+const contMode = () => window.furaDept?.(rolesOf(meInStaff())) === "cont";
+const isContStaff = (s) => rolesOf(s).includes("cont");
+
 function renderStaff() {
+    const cont = contMode();
+    const shown = cont ? staffCache.filter(isContStaff) : staffCache;
     const bar = document.getElementById("staffCountBar");
-    const activeCount = staffCache.filter((s) => s.active).length;
-    bar.textContent = staffCache.length
+    const activeCount = shown.filter((s) => s.active).length;
+    bar.textContent = shown.length
         ? `Співробітників: ${activeCount}` +
-          (activeCount !== staffCache.length
-              ? ` (неактивних: ${staffCache.length - activeCount})`
+          (activeCount !== shown.length
+              ? ` (неактивних: ${shown.length - activeCount})`
               : "")
         : "";
 
-    if (!staffCache.length) {
+    if (!shown.length) {
         tableBody.innerHTML = `<tr><td colspan="8" class="empty-row">Ще нікого немає — натисніть «Додати співробітника»</td></tr>`;
         return;
     }
 
     tableBody.innerHTML = "";
+    if (cont) { shown.forEach((s, i) => renderStaffRow(s, i)); return; }
     // Два відділи окремими блоками: спершу Авто, потім Контейнерний
     const isCont = (s) => (Array.isArray(s.roles) ? s.roles : []).includes("cont");
     const groups = [
-        ["🚛 Авто-відділ", staffCache.filter((s) => !isCont(s))],
-        ["📦 Контейнерний відділ", staffCache.filter(isCont)],
+        ["🚛 Авто-відділ", shown.filter((s) => !isCont(s))],
+        ["📦 Контейнерний відділ", shown.filter(isCont)],
     ].filter(([, list]) => list.length);
     let n = 0;
     groups.forEach(([title, list]) => {
@@ -251,7 +258,7 @@ function openStaffModal(s = null) {
         ? "@" + String(s.telegram_username).replace(/^@/, "")
         : "";
     document.getElementById("staff_active").checked = s ? s.active : true;
-    renderRolePicker(s ? rolesOf(s) : ["sales"]);
+    renderRolePicker(s ? rolesOf(s) : contMode() ? ["sales", "cont"] : ["sales"]);
 
     document.getElementById("staffModalTitle").textContent = s
         ? "Редагувати співробітника"
