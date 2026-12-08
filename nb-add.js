@@ -9,7 +9,7 @@
     const norm = (s) => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
     const digits = (v) => String(v || "").replace(/\D/g, "").replace(/^0+/, "");
     const CLOSED = ["Закрито", "Відмова"];
-    let rows = [], car = null;
+    let rows = [], car = null, SEL = new Set();
     // на чому зосереджено в Блокноті (зберігає notebook.js)
     const focusId = () => { try { return String(JSON.parse(localStorage.getItem("fura_nb_state") || "null")?.focus || ""); } catch (e) { return ""; } };
 
@@ -42,6 +42,10 @@
         @media(max-width:560px){.nba-note{grid-template-columns:1fr}}
         .nba-item b{font-size:14px}.nba-sub{font-size:12.5px;color:#64748b}
         .nba-item.focus{border:2px solid #c9a23a;background:#fffaf0}.nba-tag{font-size:11px;font-weight:700;color:#8f6a1f;background:#fdecc0;border-radius:999px;padding:1px 7px;margin-left:4px}
+        .nba-ck{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border:2px solid #cbd5e1;border-radius:5px;margin-right:8px;font-size:12px;color:#fff;vertical-align:-3px}
+        .nba-item.on{border-color:#15803d;background:#f0fdf4}.nba-item.on .nba-ck{background:#15803d;border-color:#15803d}
+        .nba-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+        .nba-go{border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:700;background:linear-gradient(180deg,#f0cd78,#c9973a);color:#2b2105;cursor:pointer}.nba-go[disabled]{opacity:.5;cursor:default}
         .nba-msg{font-size:13px;color:#64748b}.nba-ok{color:#15803d;font-weight:600}`;
         document.head.appendChild(st);
     }
@@ -58,9 +62,10 @@
         list.innerHTML = shown.length ? shown.map((r) => {
             const has = (r.carriers || []).some((c) => (car && String(c.id) === String(car.id)) || (code && digits(c.edrpou) === code));
             const isF = String(r.id) === fx;
-            return `<button type="button" class="nba-item${has ? " has" : ""}${isF ? " focus" : ""}" data-id="${esc(r.id)}"${has ? " title=\"Перевізник уже тут — натисніть, щоб дописати коментар / ціну\"" : ""}>
-                <b>${isF ? "🎯 " : ""}${esc(r.addresses || r.direction || "Запис")}${isF ? ` <span class="nba-tag">зараз у роботі</span>` : ""}</b>
-                <span class="nba-sub">${[r.status, r.direction, r.cargo, r.truck, r.comment].filter(Boolean).map(esc).join(" · ")} · перевізників: ${(r.carriers || []).length}${has ? " · ✓ уже тут — дописати коментар" : ""}</span>
+            const on = SEL.has(String(r.id));
+            return `<button type="button" class="nba-item${has ? " has" : ""}${isF ? " focus" : ""}${on ? " on" : ""}" data-id="${esc(r.id)}" aria-pressed="${on}"${has ? " title=\"Перевізник уже тут — натисніть, щоб дописати коментар / ціну\"" : ""}>
+                <b><span class="nba-ck">${on ? "✓" : ""}</span>${isF ? "🎯 " : ""}${esc(r.addresses || r.direction || "Запис")}${isF ? ` <span class="nba-tag">зараз у роботі</span>` : ""}</b>
+                <span class="nba-sub">${[r.status, r.direction, r.cargo, r.truck, r.comment].filter(Boolean).map(esc).join(" · ")} · перевізників: ${(r.carriers || []).length}${has ? " · уже тут — допишемо коментар / ціну" : ""}</span>
             </button>`;
         }).join("") : `<div class="nba-msg">Нічого не знайдено</div>`;
     }
@@ -81,7 +86,8 @@
             </div>
             <input id="nbaQ" type="search" placeholder="Пошук запису: місто, країна, вантаж…" autocomplete="off">
             <div class="nba-list" id="nbaList"><div class="nba-msg">Завантаження…</div></div>
-            <div class="nba-msg" id="nbaMsg">Оберіть запис — перевізник з контактами з'явиться в ньому.</div>
+            <div class="nba-foot"><div class="nba-msg" id="nbaMsg">Позначте один або кілька записів — перевізник з контактами з'явиться в кожному.</div>
+                <button type="button" class="nba-go" id="nbaGo" disabled>Додати</button></div>
         </div>`;
         document.body.appendChild(ov);
         const close = () => ov.remove();
@@ -95,39 +101,57 @@
         const { data, error } = await sb().from("my_requests").select("*").eq("user_id", uid).order("updated_at", { ascending: false }).limit(300);
         if (error) { ov.querySelector("#nbaList").innerHTML = `<div class="nba-msg">Помилка: ${esc(error.message)}</div>`; return; }
         rows = (data || []).filter((r) => !r.deleted_at && !r._deleted_at && !CLOSED.includes(r.status));
-        paint("");
 
-        ov.querySelector("#nbaList").addEventListener("click", async (e) => {
+        SEL = new Set();
+        const fx = focusId();
+        if (fx && rows.some((r) => String(r.id) === fx)) SEL.add(fx); // запит у роботі — позначений одразу
+        const go = ov.querySelector("#nbaGo"), msg = ov.querySelector("#nbaMsg");
+        const syncGo = () => { go.disabled = !SEL.size; go.textContent = SEL.size > 1 ? `Додати в ${SEL.size} записи` : "Додати"; };
+        paint(ov.querySelector("#nbaQ").value); syncGo();
+
+        ov.querySelector("#nbaList").addEventListener("click", (e) => {
             const b = e.target.closest(".nba-item");
             if (!b) return;
-            const r = rows.find((x) => String(x.id) === b.dataset.id);
-            if (!r) return;
+            const id = b.dataset.id;
+            if (SEL.has(id)) SEL.delete(id); else SEL.add(id);
+            paint(ov.querySelector("#nbaQ").value); syncGo();
+        });
+        go.addEventListener("click", async () => {
             const note = ov.querySelector("#nbaNote").value.trim();
             const price = ov.querySelector("#nbaPrice").value.trim();
-            const msg = ov.querySelector("#nbaMsg");
             const now = new Date().toISOString();
             const day = new Date().toLocaleDateString("uk-UA", { day: "2-digit", month: "2-digit" });
             const code = digits(car.edrpou);
-            const idx = (r.carriers || []).findIndex((c) => String(c.id) === String(car.id) || (code && digits(c.edrpou) === code));
-            let list;
-            if (idx >= 0) {
-                // вже є — дописуємо коментар / ціну до наявного
-                if (!note && !price) { msg.textContent = "Цей перевізник уже тут. Напишіть коментар або ціну вгорі — і натисніть ще раз, щоб дописати."; return; }
-                list = [...r.carriers];
-                const old = list[idx];
-                list[idx] = { ...old, note: [old.note, note && `${day}: ${note}`].filter(Boolean).join(" · "), price: price || old.price || "", at: now };
-            } else {
-                list = [...(r.carriers || []), { id: car.id, name: car.name || car.edrpou || "", edrpou: car.edrpou ? String(car.edrpou) : "", price, note: note ? `${day}: ${note}` : "з реєстру перевізників", contacts: contactsOf(car), added: now, at: now }];
+            go.disabled = true; go.textContent = "Додаю…";
+            let added = 0, appended = 0, skipped = 0; const errs = [];
+            for (const id of [...SEL]) {
+                const r = rows.find((x) => String(x.id) === id);
+                if (!r) continue;
+                const idx = (r.carriers || []).findIndex((c) => String(c.id) === String(car.id) || (code && digits(c.edrpou) === code));
+                let list;
+                if (idx >= 0) {
+                    // вже є — дописуємо коментар / ціну до наявного
+                    if (!note && !price) { skipped++; continue; }
+                    list = [...r.carriers];
+                    const old = list[idx];
+                    list[idx] = { ...old, note: [old.note, note && `${day}: ${note}`].filter(Boolean).join(" · "), price: price || old.price || "", at: now };
+                } else {
+                    list = [...(r.carriers || []), { id: car.id, name: car.name || car.edrpou || "", edrpou: car.edrpou ? String(car.edrpou) : "", price, note: note ? `${day}: ${note}` : "з реєстру перевізників", contacts: contactsOf(car), added: now, at: now }];
+                }
+                const { error: e2 } = await sb().from("my_requests").update({ carriers: list }).eq("id", r.id);
+                if (e2) { errs.push(e2.message); continue; }
+                r.carriers = list;
+                if (idx >= 0) appended++; else added++;
             }
-            b.disabled = true;
-            const { error: e2 } = await sb().from("my_requests").update({ carriers: list }).eq("id", r.id);
-            if (e2) { msg.textContent = "Помилка: " + e2.message; b.disabled = false; return; }
-            r.carriers = list;
-            try { window.parent?.furaNbReload?.(); window.furaNbReload?.(); } catch (e2x) { /* інша сторінка */ }
+            try { window.parent?.furaNbReload?.(); window.furaNbReload?.(); } catch (e3) { /* інша сторінка */ }
+            SEL = new Set();
             ov.querySelector("#nbaNote").value = "";
             ov.querySelector("#nbaPrice").value = "";
-            msg.innerHTML = `<span class="nba-ok">✓ ${idx >= 0 ? "Дописано" : "Додано"} в «${esc(r.addresses || r.direction || "запис")}».</span> <a href="notebook.html" target="_top">Відкрити Блокнот →</a>`;
-            paint(ov.querySelector("#nbaQ").value);
+            const parts = [added && `додано в ${added}`, appended && `дописано в ${appended}`].filter(Boolean).join(", ");
+            msg.innerHTML = (parts ? `<span class="nba-ok">✓ ${parts}.</span> ` : "") +
+                (skipped ? `${skipped} — уже там, а коментаря / ціни немає, тож нічого не змінено. ` : "") +
+                (errs.length ? `Помилка: ${esc(errs[0])}. ` : "") + `<a href="notebook.html" target="_top">Відкрити Блокнот →</a>`;
+            paint(ov.querySelector("#nbaQ").value); syncGo();
         });
     }
 
