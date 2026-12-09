@@ -223,9 +223,11 @@
      * Рух за нормами праці водія (ЄС 561/2006) + черги на кордонах поза ЄС (3–12 год; з Україною — 6–36 год)
      * + розвантаження/розмитнення 48 год + завантаження 48 год. Кілометри — по прямій між точками маршруту ×1,2
      * (без платного маршрутизатора: машин у «Черзі» тисячі). */
+    // Плануємо БЕЗ максимумів: 9 год за кермом на добу (без «двічі по 10») і повний відпочинок 11 год (без скорочених 9) —
+    // так, як реально їде водій, а не «на межі закону»
     function driverTotal(driveMin) {
-        const DAY = 540, DAY_EXT = 600, WEEK = 56 * 60, FORTNIGHT = 90 * 60;
-        let rem = Math.round(driveMin), total = 0, week = 0, prevWeek = 0, ext = 2, reduced = 3, days = 0, guard = 0;
+        const DAY = 540, DAY_EXT = 540, WEEK = 56 * 60, FORTNIGHT = 90 * 60;
+        let rem = Math.round(driveMin), total = 0, week = 0, prevWeek = 0, ext = 0, reduced = 0, days = 0, guard = 0;
         const weeklyRest = () => { total += 2700; prevWeek = week; week = 0; ext = 2; reduced = 3; days = 0; };
         while (rem > 0 && guard++ < 200) {
             const cap = Math.min(WEEK, FORTNIGHT - prevWeek) - week;
@@ -301,15 +303,17 @@
         // Черга на виїзд з України (єЧерга): від постановки в чергу до в'їзду на пункт пропуску
         const reg = t.reg_at ? parseWhen(t.reg_at) : null;
         const queueMin = reg && crossed > reg ? Math.round((crossed - reg) / 60000) : null;
-        // там (на розвантаженні): рух + черги
-        const arriveMin = move + qLo, arriveMax = move + qHi;
+        // Сам перетин кордону після в'їзду на пункт пропуску (митниця України + сусідньої країни): 2–6 год
+        const CROSS = [2 * H, 6 * H];
+        // там (на розвантаженні): перетин + рух + черги
+        const arriveMin = CROSS[0] + move + qLo, arriveMax = CROSS[1] + move + qHi;
         // знову в Україні: + розвантаження/розмитнення + завантаження зворотного + рух назад + черги назад + в'їзд в Україну
         const backMin = arriveMin + UNLOAD + LOAD + move + qLo + UA_IN[0];
         const backMax = arriveMax + UNLOAD + LOAD + move + qHi + UA_IN[1];
         return {
             km, driveMin: Math.round(driveMin), moveMin: move, borders: via.borders,
             arrive: at(arriveMin), arriveMax: at(arriveMax), back: at(backMin), backMax: at(backMax),
-            parts: { move, qLo, qHi, UNLOAD, LOAD, uaLo: UA_IN[0], uaHi: UA_IN[1], queueMin, kmDay: Math.round(AVG_KMH * 9) },
+            parts: { move, qLo, qHi, UNLOAD, LOAD, uaLo: UA_IN[0], uaHi: UA_IN[1], queueMin, kmDay: Math.round(AVG_KMH * 9), crossLo: CROSS[0], crossHi: CROSS[1] },
         };
     }
 
