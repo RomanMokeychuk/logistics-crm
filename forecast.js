@@ -330,6 +330,8 @@ const FC = (() => {
         };
         out.sort(sorters[F.fSort] || sorters.back);
         if (COLF.some(Boolean)) { const kept = out.filter(colOk); out.length = 0; out.push(...kept); }
+        if (COLSORT) out.sort((a, b) => { const x = colKey(a, COLSORT.col), y = colKey(b, COLSORT.col); return (x > y ? 1 : x < y ? -1 : 0) * COLSORT.dir; });
+        paintColHeads();
         SHOWN = out;
         LIMIT = PAGE;
         render();
@@ -497,6 +499,28 @@ const FC = (() => {
         ].map((v) => String(v).toLowerCase());
     }
     const colOk = (x) => COLF.every((q, i) => !q || colTexts(x)[i].includes(q));
+    let COLSORT = null; // { col, dir: 1 | -1 }
+    const COL_NAMES = ["Країни (імовірність)", "Кордон (дата)", "Транспорт", "Звідки", "Куди", "Машина", "Прогноз (вільний в UA)", "Контакти"];
+    function colKey(x, i) {
+        const t = x.t, d = x.dates || {};
+        switch (i) {
+            case 0: return x.pick?.p || 0;
+            case 1: return x.crossed?.getTime() || 0;
+            case 2: return String(t.trailer_body || "").toLowerCase();
+            case 3: return String(t.checkpoint || "").toLowerCase();
+            case 4: return x.pick ? nice(x.pick.country) : "яяя";
+            case 5: return String(t.tractor || "");
+            case 6: return d.free?.getTime() || 9e15;
+            default: return String(x.c?.name || t.carrier || "").toLowerCase();
+        }
+    }
+    function paintColHeads() {
+        document.querySelectorAll(".fc-thead:not(.fc-thead2) .fc-fbtn").forEach((b) => {
+            const i = +b.dataset.colf;
+            b.classList.toggle("on", !!COLF[i] || COLSORT?.col === i);
+            b.innerHTML = COLSORT?.col === i ? `<i class="bx ${COLSORT.dir > 0 ? "bx-sort-up" : "bx-sort-down"}"></i>` : `<i class="bx bx-filter-alt"></i>`;
+        });
+    }
 
     /* ---------- Мої фільтри ---------- */
     const getSaved = () => { try { return JSON.parse(localStorage.getItem(SAVED_KEY) || "[]") || []; } catch (e) { return []; } };
@@ -553,21 +577,33 @@ const FC = (() => {
         const soon = () => { clearTimeout(tq); tq = setTimeout(apply, 350); };
         ["fQ", "fCity"].forEach((id) => $("#" + id).addEventListener("input", soon));
         ["fBackFrom", "fBackTo", "fArrFrom", "fArrTo"].forEach((id) => $("#" + id).addEventListener("change", apply));
-        // фільтри в стовпчиках
-        const toggleCol = (show) => { const r = $("#fcColF"); r.hidden = show === undefined ? !r.hidden : !show; $("#fcColToggle").classList.toggle("on", !r.hidden); };
-        $("#fcColToggle").addEventListener("click", () => toggleCol());
+        // Фільтр стовпчика (як у Lardi): пошук + сортування від меншого до більшого / навпаки
+        const pop = $("#fcCPop"); let popCol = null;
+        document.body.appendChild(pop);
         document.querySelector(".fc-thead:not(.fc-thead2)").addEventListener("click", (e) => {
             const b = e.target.closest("[data-colf]"); if (!b) return;
-            toggleCol(true); $(`#fcColF input[data-col="${b.dataset.colf}"]`)?.focus();
+            e.stopPropagation();
+            popCol = +b.dataset.colf;
+            const r = b.getBoundingClientRect();
+            pop.hidden = false;
+            pop.style.left = Math.min(r.left, innerWidth - 300) + "px";
+            pop.style.top = r.bottom + 6 + "px";
+            $("#fcCPopQ").value = COLF[popCol] || "";
+            $("#fcCPopQ").placeholder = `Пошук: ${COL_NAMES[popCol].replace(/ \(.*\)/, "").toLowerCase()}…`;
+            pop.querySelectorAll("[data-sort]").forEach((x) => x.classList.toggle("on", COLSORT?.col === popCol && ((x.dataset.sort === "asc" && COLSORT.dir > 0) || (x.dataset.sort === "desc" && COLSORT.dir < 0))));
+            $("#fcCPopQ").focus();
         });
-        $("#fcColF").addEventListener("input", (e) => {
-            const i = e.target.dataset.col; if (i == null) return;
-            COLF[+i] = e.target.value.trim().toLowerCase();
-            document.querySelector(`.fc-fbtn[data-colf="${i}"]`)?.classList.toggle("on", !!COLF[+i]);
-            soon();
+        $("#fcCPopQ").addEventListener("input", (e) => { if (popCol == null) return; COLF[popCol] = e.target.value.trim().toLowerCase(); soon(); });
+        pop.addEventListener("click", (e) => {
+            const b = e.target.closest("[data-sort]"); if (!b || popCol == null) return;
+            if (b.dataset.sort === "clear") { COLF[popCol] = ""; if (COLSORT?.col === popCol) COLSORT = null; }
+            else COLSORT = { col: popCol, dir: b.dataset.sort === "asc" ? 1 : -1 };
+            pop.hidden = true; apply();
         });
+        document.addEventListener("click", (e) => { if (!pop.hidden && !pop.contains(e.target)) pop.hidden = true; });
+        document.querySelector(".fc-page").addEventListener("scroll", () => { pop.hidden = true; }, { passive: true });
         $("#fcResetAll").addEventListener("click", () => {
-            COLF.fill(""); document.querySelectorAll("#fcColF input").forEach((i) => { i.value = ""; });
+            COLF.fill(""); COLSORT = null;
             document.querySelectorAll(".fc-fbtn.on").forEach((b) => b.classList.remove("on"));
             writeF(DEFAULTS); apply();
         });

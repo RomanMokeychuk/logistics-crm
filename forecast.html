@@ -25,7 +25,7 @@
         <link rel="stylesheet" href="style.css?v=202612071615" />
         <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" />
         <link rel="stylesheet" href="theme.css?v=202611302205" />
-        <link rel="stylesheet" href="forecast.css?v=12091653" />
+        <link rel="stylesheet" href="forecast.css?v=12091707" />
         <link rel="stylesheet" href="design.css?v=202612030315" />
     </head>
     <body>
@@ -100,18 +100,23 @@
                     <div class="fc-side-note" id="fcSync"></div>
                 </aside>
             </div>
-            <div class="fc-tbar"><span id="fcTFound"></span><button type="button" class="fc-btn ghost" id="fcColToggle"><i class="bx bx-filter-alt"></i> Фільтри в стовпчиках</button><button type="button" class="fc-btn ghost" id="fcResetAll"><i class="bx bx-reset"></i> Скинути фільтри</button></div>
+            <div class="fc-tbar"><span id="fcTFound"></span><button type="button" class="fc-btn ghost" id="fcResetAll"><i class="bx bx-reset"></i> Скинути фільтри</button></div>
             <div class="fc-table">
                 <div class="fc-thead fc-thead2"><span>Країни</span><span>Інформація</span><span>Звідки / Куди</span><span>Контакти</span></div>
 <div class="fc-thead"><span>Країни <button type="button" class="fc-fbtn" data-colf="0" title="Фільтр по стовпчику"><i class="bx bx-filter-alt"></i></button></span><span>Кордон <button type="button" class="fc-fbtn" data-colf="1" title="Фільтр по стовпчику"><i class="bx bx-filter-alt"></i></button></span><span>Транспорт <button type="button" class="fc-fbtn" data-colf="2" title="Фільтр по стовпчику"><i class="bx bx-filter-alt"></i></button></span><span>Звідки <button type="button" class="fc-fbtn" data-colf="3" title="Фільтр по стовпчику"><i class="bx bx-filter-alt"></i></button></span><span>Куди (імовірність) <button type="button" class="fc-fbtn" data-colf="4" title="Фільтр по стовпчику"><i class="bx bx-filter-alt"></i></button></span><span>Машина <button type="button" class="fc-fbtn" data-colf="5" title="Фільтр по стовпчику"><i class="bx bx-filter-alt"></i></button></span><span>Прогноз <button type="button" class="fc-fbtn" data-colf="6" title="Фільтр по стовпчику"><i class="bx bx-filter-alt"></i></button></span><span>Контакти <button type="button" class="fc-fbtn" data-colf="7" title="Фільтр по стовпчику"><i class="bx bx-filter-alt"></i></button></span></div>
-                <div class="fc-colf" id="fcColF" hidden><span><input type="search" data-col="0" placeholder="UA – RO – GE" /></span><span><input type="search" data-col="1" placeholder="дата, «у черзі»" /></span><span><input type="search" data-col="2" placeholder="реф, тент…" /></span><span><input type="search" data-col="3" placeholder="Порубне…" /></span><span><input type="search" data-col="4" placeholder="Грузія, Tbilisi…" /></span><span><input type="search" data-col="5" placeholder="номер, модель" /></span><span><input type="search" data-col="6" placeholder="дата" /></span><span><input type="search" data-col="7" placeholder="назва, телефон…" /></span></div>
-                <div id="fcRows"><div class="fc-empty">Завантаження «Черги» та митних даних…</div></div>
+                                <div id="fcRows"><div class="fc-empty">Завантаження «Черги» та митних даних…</div></div>
             </div>
             <aside class="fc-drawer" id="fcDrawer"></aside>
+            <div class="fc-cpop" id="fcCPop" hidden>
+                <input type="search" id="fcCPopQ" placeholder="Пошук у стовпчику…" />
+                <button type="button" data-sort="asc"><i class="bx bx-sort-a-z"></i> <span>Від меншого до більшого</span></button>
+                <button type="button" data-sort="desc"><i class="bx bx-sort-z-a"></i> <span>Від більшого до меншого</span></button>
+                <button type="button" data-sort="clear" class="muted"><i class="bx bx-x"></i> Скинути цей стовпчик</button>
+            </div>
             <div class="fc-note">Прогноз орієнтовний. Куди — за митними даними перевізника (куди і через який кордон він возив експорт, цей тягач окремо), а якщо їх немає — за напрямками з його картки. Дати — днями, з запасом: дорога ≈ 500 км на добу (+2 дні відпочинку після кожних 6 діб), кожен кордон поза ЄС +1 день; там — розмитнення й розвантаження 2 дні, завантаження 2 дні; назад — дорога, 1 день перетин кордону, 1 день до митниці, 2 дні розмитнення й розвантаження. Натисніть на рядок — розклад по етапах.</div>
         </main>
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-        <script src="forecast.js?v=12091704"></script>
+        <script src="forecast.js?v=12091707"></script>
         <script src="request-match.js?v=12091639"></script>
         <script src="shell.js?v=12091531"></script>
         <script src="notify.js?v=12091531"></script>
