@@ -305,19 +305,35 @@
     const ROAD = 1.35;  // по прямій → дорогами (Балкани, гори, об'їзди)
     const H = 60;
     // Повний план рейсу машини t у країну country
+    // Одна країна — одна назва (митні дані й картки пишуть по-різному)
+    const CANON = { "ПОЛЬША": "ПОЛЬЩА", "ТУРКМЕНІСТАН": "ТУРКМЕНИСТАН", "КИРГИЗІЯ": "КИРГИЗСТАН", "КИРГИЗІЯ (КИРГИЗСТАН)": "КИРГИЗСТАН", "ЧЕСЬКА РЕСПУБЛІКА": "ЧЕХІЯ", "МАКЕДОНІЯ": "ПІВНІЧНА МАКЕДОНІЯ", "БОСНІЯ": "БОСНІЯ І ГЕРЦЕГОВИНА", "ГОЛЛАНДІЯ": "НІДЕРЛАНДИ", "МОЛДОВА, РЕСПУБЛІКА": "МОЛДОВА" };
+    const canon = (c) => { const x = String(c || "").trim().toUpperCase().replace(/\s+/g, " "); return CANON[x] || x; };
+    const PORUBNE = [48.06, 25.98];
     function tripPlan(t, country) {
-        const C = String(country || "").toUpperCase();
+        const C = canon(country);
         const dest = COORD[C];
-        const start = cpCoord(t);
         if (!dest) return null;
         const via = VIA[C] || { pts: [], borders: [] };
-        const pts = [start, ...via.pts, dest];
-        // далекі маршрути з проміжними точками (Туреччина, Кавказ) ідуть автобанами — поправка менша
-        // (звірено з Google Maps: Порубне → Стамбул → Грузія ≈ 2 650 км)
+        const exitC = countryOfExit(t.country);
+        // Черга не на виїзді з України, а далі по маршруту (напр. Туреччина → Грузія, Сарп): машина вже там —
+        // туди рахуємо від того кордону, а назад — увесь шлях до України
+        const atSarp = /груз/.test(exitC) && !/україн/.test(exitC);
+        const atTurkey = !atSarp && /турец|туреч/.test(exitC) && !/україн/.test(exitC);
+        let start = cpCoord(t), outPts = via.pts, outBorders = via.borders;
+        if (atSarp || atTurkey) {
+            const key = atSarp ? SARP : KAPIKULE;
+            start = atSarp ? SARP : KAPIKULE;
+            const i = via.pts.indexOf(key);
+            outPts = i >= 0 ? via.pts.slice(i + 1) : [];
+            const bi = via.borders.findIndex((x) => (atSarp ? /Туреччина → Грузія/ : /Болгарія → Туреччина/).test(x));
+            outBorders = bi >= 0 ? via.borders.slice(bi + 1) : via.borders;
+        }
         const factor = via.pts.length ? 1.17 : ROAD;
-        let km = 0;
-        for (let i = 1; i < pts.length; i++) km += (distKm(pts[i - 1], pts[i]) / 1.25) * factor; // distKm уже ×1,25 — прибираємо
-        km = Math.round(km);
+        const kmOf = (pts) => { let k = 0; for (let i = 1; i < pts.length; i++) k += (distKm(pts[i - 1], pts[i]) / 1.25) * factor; return Math.round(k); };
+        const km = kmOf([start, ...outPts, dest]);
+        // назад — завжди до України (до Порубного / того пункту, звідки виїхав)
+        const home = atSarp || atTurkey ? PORUBNE : start;
+        const kmBack = kmOf([dest, ...[...via.pts].reverse(), home]);
         const driveMin = (km / AVG_KMH) * 60;
         // РАХУЄМО ДНЯМИ, з запасом — так, як планує логіст (приклад: Порубне → Греція, перетин 10.12):
         //   дорога 3 дні → там 13.12 → розмитнення й розвантаження 2 дні → вільний там 15.12
@@ -325,12 +341,12 @@
         //   → перетин 1 день → в Україні 21.12 → 1 день до митниці + 2 дні розмитнення й розвантаження → вільний 24.12
         // Плануємо з запасом, по максимуму: ~500 км на добу на одного водія
         const KM_DAY = 500;
-        const borderDays = via.borders.length;
-        // дорога днями: км / 500 + по пів дня на кожен кордон поза ЄС, округлено вгору
-        const roadDays = Math.max(1, Math.ceil(km / KM_DAY + borderDays * 0.5));
+        const borderDays = outBorders.length, borderDaysBack = via.borders.length;
+        // дорога днями: км / 500 + по пів дня на кожен кордон поза ЄС, округлено вгору;
         // тижневий відпочинок (двохдобовий відстій, 45 год) після кожних 6 діб за кермом — +2 дні
-        const restDays = Math.floor((roadDays - 1) / 6) * 2;
-        const driveDays = roadDays + restDays;
+        const daysFor = (k, nb) => { const road = Math.max(1, Math.ceil(k / KM_DAY + nb * 0.5)); const rest = Math.floor((road - 1) / 6) * 2; return { road, rest, all: road + rest }; };
+        const out = daysFor(km, borderDays), bk = daysFor(kmBack, borderDaysBack);
+        const roadDays = out.road, restDays = out.rest, driveDays = out.all, driveDaysBack = bk.all;
         const crossed = t.passed_at ? new Date(t.passed_at) : parseWhen(t.entry_at) || new Date();
         const day0 = dayStart(crossed);
         const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
@@ -342,14 +358,14 @@
         const arrive = addDays(day0, driveDays);          // там (увечері)
         const freeThere = workDay(arrive, 2);              // розмитнення + розвантаження: 2 робочі дні
         const depart = workDay(freeThere, 2);              // завантаження + замитнення: 2 робочі дні
-        const atBorder = addDays(depart, driveDays);       // дорога назад
+        const atBorder = addDays(depart, driveDaysBack);   // дорога назад (до кордону України)
         const back = addDays(atBorder, 1);                 // перетин кордону з Україною — 1 день
         const free = workDay(addDays(back, 1), 2);         // 1 день до митниці + розмитнення й розвантаження 2 робочі дні
         const weekend = (a, b) => { let n = 0; for (let x = addDays(a, 1); x <= b; x = addDays(x, 1)) if (x.getDay() === 0 || x.getDay() === 6) n++; return n; };
         return {
-            km, driveMin: Math.round(driveMin), borders: via.borders,
+            km, kmBack, driveMin: Math.round(driveMin), borders: outBorders, bordersBack: via.borders, startedAbroad: atSarp || atTurkey,
             arrive, arriveMax: arrive, back, backMax: back, freeThere, depart, atBorder, free,
-            days: { drive: driveDays, road: roadDays, rest: restDays, borders: borderDays, queue: queueDays, kmDay: KM_DAY,
+            days: { drive: driveDays, driveBack: driveDaysBack, restBack: bk.rest, road: roadDays, rest: restDays, borders: borderDays, bordersBack: borderDaysBack, queue: queueDays, kmDay: KM_DAY,
                 wkThere: weekend(arrive, depart), wkUa: weekend(addDays(back, 1), free) },
         };
     }
@@ -357,7 +373,7 @@
     /* ---------- Прогноз рейсу машини з черги: куди їде, коли там, коли назад в Україні ---------- */
     function expRow(r) {
         return {
-            country: String(r.country || "").toUpperCase().replace(/^ПОЛЬША$/, "ПОЛЬЩА"), // одна країна — одна назва
+            country: canon(r.country), // одна країна — одна назва
             records: r.records || 1,
             borders: (counts(r.borders).map(([b]) => cpKey(b)).concat(r.border ? [cpKey(r.border)] : [])),
             cities: counts(r.cities),
@@ -398,7 +414,7 @@
         const exitC = countryOfExit(t.country);
         const list = String(destStr || "").split(";").map((x) => {
             const i = x.indexOf("-");
-            return { country: (i >= 0 ? x.slice(0, i) : x).trim().toUpperCase().replace(/^ПОЛЬША$/, "ПОЛЬЩА"), cities: (i >= 0 ? x.slice(i + 1) : "").split(",").map((c) => c.trim()).filter(Boolean) };
+            return { country: canon(i >= 0 ? x.slice(0, i) : x), cities: (i >= 0 ? x.slice(i + 1) : "").split(",").map((c) => c.trim()).filter(Boolean) };
         }).filter((x) => x.country && !isUA(x.country));
         const ok = list.filter((x) => { const ex = EXITS[x.country]; return !ex || !exitC || ex.some((e) => exitC.includes(e)); });
         if (!ok.length) return null;
