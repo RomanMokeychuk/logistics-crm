@@ -312,8 +312,11 @@
         if (!dest) return null;
         const via = VIA[C] || { pts: [], borders: [] };
         const pts = [start, ...via.pts, dest];
+        // далекі маршрути з проміжними точками (Туреччина, Кавказ) ідуть автобанами — поправка менша
+        // (звірено з Google Maps: Порубне → Стамбул → Грузія ≈ 2 650 км)
+        const factor = via.pts.length ? 1.17 : ROAD;
         let km = 0;
-        for (let i = 1; i < pts.length; i++) km += (distKm(pts[i - 1], pts[i]) / 1.25) * ROAD; // distKm уже ×1,25 — прибираємо
+        for (let i = 1; i < pts.length; i++) km += (distKm(pts[i - 1], pts[i]) / 1.25) * factor; // distKm уже ×1,25 — прибираємо
         km = Math.round(km);
         const driveMin = (km / AVG_KMH) * 60;
         // РАХУЄМО ДНЯМИ, з запасом — так, як планує логіст (приклад: Порубне → Греція, перетин 10.12):
@@ -321,26 +324,29 @@
         //   → завантаження й затаможка 2 дні → виїжджає 17.12 → дорога назад 3 дні → на Порубному 20.12
         //   → перетин 1 день → в Україні 21.12 → 1 день до митниці + 2 дні розмитнення й розвантаження → вільний 24.12
         const KM_DAY = Math.round(AVG_KMH * 9);
-        const driveDays = Math.max(1, Math.ceil(km / KM_DAY));
-        const borderDays = via.borders.length;      // кожен кордон поза ЄС — +1 день
-        const UNLOAD_D = 2, LOAD_D = 2, CROSS_UA = 1, TO_CUSTOMS = 1, UA_UNLOAD = 2;
+        const borderDays = via.borders.length;
+        // дорога днями: км / ~560 + по пів дня на кожен кордон поза ЄС, округлено вгору
+        const driveDays = Math.max(1, Math.ceil(km / KM_DAY + borderDays * 0.5));
         const crossed = t.passed_at ? new Date(t.passed_at) : parseWhen(t.entry_at) || new Date();
         const day0 = dayStart(crossed);
-        const plus = (n) => new Date(day0.getTime() + n * DAY);
+        const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+        // Митниця не працює в суботу й неділю: розмитнення / розвантаження / завантаження — лише в робочі дні,
+        // починаючи з наступного робочого дня після приїзду. n-й робочий день після дати d:
+        const workDay = (d, n) => { let x = d, k = 0; while (k < n) { x = addDays(x, 1); const w = x.getDay(); if (w !== 0 && w !== 6) k++; } return x; };
         const reg = t.reg_at ? parseWhen(t.reg_at) : null;
         const queueDays = reg && crossed > reg ? Math.max(0, Math.round((dayStart(crossed) - dayStart(reg)) / DAY)) : null;
-        const dArrive = driveDays + borderDays;
-        const dFreeThere = dArrive + UNLOAD_D;
-        const dDepart = dFreeThere + LOAD_D;
-        const dAtBorder = dDepart + driveDays + borderDays;
-        const dInUa = dAtBorder + CROSS_UA;
-        const dFree = dInUa + TO_CUSTOMS + UA_UNLOAD;
-        const arrive = plus(dArrive), back = plus(dInUa);
+        const arrive = addDays(day0, driveDays);          // там (увечері)
+        const freeThere = workDay(arrive, 2);              // розмитнення + розвантаження: 2 робочі дні
+        const depart = workDay(freeThere, 2);              // завантаження + замитнення: 2 робочі дні
+        const atBorder = addDays(depart, driveDays);       // дорога назад
+        const back = addDays(atBorder, 1);                 // перетин кордону з Україною — 1 день
+        const free = workDay(addDays(back, 1), 2);         // 1 день до митниці + розмитнення й розвантаження 2 робочі дні
+        const weekend = (a, b) => { let n = 0; for (let x = addDays(a, 1); x <= b; x = addDays(x, 1)) if (x.getDay() === 0 || x.getDay() === 6) n++; return n; };
         return {
             km, driveMin: Math.round(driveMin), borders: via.borders,
-            arrive, arriveMax: arrive, back, backMax: back,
-            freeThere: plus(dFreeThere), depart: plus(dDepart), atBorder: plus(dAtBorder), free: plus(dFree),
-            days: { drive: driveDays, borders: borderDays, unload: UNLOAD_D, load: LOAD_D, crossUa: CROSS_UA, toCustoms: TO_CUSTOMS, uaUnload: UA_UNLOAD, queue: queueDays, kmDay: KM_DAY },
+            arrive, arriveMax: arrive, back, backMax: back, freeThere, depart, atBorder, free,
+            days: { drive: driveDays, borders: borderDays, queue: queueDays, kmDay: KM_DAY,
+                wkThere: weekend(arrive, depart), wkUa: weekend(addDays(back, 1), free) },
         };
     }
 
