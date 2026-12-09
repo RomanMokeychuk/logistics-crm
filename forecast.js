@@ -325,6 +325,10 @@ const FC = (() => {
     const kv = (k, v) => (v ? `<div class="fd-kv"><span>${esc(k)}</span><b>${v}</b></div>` : "");
     const chips = (v) => String(v || "").split(/[;,]/).map((x) => x.trim()).filter(Boolean).map((x) => `<span class="fd-chip">${esc(x)}</span>`).join(" ");
     function openDrawer(x) {
+        // запам'ятати, де на екрані був рядок, — після звуження списку повернути його на те саме місце
+        const rowEl = () => document.querySelector(`.fc-r[data-i="${SHOWN.indexOf(x)}"]`);
+        const before = rowEl()?.getBoundingClientRect().top ?? null;
+        const wasOpen = document.body.classList.contains("fc-drawer-open");
         OPEN = x;
         document.querySelectorAll(".fc-r.sel").forEach((r) => r.classList.remove("sel"));
         document.querySelector(`.fc-r[data-i="${SHOWN.indexOf(x)}"]`)?.classList.add("sel");
@@ -394,8 +398,17 @@ const FC = (() => {
                 </div>
             </div>`;
         document.body.classList.add("fc-drawer-open");
+        if (before != null && !wasOpen) requestAnimationFrame(() => {
+            const el = rowEl(), sc = document.querySelector(".fc-page");
+            if (!el || !sc) return;
+            sc.scrollTop += el.getBoundingClientRect().top - Math.max(before, 120);
+        });
     }
-    function closeDrawer() { OPEN = null; document.body.classList.remove("fc-drawer-open"); document.querySelectorAll(".fc-r.sel").forEach((r) => r.classList.remove("sel")); }
+    function closeDrawer() {
+        const el = document.querySelector(".fc-r.sel"), before = el?.getBoundingClientRect().top ?? null;
+        OPEN = null; document.body.classList.remove("fc-drawer-open"); document.querySelectorAll(".fc-r.sel").forEach((r) => r.classList.remove("sel"));
+        if (el && before != null) requestAnimationFrame(() => { const sc = document.querySelector(".fc-page"); if (sc) sc.scrollTop += el.getBoundingClientRect().top - Math.max(before, 120); });
+    }
 
     /* ---------- Мої фільтри ---------- */
     const getSaved = () => { try { return JSON.parse(localStorage.getItem(SAVED_KEY) || "[]") || []; } catch (e) { return []; } };
