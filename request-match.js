@@ -293,27 +293,23 @@
         for (let i = 1; i < pts.length; i++) km += (distKm(pts[i - 1], pts[i]) / 1.25) * ROAD; // distKm уже ×1,25 — прибираємо
         km = Math.round(km);
         const driveMin = (km / AVG_KMH) * 60;
-        const move = driverTotal(driveMin);
-        const nb = via.borders.length;
-        const qLo = nb * 3 * H, qHi = nb * 12 * H;
-        // В'їзд в Україну (імпорт): електронної черги немає — зазвичай кілька годин
-        const UNLOAD = 48 * H, LOAD = 48 * H, UA_IN = [2 * H, 12 * H];
+        // РАХУЄМО ДНЯМИ, з запасом (як планує логіст): ~560 км на добу за нормами водія → днів у дорозі = ↑(км / 560)
+        const KM_DAY = Math.round(AVG_KMH * 9);
+        const driveDays = Math.max(1, Math.ceil(km / KM_DAY));
+        const borderDays = via.borders.length;      // кожен кордон поза ЄС — +1 день
+        const UNLOAD_D = 2, LOAD_D = 2, UA_IN_D = 1; // розвантаження+розмитнення, завантаження, в'їзд в Україну
         const crossed = t.passed_at ? new Date(t.passed_at) : parseWhen(t.entry_at) || new Date();
-        const at = (min) => new Date(crossed.getTime() + min * 60000);
-        // Черга на виїзд з України (єЧерга): від постановки в чергу до в'їзду на пункт пропуску
+        const day0 = dayStart(crossed);              // день перетину кордону — уже перший день дороги
+        const plus = (n) => new Date(day0.getTime() + n * DAY);
         const reg = t.reg_at ? parseWhen(t.reg_at) : null;
-        const queueMin = reg && crossed > reg ? Math.round((crossed - reg) / 60000) : null;
-        // Сам перетин кордону після в'їзду на пункт пропуску (митниця України + сусідньої країни): 2–6 год
-        const CROSS = [2 * H, 6 * H];
-        // там (на розвантаженні): перетин + рух + черги
-        const arriveMin = CROSS[0] + move + qLo, arriveMax = CROSS[1] + move + qHi;
-        // знову в Україні: + розвантаження/розмитнення + завантаження зворотного + рух назад + черги назад + в'їзд в Україну
-        const backMin = arriveMin + UNLOAD + LOAD + move + qLo + UA_IN[0];
-        const backMax = arriveMax + UNLOAD + LOAD + move + qHi + UA_IN[1];
+        const queueDays = reg && crossed > reg ? Math.max(0, Math.round((dayStart(crossed) - dayStart(reg)) / DAY)) : null;
+        const toDays = driveDays - 1 + borderDays;
+        const backDays = toDays + UNLOAD_D + LOAD_D + driveDays + borderDays + UA_IN_D;
+        const arrive = plus(toDays), back = plus(backDays);
         return {
-            km, driveMin: Math.round(driveMin), moveMin: move, borders: via.borders,
-            arrive: at(arriveMin), arriveMax: at(arriveMax), back: at(backMin), backMax: at(backMax),
-            parts: { move, qLo, qHi, UNLOAD, LOAD, uaLo: UA_IN[0], uaHi: UA_IN[1], queueMin, kmDay: Math.round(AVG_KMH * 9), crossLo: CROSS[0], crossHi: CROSS[1] },
+            km, driveMin: Math.round(driveMin), borders: via.borders,
+            arrive, arriveMax: arrive, back, backMax: back,
+            days: { drive: driveDays, borders: borderDays, unload: UNLOAD_D, load: LOAD_D, uaIn: UA_IN_D, queue: queueDays, kmDay: KM_DAY, total: backDays + 1 },
         };
     }
 
