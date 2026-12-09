@@ -51,7 +51,7 @@ const FC = (() => {
     const PAGE = 200;
 
     let L = null, ROWS = [], SHOWN = [], LIMIT = PAGE, SYNC = null, OPEN = null, HIST = new Map();
-    const FIELDS = ["fExpOn", "fImpOn", "fExit", "fCp", "fDest", "fReg", "fCity", "fBackFrom", "fBackTo", "fArrFrom", "fArrTo", "fBody", "fLoad", "fProb", "fState", "fUa", "fFura", "fPhone", "fOwn", "fFresh", "fCheck", "fQ", "fSort"];
+    const FIELDS = ["fExit", "fCp", "fDest", "fReg", "fCity", "fBackFrom", "fBackTo", "fArrFrom", "fArrTo", "fBody", "fLoad", "fProb", "fState", "fUa", "fFura", "fPhone", "fOwn", "fFresh", "fCheck", "fQ", "fSort"];
     const SAVED_KEY = "fura_radar_filters";
     const LAST_KEY = "fura_radar_last";
 
@@ -273,7 +273,7 @@ const FC = (() => {
             if (el.type === "checkbox") el.checked = !!o[id]; else el.value = o[id];
         });
     }
-    const DEFAULTS = { fExpOn: "", fImpOn: "", fExit: "", fCp: [], fDest: [], fReg: [], fCity: "", fBackFrom: "", fBackTo: "", fArrFrom: "", fArrTo: "", fBody: [], fLoad: "loaded", fProb: "0", fState: "", fUa: true, fFura: false, fPhone: false, fOwn: false, fFresh: true, fCheck: false, fQ: "", fSort: "back" };
+    const DEFAULTS = { fExit: "", fCp: [], fDest: [], fReg: [], fCity: "", fBackFrom: "", fBackTo: "", fArrFrom: "", fArrTo: "", fBody: [], fLoad: "loaded", fProb: "0", fState: "", fUa: true, fFura: false, fPhone: false, fOwn: false, fFresh: true, fCheck: false, fQ: "", fSort: "back" };
 
     function apply() {
         const F = readF();
@@ -286,7 +286,6 @@ const FC = (() => {
         const city = F.fCity.trim().toLowerCase();
         const minP = Number(F.fProb) || 0;
         const d = (v) => (v ? new Date(v + "T00:00:00") : null);
-        const eOn = d(F.fExpOn), iOn = d(F.fImpOn);
         const bF = d(F.fBackFrom), bT = d(F.fBackTo), aF = d(F.fArrFrom), aT = d(F.fArrTo);
         const today = dayStart(new Date());
         const out = [];
@@ -325,18 +324,20 @@ const FC = (() => {
                 pick = alt;
             }
             const dates = pick ? datesFor(x, pick.country) : { arrive: null, back: null };
-            // Експорт на дату: машина вже вільна в Україні на цей день (звільнилась не раніше ніж за 10 днів — інакше, мабуть, уже взяла вантаж)
-            if (eOn && !(dates.free && dates.free <= new Date(eOn.getTime() + DAY - 1) && dates.free >= new Date(eOn.getTime() - 10 * DAY))) continue;
-            // Імпорт на дату: машина там уже вільна і ще не поїхала назад
-            if (iOn && !(dates.freeThere && dates.freeThere <= new Date(iOn.getTime() + DAY - 1) && (dates.depart || dates.freeThere) >= new Date(iOn.getTime() - DAY))) continue;
-            if (F.fFresh && !eOn && dates.free && dates.free < today) continue; // мав уже повернутись — ймовірно, вже в новому рейсі
-            // «вільний в Україні» (після розвантаження) — коли може взяти наш експорт
-            if ((bF || bT) && !dates.free) continue;
-            if (bF && dates.free < bF) continue;
-            if (bT && dates.free > new Date(bT.getTime() + DAY - 1)) continue;
-            if ((aF || aT) && !dates.arrive) continue;
-            if (aF && dates.arriveMax < aF) continue;
-            if (aT && dates.arrive > new Date(aT.getTime() + DAY - 1)) continue;
+            const end = (v) => new Date(v.getTime() + DAY - 1);
+            // Експорт з…по: машина вільна в Україні в цей період (звільнилась не раніше ніж за 10 днів до «з» — інакше, мабуть, уже взяла вантаж)
+            if (bF || bT) {
+                if (!dates.free) continue;
+                if (bT && dates.free > end(bT)) continue;
+                if (bF && dates.free < new Date(bF.getTime() - 10 * DAY)) continue;
+            }
+            // Імпорт з…по: машина там уже вільна і ще не поїхала назад
+            if (aF || aT) {
+                if (!dates.freeThere) continue;
+                if (aT && dates.freeThere > end(aT)) continue;
+                if (aF && (dates.depart || dates.freeThere) < aF) continue;
+            }
+            if (F.fFresh && !(bF || bT) && dates.free && dates.free < today) continue;
             out.push({ ...x, pick, dates });
         }
         const sorters = {
@@ -345,6 +346,7 @@ const FC = (() => {
             entry: (a, b) => (a.crossed?.getTime() ?? 9e15) - (b.crossed?.getTime() ?? 9e15),
         };
         // під конкретну дату — спершу ті, хто звільняється найближче до неї
+        const eOn = bF || bT, iOn = aF || aT;
         if (F.fSort === "back" && (eOn || iOn)) {
             const tgt = (eOn || iOn).getTime(), key = (x) => (eOn ? x.dates.free : x.dates.freeThere)?.getTime() ?? 9e15;
             out.sort((a, b) => Math.abs(key(a) - tgt) - Math.abs(key(b) - tgt) || (b.pick?.p || 0) - (a.pick?.p || 0));
@@ -561,10 +563,8 @@ const FC = (() => {
         if (dests.length) out.push(["bx-map", shortList(dests, nice, 3)]);
         if ((f.fReg || []).length) out.push(["bx-map-pin", shortList(f.fReg, regLabel)]);
         if (f.fCity) out.push(["bx-search", f.fCity]);
-        if (f.fExpOn) out.push(["bx-export", `експорт на ${dmy(f.fExpOn)}`]);
-        if (f.fImpOn) out.push(["bx-import", `імпорт на ${dmy(f.fImpOn)}`]);
-        if (f.fBackFrom || f.fBackTo) out.push(["bx-calendar-check", `вільний в UA ${dmy(f.fBackFrom) || "…"}–${dmy(f.fBackTo) || "…"}`]);
-        if (f.fArrFrom || f.fArrTo) out.push(["bx-calendar", `там ${dmy(f.fArrFrom) || "…"}–${dmy(f.fArrTo) || "…"}`]);
+        if (f.fBackFrom || f.fBackTo) out.push(["bx-calendar-check", `експорт ${dmy(f.fBackFrom) || "…"}–${dmy(f.fBackTo) || "…"}`]);
+        if (f.fArrFrom || f.fArrTo) out.push(["bx-calendar", `імпорт ${dmy(f.fArrFrom) || "…"}–${dmy(f.fArrTo) || "…"}`]);
         const bodies = Array.isArray(f.fBody) ? f.fBody : f.fBody ? [f.fBody] : [];
         if (bodies.length) out.push(["bxs-truck", bodies.map(nice).join(", ")]);
         if (f.fLoad === "empty") out.push(["bx-box", "порожні"]);
@@ -633,7 +633,7 @@ const FC = (() => {
         let tq = 0;
         const soon = () => { clearTimeout(tq); tq = setTimeout(apply, 350); };
         ["fQ", "fCity"].forEach((id) => $("#" + id).addEventListener("input", soon));
-        ["fExpOn", "fImpOn", "fBackFrom", "fBackTo", "fArrFrom", "fArrTo"].forEach((id) => $("#" + id).addEventListener("change", apply));
+        ["fBackFrom", "fBackTo", "fArrFrom", "fArrTo"].forEach((id) => $("#" + id).addEventListener("change", apply));
         // Фільтр стовпчика (як у Lardi): пошук + сортування від меншого до більшого / навпаки
         const pop = $("#fcCPop"); let popCol = null;
         document.body.appendChild(pop);
