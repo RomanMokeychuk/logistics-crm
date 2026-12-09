@@ -324,7 +324,7 @@
     /* ---------- Прогноз рейсу машини з черги: куди їде, коли там, коли назад в Україні ---------- */
     function expRow(r) {
         return {
-            country: String(r.country || "").toUpperCase(),
+            country: String(r.country || "").toUpperCase().replace(/^ПОЛЬША$/, "ПОЛЬЩА"), // одна країна — одна назва
             records: r.records || 1,
             borders: (counts(r.borders).map(([b]) => cpKey(b)).concat(r.border ? [cpKey(r.border)] : [])),
             cities: counts(r.cities),
@@ -336,12 +336,16 @@
         const plate = normPlate(t.tractor), cp = cpKey(t.checkpoint), exitC = countryOfExit(t.country);
         const w = new Map();
         let own = false;
+        // Країни, куди цей виїзд НЕ веде (з Порубного в Польщу, з Ягодина в Румунію), — прибираємо зовсім,
+        // якщо є хоч одна країна, куди він веде
+        const fits = (r) => { const ex = EXITS[r.country]; return !ex || !exitC || ex.some((e) => exitC.includes(e)); };
+        if (rows.some(fits)) rows = rows.filter(fits);
         for (const r of rows) {
             let x = r.records;
             if (plate && r.plates.has(plate)) { x *= 4; own = true; }
             if (cp && r.borders.includes(cp)) x *= 2;
             const ex = EXITS[r.country];
-            if (ex && exitC && !ex.some((e) => exitC.includes(e))) x *= 0.15; // з Ягодина в Румунію не їдуть
+            if (ex && exitC && !ex.some((e) => exitC.includes(e))) x *= 0.15; // лише коли інших варіантів немає
             const a = w.get(r.country) || { w: 0, cities: new Map() };
             a.w += x;
             r.cities.forEach(([c, n]) => a.cities.set(c, (a.cities.get(c) || 0) + n));
