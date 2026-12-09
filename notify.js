@@ -384,7 +384,12 @@
         const paintBadge = () => {
             const myId = String(me.id);
             let n = 0, g = 0;
+            // у контейнерному режимі (для тих, хто перемикається) — лише запити контейнерного відділу
+            const myRoles = Array.isArray(me.roles) && me.roles.length ? me.roles : [me.role];
+            const team = new Set((staff || []).filter((t) => (Array.isArray(t.roles) ? t.roles : []).includes("cont")).map((t) => String(t.id)));
+            const contOnly = window.furaDept?.(myRoles) === "cont" && !team.has(myId);
             known.forEach((k) => {
+                if (contOnly && !team.has(String(k.sales || ""))) return;
                 if (hasRole("logist") && k.status === "Запит" && (!k.logists.length || k.logists.includes(myId)) && !k.answers.has(myId)) n++;
                 else if (hasRole("sales") && k.sales === myId && k.status === "Відповідь") n++;
                 // зелений: ви (логіст) дали прорахунок — чекаємо рішення Sales
