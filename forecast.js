@@ -329,12 +329,24 @@ const FC = (() => {
             entry: (a, b) => (a.crossed?.getTime() ?? 9e15) - (b.crossed?.getTime() ?? 9e15),
         };
         out.sort(sorters[F.fSort] || sorters.back);
+        if (COLF.some(Boolean)) { const kept = out.filter(colOk); out.length = 0; out.push(...kept); }
         SHOWN = out;
         LIMIT = PAGE;
         render();
     }
 
     /* ---------- Таблиця ---------- */
+    // Телефон → +380…; кнопки Telegram / WhatsApp / Viber
+    function telOf(ph) {
+        let d = String(ph || "").replace(/\D/g, "");
+        if (d.length === 10 && d.startsWith("0")) d = "38" + d;
+        if (d.length === 9) d = "380" + d;
+        return "+" + d;
+    }
+    function msgr(ph) {
+        const t = telOf(ph), d = t.slice(1);
+        return `<span class="fc-msg"><a href="https://t.me/${esc(t)}" target="_blank" rel="noopener" title="Telegram" class="tg"><i class="bx bxl-telegram"></i></a><a href="https://wa.me/${esc(d)}" target="_blank" rel="noopener" title="WhatsApp" class="wa"><i class="bx bxl-whatsapp"></i></a><a href="viber://chat?number=%2B${esc(d)}" title="Viber" class="vb"><i class="bx bx-phone-call"></i></a></span>`;
+    }
     // Аватар перевізника: лого з картки, а якщо його немає (чи не завантажилось) — ініціали
     function ava(name, logo) {
         const ini = String(name || "").replace(/["«»]/g, "").replace(/^(ТОВ|ПП|ФОП|ФЛП|ПрАТ|ТзОВ|ПАТ|АТ)\s+/i, "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
@@ -365,12 +377,13 @@ const FC = (() => {
             <div class="fc-c">${pick ? `<span class="fc-chip">там ~${fmt(x.dates.arrive)}</span><span class="fc-chip good">вільний там ~${fmt(x.dates.freeThere)}</span><span class="fc-chip">в Україні ~${fmt(x.dates.back)}</span><span class="fc-chip good">вільний в UA ~${fmt(x.dates.free)}</span>${x.dates.plan ? `<small>≈ ${x.dates.plan.km.toLocaleString("uk-UA")} км в один бік</small>` : ""}` : "—"}</div>
             <div class="fc-c c-contact"><div class="fc-cname">${ava(name, c?.logo_url)}${link}</div>
                 ${!c ? `<span class="fc-probe">🔍 пробити — немає в FURA</span>` : !phones.length ? `<span class="fc-probe">🔍 пробити — немає телефону</span>` : ""}
-                ${phones.map(([n, ph]) => `<small>${n ? esc(n) + ": " : ""}<a href="tel:${esc(String(ph).replace(/[^\d+]/g, ""))}">${esc(ph)}</a></small>`).join("")}
+                ${phones.map(([n, ph]) => `<small class="fc-phl">${n ? esc(n) + ": " : ""}<a href="tel:${esc(telOf(ph))}">${esc(ph)}</a> ${msgr(ph)}</small>`).join("")}
                 ${c?.region_ukr ? `<small>🏠 ${esc(c.region_ukr)}</small>` : ""}</div>
         </div>`;
     }
     function render() {
         $("#fcFound").textContent = `Знайдено ${SHOWN.length}`;
+        $("#fcTFound").textContent = `Знайдено ${SHOWN.length}`;
         if (!SHOWN.length) { $("#fcRows").innerHTML = `<div class="fc-empty">Нічого не знайдено — послабте фільтр.</div>`; return; }
         $("#fcRows").innerHTML = SHOWN.slice(0, LIMIT).map(rowHtml).join("") +
             (SHOWN.length > LIMIT ? `<button type="button" class="fc-btn ghost fc-moreb" id="fcMore">Показати ще ${Math.min(PAGE, SHOWN.length - LIMIT)} з ${SHOWN.length - LIMIT}</button>` : "");
@@ -441,7 +454,7 @@ const FC = (() => {
                         ${c?.profile_url ? `<a class="fd-link" href="${esc(c.profile_url)}" target="_blank" rel="noopener">Профіль Lardi ↗</a>` : ""}
                     </section>
                     <section><h4>Контактна особа</h4>
-                        ${phones.length ? phones.map(([n, ph]) => `<div class="fd-ph"><i class="bx bx-user"></i><div><b>${esc(n || "—")}</b><a href="tel:${esc(String(ph).replace(/[^\d+]/g, ""))}">${esc(ph)}</a></div></div>`).join("") : `<small>Телефонів немає</small>`}
+                        ${phones.length ? phones.map(([n, ph]) => `<div class="fd-ph"><i class="bx bx-user"></i><div><b>${esc(n || "—")}</b><span class="fc-phl"><a href="tel:${esc(telOf(ph))}">${esc(ph)}</a> ${msgr(ph)}</span></div></div>`).join("") : `<small>Телефонів немає</small>`}
                     </section>
                     <section><h4>Техніка перевізника</h4>
                         ${kv("Тип причепу", chips(c?.trailer_type))}
@@ -466,6 +479,24 @@ const FC = (() => {
         OPEN = null; document.body.classList.remove("fc-drawer-open"); document.querySelectorAll(".fc-r.sel").forEach((r) => r.classList.remove("sel"));
         if (el && before != null) requestAnimationFrame(() => { const sc = document.querySelector(".fc-page"); if (sc) sc.scrollTop += el.getBoundingClientRect().top - Math.max(before, 120); });
     }
+
+    /* ---------- Фільтри в стовпчиках (як у Lardi) ---------- */
+    const COLF = Array(8).fill("");
+    function colTexts(x) {
+        const t = x.t, c = x.c, pick = x.pick, d = x.dates || {};
+        const route = ["UA", exitIso(t.country), pick ? iso(pick.country) : ""].join(" – ");
+        return [
+            `${route} ${x.passed ? "проїхав" : "у черзі"}`,
+            `${fmtDT(x.crossed)} ${x.reg ? fmt(x.reg) : ""} ${x.passed ? "проїхав" : "в'їзд у черзі"}`,
+            `${t.trailer_body || ""} ${x.empty ? "порожній" : "з вантажем"}`,
+            `${t.checkpoint || ""} ${t.country || ""}`,
+            (x.f?.probs || []).map((o) => `${o.country} ${nice(o.country)} ${o.cities.join(" ")}`).join(" "),
+            `${t.tractor || ""} ${t.trailer || ""} ${t.trailer_model || ""}`,
+            [d.arrive, d.freeThere, d.back, d.free].filter(Boolean).map(fmt).join(" "),
+            [c?.name, t.carrier, t.edrpou, c?.phone_1, c?.phone_2, c?.contact_person_1, c?.contact_person_2, c?.region_ukr].filter(Boolean).join(" "),
+        ].map((v) => String(v).toLowerCase());
+    }
+    const colOk = (x) => COLF.every((q, i) => !q || colTexts(x)[i].includes(q));
 
     /* ---------- Мої фільтри ---------- */
     const getSaved = () => { try { return JSON.parse(localStorage.getItem(SAVED_KEY) || "[]") || []; } catch (e) { return []; } };
@@ -517,6 +548,29 @@ const FC = (() => {
         $("#fcSave").addEventListener("click", save);
         $("#fcReset").addEventListener("click", () => { writeF(DEFAULTS); apply(); });
         $("#fcForm").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); apply(); } });
+        // Пошук одразу, без кнопки «Знайти»: текст — після паузи у введенні, дати — одразу
+        let tq = 0;
+        const soon = () => { clearTimeout(tq); tq = setTimeout(apply, 350); };
+        ["fQ", "fCity"].forEach((id) => $("#" + id).addEventListener("input", soon));
+        ["fBackFrom", "fBackTo", "fArrFrom", "fArrTo"].forEach((id) => $("#" + id).addEventListener("change", apply));
+        // фільтри в стовпчиках
+        const toggleCol = (show) => { const r = $("#fcColF"); r.hidden = show === undefined ? !r.hidden : !show; $("#fcColToggle").classList.toggle("on", !r.hidden); };
+        $("#fcColToggle").addEventListener("click", () => toggleCol());
+        document.querySelector(".fc-thead:not(.fc-thead2)").addEventListener("click", (e) => {
+            const b = e.target.closest("[data-colf]"); if (!b) return;
+            toggleCol(true); $(`#fcColF input[data-col="${b.dataset.colf}"]`)?.focus();
+        });
+        $("#fcColF").addEventListener("input", (e) => {
+            const i = e.target.dataset.col; if (i == null) return;
+            COLF[+i] = e.target.value.trim().toLowerCase();
+            document.querySelector(`.fc-fbtn[data-colf="${i}"]`)?.classList.toggle("on", !!COLF[+i]);
+            soon();
+        });
+        $("#fcResetAll").addEventListener("click", () => {
+            COLF.fill(""); document.querySelectorAll("#fcColF input").forEach((i) => { i.value = ""; });
+            document.querySelectorAll(".fc-fbtn.on").forEach((b) => b.classList.remove("on"));
+            writeF(DEFAULTS); apply();
+        });
         // панель — прямо в <body>: усередині сторінки (вона має transform/прокрутку) «fixed» прилипав до верху сторінки
         document.body.appendChild($("#fcDrawer"));
         $("#fcRows").addEventListener("click", (e) => {
