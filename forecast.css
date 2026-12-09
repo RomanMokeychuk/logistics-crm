@@ -108,3 +108,5 @@ body.fc-drawer-open .fc-drawer { transform: none; }
 .fd-fleet { font-size: 12.5px; color: #475569; margin-top: 6px; display: flex; flex-direction: column; gap: 2px; max-height: 220px; overflow: auto; }
 .fd-same { font-size: 12.5px; padding: 4px 0; border-top: 1px dashed #eee; }
 @media (max-width: 900px) { .fc-drawer { width: 100vw; } .fd-cols { grid-template-columns: 1fr; } }
+/* верхня панель FURA не накладається на рядки при прокрутці */
+.main-content.fc-page .fura-topbar { background: rgba(250, 247, 240, .97) !important; z-index: 5; }

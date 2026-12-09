@@ -381,6 +381,8 @@ const FC = (() => {
         $("#fcSave").addEventListener("click", save);
         $("#fcReset").addEventListener("click", () => { writeF(DEFAULTS); apply(); });
         $("#fcForm").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); apply(); } });
+        // панель — прямо в <body>: усередині сторінки (вона має transform/прокрутку) «fixed» прилипав до верху сторінки
+        document.body.appendChild($("#fcDrawer"));
         $("#fcRows").addEventListener("click", (e) => {
             if (e.target.closest("a, button")) return;
             const r = e.target.closest(".fc-r");
