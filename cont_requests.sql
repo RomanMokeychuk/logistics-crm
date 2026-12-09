@@ -3,12 +3,14 @@
 --  • Запит контейнерного відділу = його Sales (головний або один із Sales) — людина з позначкою «Контейнерний відділ».
 --  • Керівник контейнерного відділу (Контейнерний + Керівник) — усі запити свого відділу.
 --  • Інші люди контейнерного відділу — лише запити, де вони стоять як Sales.
+--  • Будь-хто (з будь-якого відділу), кого додали в запит як Sales або Логіста, — бачить цей запит.
 --  • Авто-відділ: звичайні працівники запитів контейнерного відділу НЕ бачать;
 --    керівники / адміни без позначки «Контейнерний» (напр. комерційний директор обох відділів) — бачать усі.
 -- Запустити: Supabase → SQL Editor → New query → вставити все → Run. Можна повторно.
 -- ================================================================
 
-create or replace function public.request_visible(p_sales_id text, p_sales_ids text[])
+drop function if exists public.request_visible(text, text[]) cascade;
+create or replace function public.request_visible(p_sales_id text, p_sales_ids text[], p_log_id text, p_log_ids text[])
 returns boolean
 language plpgsql
 stable
@@ -24,8 +26,9 @@ begin
      limit 1;
     if me_id is null then return false; end if;
 
-    -- запит «свій» — завжди
-    if coalesce(p_sales_id = me_id, false) or me_id = any(coalesce(p_sales_ids, '{}'::text[])) then return true; end if;
+    -- запит «свій» (я Sales або Логіст у ньому) — завжди
+    if coalesce(p_sales_id = me_id, false) or me_id = any(coalesce(p_sales_ids, '{}'::text[]))
+       or coalesce(p_log_id = me_id, false) or me_id = any(coalesce(p_log_ids, '{}'::text[])) then return true; end if;
 
     -- чи це запит контейнерного відділу (його Sales — людина з позначкою «Контейнерний відділ»)
     select exists (
@@ -44,22 +47,22 @@ begin
     return me_roles ~ '(^|[^a-z_])(head|admin|dev)([^a-z_]|$)' or me_role in ('head', 'admin');
 end;
 $$;
-grant execute on function public.request_visible(text, text[]) to authenticated;
+grant execute on function public.request_visible(text, text[], text, text[]) to authenticated;
 
 drop policy if exists "requests_select_authenticated" on public.requests;
 drop policy if exists "requests_select_dept"          on public.requests;
 create policy "requests_select_dept" on public.requests for select to authenticated
-    using (public.request_visible(sales_id::text, sales_ids));
+    using (public.request_visible(sales_id::text, sales_ids::text[], logistician_id::text, logistician_ids::text[]));
 
 drop policy if exists "requests_update_authenticated" on public.requests;
 drop policy if exists "requests_update_dept"          on public.requests;
 create policy "requests_update_dept" on public.requests for update to authenticated
-    using (public.request_visible(sales_id::text, sales_ids)) with check (true);
+    using (public.request_visible(sales_id::text, sales_ids::text[], logistician_id::text, logistician_ids::text[])) with check (true);
 
 drop policy if exists "requests_delete_authenticated" on public.requests;
 drop policy if exists "requests_delete_dept"          on public.requests;
 create policy "requests_delete_dept" on public.requests for delete to authenticated
-    using (public.request_visible(sales_id::text, sales_ids));
+    using (public.request_visible(sales_id::text, sales_ids::text[], logistician_id::text, logistician_ids::text[]));
 
 -- Перевірка: має бути видно лише ці правила (requests_select_dept, requests_update_dept,
 -- requests_delete_dept, requests_insert_authenticated). Якщо є ще якесь «select» — скажіть Claude.
