@@ -258,3 +258,40 @@ body.fc-drawer-open .fc-colf { display: none; }
     .main-content.fc-page { padding-bottom: 100px !important; }
     .fd-x { width: 40px; height: 40px; font-size: 24px; }
 }
+/* мобільний — компактніше (v2) */
+@media (max-width: 760px) {
+    .fc-row, .fc-two > div { position: relative; }
+    .fc-row { gap: 6px; }
+    .fc-row > * { flex: 1 1 calc(50% - 6px); min-width: 0; }
+    .fc-ms { position: static; }
+    .fc-ms-pop { left: 0 !important; right: 0; width: auto !important; min-width: 0; max-width: none; }
+    .fc-ms-list { max-height: 45vh; }
+    .fc-in { min-width: 0; font-size: 12px; }
+    .fc-form input[type=date] { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; height: 38px; padding: 6px 8px; background: #fff; }
+    .fc-form input:not([type=checkbox]), .fc-form select, .fc-ms > summary { padding: 7px 9px; min-height: 38px; box-sizing: border-box; }
+    .fc-ms > summary::after { top: 9px; }
+    .fc-form-head { padding: 8px 10px; }
+    .fc-form label, .fc-form h4, .fc-form .fc-lbl { margin-bottom: 2px; }
+
+    /* картки — щільніше */
+    .fc-r, body.fc-drawer-open .fc-r { grid-auto-flow: row dense; margin-bottom: 8px; border-radius: 10px; font-size: 12.5px; }
+    .fc-r > .fc-c, body.fc-drawer-open .fc-r > .fc-c { padding: 5px 10px; gap: 2px; }
+    .fc-r > .fc-c:nth-child(1) { grid-row: 1 !important; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 8px; }
+    .fc-r > .fc-c:nth-child(1) small { display: none; }
+    .fc-r > .fc-c:nth-child(2) { grid-row: 1 !important; padding-top: 8px; }
+    .fc-r > .fc-c:nth-child(4) { grid-row: 2 !important; }
+    .fc-r > .fc-c:nth-child(3) { grid-row: 2 !important; flex-direction: row !important; justify-content: flex-end; flex-wrap: wrap; gap: 4px; align-items: baseline !important; }
+    .fc-r > .fc-c:nth-child(3) small { width: 100%; text-align: right; }
+    .fc-r .c-route b { font-size: 14px; }
+    .fc-p { font-size: 11px; padding: 1px 6px; align-self: center; }
+    .fc-r > .fc-c:nth-child(1) { flex-wrap: nowrap; }
+    .fc-foot, .fc-hint { font-size: 11px; }
+    .fc-chip { font-size: 11.5px; padding: 1px 7px; }
+    .fc-r > .fc-c:nth-child(7) { gap: 4px; padding-bottom: 6px; }
+    .fc-r > .fc-c:nth-child(7) small { width: 100%; }
+    .fc-r > .fc-c:nth-child(8) { padding: 6px 10px 8px; }
+    .fc-r .fc-ava { flex-basis: 26px; width: 26px; height: 26px; font-size: 10.5px; }
+    .fc-bar { height: 5px; margin: 2px 0; }
+    .fc-note { font-size: 11px; line-height: 1.3; }
+    .fc-tag { font-size: 12px; padding: 1px 6px; }
+}

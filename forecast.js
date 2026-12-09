@@ -128,9 +128,12 @@ const FC = (() => {
         if (!x.crossed) return { arrive: null, back: null };
         const plan = L.tripPlan ? L.tripPlan(x.t, country) : null;
         if (plan) return { arrive: plan.arrive, arriveMax: plan.arriveMax, back: plan.back, backMax: plan.backMax, free: plan.free, freeThere: plan.freeThere, plan };
-        const T = L.TRANSIT[country] ?? 3;
-        const a = dayStart(new Date(x.crossed.getTime() + T * DAY)), b = dayStart(new Date(x.crossed.getTime() + (2 * T + 2) * DAY));
-        return { arrive: a, arriveMax: a, back: b, backMax: b, free: b, freeThere: a, plan: null };
+        // немає координат (Кіпр, Британія — пороми): ті самі правила — 2 робочі дні там, 2 на завантаження, 1 день кордон, 1+2 в Україні
+        const T = Math.ceil(L.TRANSIT[country] ?? 3);
+        const add = (d, n) => dayStart(new Date(d.getTime() + n * DAY));
+        const work = (d, n) => { let z = d, k = 0; while (k < n) { z = add(z, 1); const w = z.getDay(); if (w && w !== 6) k++; } return z; };
+        const a = add(x.crossed, T), ft = work(a, 2), dep = work(ft, 2), b = add(dep, T + 1), fr = work(add(b, 1), 2);
+        return { arrive: a, arriveMax: a, back: b, backMax: b, free: fr, freeThere: ft, plan: null };
     }
     const range = (a, b) => {
         if (!a) return "—";
