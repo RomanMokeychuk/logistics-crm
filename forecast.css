@@ -49,7 +49,7 @@
 .fc-r:hover { filter: brightness(.98); }
 .c-route b { font-size: 13.5px; }
 .fc-p { align-self: flex-start; font-weight: 800; font-size: 12px; background: #2f4f4a; color: #fff; padding: 1px 7px; border-radius: 999px; }
-.fc-pin { display: inline-flex; gap: 4px; align-items: baseline; }
+.fc-pin { display: inline; }
 .fc-pin i { color: #2a8bd8; }
 .fc-bar { height: 5px; background: rgba(0, 0, 0, .08); border-radius: 3px; overflow: hidden; max-width: 160px; }
 .fc-bar i { display: block; height: 100%; background: linear-gradient(90deg, #c9973a, #2f9e6b); }

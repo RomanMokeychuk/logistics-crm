@@ -51,7 +51,7 @@ const FC = (() => {
     const PAGE = 200;
 
     let L = null, ROWS = [], SHOWN = [], LIMIT = PAGE, SYNC = null, OPEN = null;
-    const FIELDS = ["fExit", "fCp", "fDest", "fCity", "fBackFrom", "fBackTo", "fArrFrom", "fArrTo", "fBody", "fLoad", "fProb", "fState", "fUa", "fFura", "fPhone", "fOwn", "fFresh", "fQ", "fSort"];
+    const FIELDS = ["fExit", "fCp", "fDest", "fReg", "fCity", "fBackFrom", "fBackTo", "fArrFrom", "fArrTo", "fBody", "fLoad", "fProb", "fState", "fUa", "fFura", "fPhone", "fOwn", "fFresh", "fQ", "fSort"];
     const SAVED_KEY = "fura_radar_filters";
     const LAST_KEY = "fura_radar_last";
 
@@ -96,6 +96,7 @@ const FC = (() => {
         const codes = [...new Set(trucks.map((t) => keyCode(t.edrpou)).filter(Boolean))];
         const forms = [...new Set(codes.flatMap((c) => [c, c.padStart(8, "0")]))];
         $("#fcRows").innerHTML = `<div class="fc-empty">Машин: ${trucks.length}. Завантажую митні дані й картки перевізників…</div>`;
+        const geoP = loadGeo();
         const [routes, carriers] = await Promise.all([
             inChunks(forms, 150, async (part) => {
                 let r = await sbClient.from("carrier_routes").select("edrpou, country, records, border, borders, cities, plates").eq("direction", "Експорт").in("edrpou", part);
@@ -109,6 +110,7 @@ const FC = (() => {
         const R = new Map();
         routes.forEach((r) => { const k = keyCode(r.edrpou); (R.get(k) || R.set(k, []).get(k)).push(r); });
         const C = new Map(carriers.map((c) => [keyCode(c.edrpou), c]));
+        await geoP;
 
         ROWS = trucks.map((t) => {
             const k = keyCode(t.edrpou);
@@ -140,13 +142,13 @@ const FC = (() => {
 
 
     /* ---------- Вибір кількох значень (пункти пропуску, країни) ---------- */
-    const MS_PH = { fCp: "Усі пункти пропуску", fDest: "Будь-яка країна" };
+    const MS_PH = { fCp: "Усі пункти пропуску", fDest: "Будь-яка країна", fReg: "Усі регіони" };
     const msGet = (id) => { try { return JSON.parse($("#" + id).dataset.v || "[]"); } catch (e) { return []; } };
     function msSet(id, vals) {
         const el = $("#" + id);
         const arr = Array.isArray(vals) ? vals : vals ? [vals] : [];
         el.dataset.v = JSON.stringify(arr);
-        const label = (v) => (id === "fDest" ? nice(v) : v);
+        const label = (v) => (id === "fDest" ? nice(v) : id === "fReg" ? regLabel(v) : v);
         el.querySelector("summary").textContent = arr.length ? (arr.length <= 2 ? arr.map(label).join(", ") : `${label(arr[0])} + ще ${arr.length - 1}`) : MS_PH[id];
         el.classList.toggle("on", arr.length > 0);
         el.querySelectorAll(".fc-ms-list input").forEach((c) => { c.checked = arr.includes(c.value); });
@@ -194,7 +196,52 @@ const FC = (() => {
         $("#fExit").value = keepE;
         msOptions("fDest", [...dn.entries()].sort((a, b) => a[0].localeCompare(b[0], "uk")).map(([v, c]) => ({ v, label: nice(v), n: c })));
         fillCps();
+        fillRegs();
     }
+
+
+    /* ---------- Регіони / воєводства / квадрати країни розвантаження ----------
+     * Міста з митних даних («Wysoczka — Куявсько-Поморське», «09 440 Starozreby») + спільний довідник geo_places
+     * (воєводство й квадрат = перші 2 цифри індексу; його заповнює картка перевізника). */
+    let GEO = new Map();
+    async function loadGeo() {
+        try {
+            const rows = await pageAll(() => sbClient.from("geo_places").select("key, state, kv, found").eq("found", true), 30000);
+            GEO = new Map(rows.map((r) => [r.key, r]));
+        } catch (e) { GEO = new Map(); }
+    }
+    const ccOf = (country) => (ISO[String(country || "").toUpperCase()] || "").toLowerCase();
+    function placeOf(country, raw) {
+        const cc = ccOf(country);
+        let [name, region] = String(raw || "").split(/\s+—\s+/);
+        name = String(name || "").trim(); region = String(region || "").trim();
+        let kv = "";
+        const m = name.match(/^(\d{2})[\s-]?\d{3}\s+(.*)$/); // «09 440 Starozreby» / «76-200 Słupsk»
+        if (m) { kv = m[1]; name = m[2].trim(); }
+        const g = GEO.get(`${cc}|${name.toLowerCase()}`);
+        if (g) { region = region || g.state || ""; kv = kv || g.kv || ""; }
+        return { name, region: region.replace(/\s+(воєводство|województwo)$/i, ""), kv };
+    }
+    // значення фільтра: «ПОЛЬЩА|r|Поморське» або «ПОЛЬЩА|k|76»
+    const regLabel = (v) => { const [c, t, x] = String(v).split("|"); return `${t === "k" ? "кв. " + x : x}${$("#fDest") && msGet("fDest").length === 1 ? "" : " · " + nice(c)}`; };
+    function placesOfOption(o) { return (o.cities || []).map((c) => placeOf(o.country, c)); }
+    function fillRegs() {
+        const dests = new Set(msGet("fDest"));
+        const n = new Map();
+        ROWS.forEach((x) => (x.f?.probs || []).forEach((o) => {
+            if (dests.size && !dests.has(o.country)) return;
+            const seen = new Set();
+            placesOfOption(o).forEach((pl) => {
+                if (pl.region) seen.add(`${o.country}|r|${pl.region}`);
+                if (pl.kv) seen.add(`${o.country}|k|${pl.kv}`);
+            });
+            seen.forEach((k) => n.set(k, (n.get(k) || 0) + 1));
+        }));
+        const list = [...n.entries()].sort((a, b) => b[1] - a[1]).slice(0, 400).map(([v, c]) => ({ v, label: regLabel(v), n: c }));
+        msOptions("fReg", list);
+    }
+    const placeHit = (o, regs) => placesOfOption(o).some((pl) =>
+        regs.has(`${o.country}|r|${pl.region}`) || regs.has(`${o.country}|k|${pl.kv}`));
 
     /* ---------- Фільтр ---------- */
     function readF() {
@@ -211,7 +258,7 @@ const FC = (() => {
             if (el.type === "checkbox") el.checked = !!o[id]; else el.value = o[id];
         });
     }
-    const DEFAULTS = { fExit: "", fCp: [], fDest: [], fCity: "", fBackFrom: "", fBackTo: "", fArrFrom: "", fArrTo: "", fBody: "", fLoad: "loaded", fProb: "0", fState: "", fUa: true, fFura: false, fPhone: false, fOwn: false, fFresh: true, fQ: "", fSort: "back" };
+    const DEFAULTS = { fExit: "", fCp: [], fDest: [], fReg: [], fCity: "", fBackFrom: "", fBackTo: "", fArrFrom: "", fArrTo: "", fBody: "", fLoad: "loaded", fProb: "0", fState: "", fUa: true, fFura: false, fPhone: false, fOwn: false, fFresh: true, fQ: "", fSort: "back" };
 
     function apply() {
         const F = readF();
@@ -219,6 +266,7 @@ const FC = (() => {
         const q = F.fQ.trim().toLowerCase().replace(/\s+/g, "");
         const cps = new Set(F.fCp || []);
         const dests = new Set(F.fDest || []);
+        const regs = new Set(F.fReg || []);
         const city = F.fCity.trim().toLowerCase();
         const minP = Number(F.fProb) || 0;
         const d = (v) => (v ? new Date(v + "T00:00:00") : null);
@@ -245,13 +293,15 @@ const FC = (() => {
             // Яка країна (варіант прогнозу) підходить під фільтр «Куди»
             const opts = x.f?.probs || [];
             // кілька країн: беремо найімовірнішу з обраних (opts уже відсортовані за імовірністю)
-            const fit = dests.size ? opts.filter((o) => dests.has(o.country)) : opts;
+            let fit = dests.size ? opts.filter((o) => dests.has(o.country)) : opts;
+            if (regs.size) fit = fit.filter((o) => placeHit(o, regs));
             let pick = fit[0] || null;
-            if ((dests.size || city || minP) && !pick) continue;
+            if ((dests.size || regs.size || city || minP) && !pick) continue;
             if (pick && pick.p < minP) continue;
-            if (city && !(pick?.cities || []).some((c) => c.toLowerCase().includes(city))) {
+            const cityHit = (o) => (o.cities || []).some((c) => c.toLowerCase().includes(city)) || (/^\d{2}/.test(city) && placesOfOption(o).some((pl) => pl.kv && city.startsWith(pl.kv)));
+            if (city && !(pick && cityHit(pick))) {
                 // місто — серед будь-якого з обраних варіантів
-                const alt = fit.find((o) => o.cities.some((c) => c.toLowerCase().includes(city)));
+                const alt = fit.find(cityHit);
                 if (!alt) continue;
                 pick = alt;
             }
@@ -301,7 +351,7 @@ const FC = (() => {
             <div class="fc-c">${x.passed ? `<b>${fmtDT(x.crossed)}</b><small>проїхав</small>` : `<b>${fmtDT(x.crossed)}</b><small>в'їзд на кордон</small>${x.reg ? `<small>у черзі з ${fmt(x.reg)}${x.crossed ? ` · ${Math.max(0, Math.round((x.crossed - x.reg) / DAY))} дн` : ""}</small>` : ""}`}</div>
             <div class="fc-c"><i class="bx bxs-truck"></i> <b>${esc(nice(t.trailer_body || "—"))}</b><small>${x.empty ? "порожній" : "з вантажем"}</small></div>
             <div class="fc-c"><span class="fc-pin"><i class="bx bx-map"></i> ${esc(cpShort(t.checkpoint))}</span><small>${esc(nice(t.country || ""))}</small></div>
-            <div class="fc-c">${pick ? `<span class="fc-pin"><i class="bx bx-map"></i> <b>${esc(nice(pick.country))}</b>${pick.cities.length ? ` (${esc(pick.cities.join(", "))})` : ""}</span>
+            <div class="fc-c">${pick ? `<span class="fc-pin"><i class="bx bx-map"></i> <b>${esc(nice(pick.country))}</b>${pick.cities.length ? ` (${esc(pick.cities.slice(0, 3).join(", "))}${pick.cities.length > 3 ? "…" : ""})` : ""}</span>
                 <div class="fc-bar"><i style="width:${p}%"></i></div><small>${esc(why)}</small>
                 ${others.length ? `<small>або ${others.map((o) => `${esc(nice(o.country))} ${Math.round(o.p * 100)}%`).join(", ")}</small>` : ""}` : `<small>Куди — невідомо: немає митних даних і напрямків у картці</small>`}</div>
             <div class="fc-c"><span class="fc-tag">${esc(t.tractor || "")}${t.trailer ? " / " + esc(t.trailer) : ""}</span>${t.trailer_model ? `<small>${esc(t.trailer_model)}</small>` : ""}</div>
@@ -352,7 +402,7 @@ const FC = (() => {
                     <section><h4>Маршрут (прогноз)</h4>
                         <div class="fd-route"><div class="fd-pt"><i class="bx bxs-map" style="color:#2a8bd8"></i><b>Україна</b><small>виїзд через ${esc(cpShort(t.checkpoint))}</small></div>
                         ${(f?.probs || []).slice(0, 5).map((o) => { const d = datesFor(x, o.country); return `<div class="fd-pt"><i class="bx bxs-map" style="color:#d9443b"></i><b>${esc(nice(o.country))} <span class="fd-pp">${Math.round(o.p * 100)}%</span></b>
-                            ${o.cities.length ? `<small>${esc(o.cities.join(", "))}</small>` : ""}<small>там ~${fmt(d.arrive)} · в Україні ~${fmt(d.back)} · вільний ~${fmt(d.free)}</small></div>`; }).join("") || `<small>Немає митних даних і напрямків у картці</small>`}</div>
+                            ${o.cities.length ? `<small>${esc(o.cities.slice(0, 6).join(", "))}${o.cities.length > 6 ? ` і ще ${o.cities.length - 6}` : ""}</small>` : ""}<small>там ~${fmt(d.arrive)} · в Україні ~${fmt(d.back)} · вільний ~${fmt(d.free)}</small></div>`; }).join("") || `<small>Немає митних даних і напрямків у картці</small>`}</div>
                         <small class="fd-src">${!f ? "" : f.src === "card" ? "Джерело: напрямки з картки перевізника (митних даних немає)" : f.own ? "Джерело: митні дані — цей тягач уже їздив цими напрямками" : "Джерело: митні дані перевізника"}</small>
                     </section>
                     ${(() => { const d = x.pick ? datesFor(x, x.pick.country) : null; const P = d?.plan; if (!P) return "";
@@ -428,7 +478,7 @@ const FC = (() => {
     }
     function save() {
         const F = readF();
-        const auto = [F.fExit && nice(F.fExit), F.fCp?.length && F.fCp.join(", "), F.fDest?.length && "→ " + F.fDest.map(nice).join(", "), F.fCity, F.fBackFrom && "назад з " + F.fBackFrom.slice(5).split("-").reverse().join(".")].filter(Boolean).join(" ") || "Мій фільтр";
+        const auto = [F.fExit && nice(F.fExit), F.fCp?.length && F.fCp.join(", "), F.fDest?.length && "→ " + F.fDest.map(nice).join(", "), F.fReg?.length && F.fReg.map(regLabel).join(", "), F.fCity, F.fBackFrom && "назад з " + F.fBackFrom.slice(5).split("-").reverse().join(".")].filter(Boolean).join(" ") || "Мій фільтр";
         const name = prompt("Назва фільтра:", auto);
         if (!name) return;
         const list = getSaved().filter((s) => s.name !== name);
@@ -473,7 +523,10 @@ const FC = (() => {
             if (b) window.furaCarrierPopup?.open(b.dataset.card);
         });
         document.addEventListener("keydown", (e) => { if (e.key === "Escape" && OPEN && !document.querySelector(".fura-cpop-ov.active, .modal-overlay.active")) closeDrawer(); });
-        msWire("fCp"); msWire("fDest");
+        msWire("fCp"); msWire("fDest"); msWire("fReg");
+        // країни змінились — оновлюємо список регіонів (лишаючи вибрані, що ще є)
+        $("#fDest").addEventListener("change", () => { const keep = msGet("fReg"); fillRegs(); msSet("fReg", keep); });
+        $("#fDest").addEventListener("click", (e) => { if (e.target.closest("[data-ms-all],[data-ms-none]")) setTimeout(() => { const keep = msGet("fReg"); fillRegs(); msSet("fReg", keep); }); });
         $("#fExit").addEventListener("change", () => { const keep = msGet("fCp"); fillCps(); msSet("fCp", keep.filter((v) => [...document.querySelectorAll("#fCp .fc-ms-list input")].some((c) => c.value === v))); });
         ["fSort", "fLoad", "fState", "fProb", "fExit", "fBody", "fUa", "fFura", "fPhone", "fOwn", "fFresh"].forEach((id) => $("#" + id).addEventListener("change", apply));
 
