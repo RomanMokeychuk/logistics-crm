@@ -810,7 +810,7 @@ async function loadRequests() {
 }
 
 // Розділ на відділи: у контейнерному — лише запити контейнерного відділу, в авто — без них.
-// Запит, де я сам стою як Sales або Логіст, видно завжди.
+// Контейнерний запит, куди мене (з авто-відділу) додали як Sales або Логіста, видно в авто-режимі.
 // Запит контейнерного відділу = його Sales має позначку «Контейнерний відділ».
 function byDept(list) {
     if (!window.furaDept || !currentStaff) return list;
@@ -822,9 +822,12 @@ function byDept(list) {
     return list.filter((r) => {
         const sales = [r.sales_id, ...ids(r.sales_ids)].filter((x) => x != null).map(String);
         const mine = sales.includes(me) || String(r.logistician_id ?? "") === me || ids(r.logistician_ids).includes(me);
-        if (mine) return true;
         const isCont = sales.some((id) => team.has(id));
-        return cont ? isCont : !isCont;
+        // у контейнерному режимі — лише запити контейнерного відділу
+        // (свої «авто» запити бачить тут лише людина самого контейнерного відділу)
+        if (cont) return isCont || (mine && team.has(me));
+        // в авто-режимі — запити авто-відділу + контейнерні, куди мене додали
+        return !isCont || mine;
     });
 }
 
