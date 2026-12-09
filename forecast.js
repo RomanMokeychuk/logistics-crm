@@ -377,7 +377,7 @@ const FC = (() => {
             <div class="fc-c">${pick ? `<span class="fc-chip">там ~${fmt(x.dates.arrive)}</span><span class="fc-chip good">вільний там ~${fmt(x.dates.freeThere)}</span><span class="fc-chip">в Україні ~${fmt(x.dates.back)}</span><span class="fc-chip good">вільний в UA ~${fmt(x.dates.free)}</span>${x.dates.plan ? `<small>≈ ${x.dates.plan.km.toLocaleString("uk-UA")} км в один бік</small>` : ""}` : "—"}</div>
             <div class="fc-c c-contact"><div class="fc-cname">${ava(name, c?.logo_url)}${link}</div>
                 ${!c ? `<span class="fc-probe">🔍 пробити — немає в FURA</span>` : !phones.length ? `<span class="fc-probe">🔍 пробити — немає телефону</span>` : ""}
-                ${phones.map(([n, ph]) => `<small class="fc-phl">${n ? esc(n) + ": " : ""}<a href="tel:${esc(telOf(ph))}">${esc(ph)}</a> ${msgr(ph)}</small>`).join("")}
+                ${phones.map(([n, ph]) => `<small class="fc-phl">${n ? esc(n) + ": " : ""}<a href="tel:${esc(telOf(ph))}">${esc(ph)}</a></small>`).join("")}
                 ${c?.region_ukr ? `<small>🏠 ${esc(c.region_ukr)}</small>` : ""}</div>
         </div>`;
     }
@@ -454,7 +454,7 @@ const FC = (() => {
                         ${c?.profile_url ? `<a class="fd-link" href="${esc(c.profile_url)}" target="_blank" rel="noopener">Профіль Lardi ↗</a>` : ""}
                     </section>
                     <section><h4>Контактна особа</h4>
-                        ${phones.length ? phones.map(([n, ph]) => `<div class="fd-ph"><i class="bx bx-user"></i><div><b>${esc(n || "—")}</b><span class="fc-phl"><a href="tel:${esc(telOf(ph))}">${esc(ph)}</a> ${msgr(ph)}</span></div></div>`).join("") : `<small>Телефонів немає</small>`}
+                        ${phones.length ? phones.map(([n, ph]) => `<div class="fd-ph"><i class="bx bx-user"></i><div><b>${esc(n || "—")}</b><span class="fc-phl"><a href="tel:${esc(telOf(ph))}">${esc(ph)}</a></span></div></div>`).join("") : `<small>Телефонів немає</small>`}
                     </section>
                     <section><h4>Техніка перевізника</h4>
                         ${kv("Тип причепу", chips(c?.trailer_type))}
