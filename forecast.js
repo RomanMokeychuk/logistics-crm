@@ -84,10 +84,10 @@ const FC = (() => {
         const since = new Date(Date.now() - 60 * DAY).toISOString();
         const [queue, passed] = await Promise.all([
             pageAll(() => {
-                let q = sbClient.from("echerha_queue").select(COLS + ", reg_at").not("edrpou", "is", null);
+                let q = sbClient.from("echerha_queue").select(COLS + ", reg_at");
                 return sync?.sync_id ? q.eq("sync_id", sync.sync_id) : q;
-            }).catch(() => pageAll(() => sbClient.from("echerha_queue").select(COLS).not("edrpou", "is", null).eq("sync_id", sync?.sync_id ?? 0))),
-            pageAll(() => sbClient.from("echerha_passed").select(COLS + ", passed_at").not("edrpou", "is", null).gte("passed_at", since).order("passed_at", { ascending: false })).catch(() => []),
+            }).catch(() => pageAll(() => sbClient.from("echerha_queue").select(COLS).eq("sync_id", sync?.sync_id ?? 0))),
+            pageAll(() => sbClient.from("echerha_passed").select(COLS + ", passed_at").gte("passed_at", since).order("passed_at", { ascending: false })).catch(() => []),
         ]);
         // один тягач — один рядок (свіжіший запис)
         // історія виїздів кожного тягача (усі записи «проїхав»), щоб бачити його попередні рейси
@@ -402,7 +402,7 @@ const FC = (() => {
             <div class="fc-c"><span class="fc-tag">${esc(t.tractor || "")}${t.trailer ? " / " + esc(t.trailer) : ""}</span>${t.trailer_model ? `<small>${esc(t.trailer_model)}</small>` : ""}</div>
             <div class="fc-c">${pick ? `<span class="fc-chip">там ~${fmt(x.dates.arrive)}</span><span class="fc-chip good">вільний там ~${fmt(x.dates.freeThere)}</span><span class="fc-chip">в Україні ~${fmt(x.dates.back)}</span><span class="fc-chip good">вільний в UA ~${fmt(x.dates.free)}</span>${x.dates.free && x.dates.free < dayStart(new Date()) ? `<span class="fc-chip now">✓ ймовірно вже в Україні</span>` : ""}${x.hist.length ? `<small>раніше виїжджав: ${x.hist.slice(0, 3).map((h) => fmt(h.at)).join(", ")}${x.cycle ? ` · рейс ~${x.cycle} дн` : ""}</small>` : ""}${x.dates.plan ? `<small>≈ ${x.dates.plan.km.toLocaleString("uk-UA")} км в один бік</small>` : ""}` : "—"}</div>
             <div class="fc-c c-contact"><div class="fc-cname">${ava(name, c?.logo_url)}${link}</div>
-                ${!c ? `<span class="fc-probe">🔍 пробити — немає в FURA</span>` : !phones.length ? `<span class="fc-probe">🔍 пробити — немає телефону</span>` : ""}
+                ${!c ? (x.k ? `<span class="fc-probe">🔍 пробити — немає в FURA</span>` : `<span class="fc-probe">🔍 пробити — перевізник невідомий (немає ЄДРПОУ)</span>`) : !phones.length ? `<span class="fc-probe">🔍 пробити — немає телефону</span>` : ""}
                 ${phones.map(([n, ph]) => `<small class="fc-phl">${n ? `<span>${esc(n)}:</span>` : ""}${phIco(ph)}</small>`).join("")}
                 ${c?.region_ukr ? `<small>🏠 ${esc(c.region_ukr)}</small>` : ""}</div>
         </div>`;
