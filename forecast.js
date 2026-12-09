@@ -12,6 +12,12 @@ const SUPABASE_KEY =
     "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InByYmZzY3dtZW1zaHdpZ2lmdGhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA0MjA4MzEsImV4cCI6MjEwNTk5NjgzMX0.3o4STZHL9hpamTCNofPemPTDWyWfR3xOK6TZnUXlWyE";
 const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+// У «Радарі» картка перевізника після оновлення сторінки сама НЕ відкривається (прибираємо ?carrier= з адреси)
+try {
+    const u = new URL(location.href);
+    if (u.searchParams.has("carrier")) { u.searchParams.delete("carrier"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); }
+} catch (e) { /* стара адреса */ }
+
 async function logout() { await sbClient.auth.signOut(); window.location.href = "login.html"; }
 function toggleSidebar() {
     document.body.classList.toggle("sidebar-collapsed");
