@@ -110,3 +110,21 @@ body.fc-drawer-open .fc-drawer { transform: none; }
 @media (max-width: 900px) { .fc-drawer { width: 100vw; } .fd-cols { grid-template-columns: 1fr; } }
 /* верхня панель FURA не накладається на рядки при прокрутці */
 .main-content.fc-page .fura-topbar { background: rgba(250, 247, 240, .97) !important; z-index: 5; }
+
+/* вибір кількох: пункти пропуску, країни */
+.fc-ms { position: relative; }
+.fc-ms > summary { list-style: none; border: 1px solid #d6dbe3; border-radius: 7px; padding: 8px 28px 8px 10px; font-size: 13px; background: #fff; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; color: #334155; }
+.fc-ms > summary::-webkit-details-marker { display: none; }
+.fc-ms > summary::after { content: "▾"; position: absolute; right: 10px; top: 7px; color: #64748b; }
+.fc-ms.on > summary { border-color: #c9973a; background: #fffaf0; font-weight: 600; color: #1f2937; }
+.fc-ms-pop { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; min-width: 100%; width: 300px; background: #fff; border: 1px solid #d6dbe3; border-radius: 10px; box-shadow: 0 12px 30px rgba(0, 0, 0, .15); padding: 8px; }
+.fc-ms-q { margin-bottom: 6px; }
+.fc-ms-list { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; }
+.fc-ms-it { display: flex; align-items: center; gap: 8px; padding: 6px 6px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+.fc-ms-it:hover { background: #f8f4ea; }
+.fc-ms-it span { flex: 1; }
+.fc-ms-it small { color: #94a3b8; font-size: 11.5px; }
+.fc-ms-empty { color: #94a3b8; padding: 8px; }
+.fc-ms-foot { display: flex; gap: 6px; border-top: 1px solid #eee; margin-top: 6px; padding-top: 6px; }
+.fc-ms-foot button { border: 1px solid #d6dbe3; background: #fff; border-radius: 6px; padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+.fc-ms-foot .fc-ms-ok { margin-left: auto; background: #2f4f4a; color: #fff; border-color: #2f4f4a; font-weight: 700; }
