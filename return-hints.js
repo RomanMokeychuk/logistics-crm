@@ -408,7 +408,7 @@
                 b.passed ? `<span class="qm-chip hot">проїхав ${esc(L.cpShort(t.checkpoint))} ${esc(L.fmtDT(b.crossed))}</span>` : `<span class="qm-chip">у черзі ${esc(L.cpShort(t.checkpoint))}, в'їзд ~${esc(L.fmtDT(b.crossed))}</span>`,
                 b.dest ? `<span class="qm-chip">везе → ${esc(L.nice(b.dest.country))} ${Math.round(b.dest.conf * 100)}%</span>` : `<span class="qm-chip">з вантажем</span>`,
                 b.sameCountry && !b.back ? `<span class="qm-chip hot">розвантажиться в країні завантаження</span>` : "",
-                b.back ? `<span class="qm-chip good">назад в Україні ~${esc(L.fmtDay(b.ready))}</span>` : `<span class="qm-chip good">вільний ~${esc(L.fmtDay(b.ready))}</span>`,
+                b.back ? `<span class="qm-chip good">вільний в Україні ~${esc(L.fmtDay(b.ready))}</span>` : `<span class="qm-chip good">вільний ~${esc(L.fmtDay(b.ready))}</span>`,
                 g.best.dealsN ? `<span class="qm-chip good">🤝 ${g.best.dealsN} угод</span>` : "",
                 g.best.tg ? `<span class="qm-chip good">Telegram</span>` : "",
             ].join("");

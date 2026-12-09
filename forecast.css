@@ -130,3 +130,9 @@ body.fc-drawer-open .fc-drawer { transform: none; }
 .fc-ms-foot .fc-ms-ok { margin-left: auto; background: #2f4f4a; color: #fff; border-color: #2f4f4a; font-weight: 700; }
 .fd-stage { margin: 10px 0 4px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .03em; color: #8f6a1f; border-top: 1px dashed #efdcb0; padding-top: 8px; }
 .fd-stage:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
+.fd-q { font-size: 13px; background: #fdf3dc; border: 1px solid #efdcb0; border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; }
+.fd-step { display: flex; gap: 10px; align-items: flex-start; padding: 5px 0; }
+.fd-sd { flex: 0 0 52px; text-align: center; font-weight: 800; font-size: 13px; background: #f1f5f9; border-radius: 6px; padding: 3px 0; color: #334155; }
+.fd-sd.good { background: #ecfdf5; color: #047857; }
+.fd-step > div { display: flex; flex-direction: column; font-size: 13px; }
+.fd-step small { color: #64748b; font-size: 12px; }

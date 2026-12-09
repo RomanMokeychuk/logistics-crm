@@ -119,10 +119,10 @@ const FC = (() => {
     function datesFor(x, country) {
         if (!x.crossed) return { arrive: null, back: null };
         const plan = L.tripPlan ? L.tripPlan(x.t, country) : null;
-        if (plan) return { arrive: plan.arrive, arriveMax: plan.arriveMax, back: plan.back, backMax: plan.backMax, plan };
+        if (plan) return { arrive: plan.arrive, arriveMax: plan.arriveMax, back: plan.back, backMax: plan.backMax, free: plan.free, freeThere: plan.freeThere, plan };
         const T = L.TRANSIT[country] ?? 3;
         const a = dayStart(new Date(x.crossed.getTime() + T * DAY)), b = dayStart(new Date(x.crossed.getTime() + (2 * T + 2) * DAY));
-        return { arrive: a, arriveMax: a, back: b, backMax: b, plan: null };
+        return { arrive: a, arriveMax: a, back: b, backMax: b, free: b, freeThere: a, plan: null };
     }
     const range = (a, b) => {
         if (!a) return "—";
@@ -250,18 +250,19 @@ const FC = (() => {
                 pick = alt;
             }
             const dates = pick ? datesFor(x, pick.country) : { arrive: null, back: null };
-            if (F.fFresh && dates.backMax && dates.backMax < today) continue; // мав уже повернутись — ймовірно, вже в новому рейсі
-            if ((bF || bT) && !dates.back) continue;
-            if (bF && dates.backMax < bF) continue; // діапазон «назад» перетинається з обраними датами
-            if (bT && dates.back > new Date(bT.getTime() + DAY - 1)) continue;
+            if (F.fFresh && dates.free && dates.free < today) continue; // мав уже повернутись — ймовірно, вже в новому рейсі
+            // «вільний в Україні» (після розвантаження) — коли може взяти наш експорт
+            if ((bF || bT) && !dates.free) continue;
+            if (bF && dates.free < bF) continue;
+            if (bT && dates.free > new Date(bT.getTime() + DAY - 1)) continue;
             if ((aF || aT) && !dates.arrive) continue;
             if (aF && dates.arriveMax < aF) continue;
             if (aT && dates.arrive > new Date(aT.getTime() + DAY - 1)) continue;
             out.push({ ...x, pick, dates });
         }
         const sorters = {
-            back: (a, b) => (a.dates.back?.getTime() ?? 9e15) - (b.dates.back?.getTime() ?? 9e15) || (b.pick?.p || 0) - (a.pick?.p || 0),
-            prob: (a, b) => (b.pick?.p || 0) - (a.pick?.p || 0) || (a.dates.back?.getTime() ?? 9e15) - (b.dates.back?.getTime() ?? 9e15),
+            back: (a, b) => (a.dates.free?.getTime() ?? 9e15) - (b.dates.free?.getTime() ?? 9e15) || (b.pick?.p || 0) - (a.pick?.p || 0),
+            prob: (a, b) => (b.pick?.p || 0) - (a.pick?.p || 0) || (a.dates.free?.getTime() ?? 9e15) - (b.dates.free?.getTime() ?? 9e15),
             entry: (a, b) => (a.crossed?.getTime() ?? 9e15) - (b.crossed?.getTime() ?? 9e15),
         };
         out.sort(sorters[F.fSort] || sorters.back);
@@ -293,7 +294,7 @@ const FC = (() => {
                 <div class="fc-bar"><i style="width:${p}%"></i></div><small>${esc(why)}</small>
                 ${others.length ? `<small>або ${others.map((o) => `${esc(nice(o.country))} ${Math.round(o.p * 100)}%`).join(", ")}</small>` : ""}` : `<small>Куди — невідомо: немає митних даних і напрямків у картці</small>`}</div>
             <div class="fc-c"><span class="fc-tag">${esc(t.tractor || "")}${t.trailer ? " / " + esc(t.trailer) : ""}</span>${t.trailer_model ? `<small>${esc(t.trailer_model)}</small>` : ""}</div>
-            <div class="fc-c">${pick ? `<span class="fc-chip">там ${range(x.dates.arrive, x.dates.arriveMax)}</span><span class="fc-chip good">назад в UA ${range(x.dates.back, x.dates.backMax)}</span>${x.dates.plan ? `<small>≈ ${x.dates.plan.km.toLocaleString("uk-UA")} км в один бік</small>` : ""}` : "—"}</div>
+            <div class="fc-c">${pick ? `<span class="fc-chip">там ~${fmt(x.dates.arrive)}</span><span class="fc-chip">вільний там ~${fmt(x.dates.freeThere)}</span><span class="fc-chip">в Україні ~${fmt(x.dates.back)}</span><span class="fc-chip good">вільний в UA ~${fmt(x.dates.free)}</span>${x.dates.plan ? `<small>≈ ${x.dates.plan.km.toLocaleString("uk-UA")} км в один бік</small>` : ""}` : "—"}</div>
             <div class="fc-c c-contact"><div class="fc-cname">${c?.logo_url ? `<img src="${esc(c.logo_url)}" alt="" loading="lazy" />` : ""}${link}</div>
                 ${c ? "" : `<small class="fc-nofura">немає в FURA</small>`}
                 ${phones.map(([n, ph]) => `<small>${n ? esc(n) + ": " : ""}<a href="tel:${esc(String(ph).replace(/[^\d+]/g, ""))}">${esc(ph)}</a></small>`).join("")}
@@ -336,24 +337,24 @@ const FC = (() => {
                     <section><h4>Маршрут (прогноз)</h4>
                         <div class="fd-route"><div class="fd-pt"><i class="bx bxs-map" style="color:#2a8bd8"></i><b>Україна</b><small>виїзд через ${esc(cpShort(t.checkpoint))}</small></div>
                         ${(f?.probs || []).slice(0, 5).map((o) => { const d = datesFor(x, o.country); return `<div class="fd-pt"><i class="bx bxs-map" style="color:#d9443b"></i><b>${esc(nice(o.country))} <span class="fd-pp">${Math.round(o.p * 100)}%</span></b>
-                            ${o.cities.length ? `<small>${esc(o.cities.join(", "))}</small>` : ""}<small>там ${range(d.arrive, d.arriveMax)} · назад в Україні ${range(d.back, d.backMax)}</small></div>`; }).join("") || `<small>Немає митних даних і напрямків у картці</small>`}</div>
+                            ${o.cities.length ? `<small>${esc(o.cities.join(", "))}</small>` : ""}<small>там ~${fmt(d.arrive)} · в Україні ~${fmt(d.back)} · вільний ~${fmt(d.free)}</small></div>`; }).join("") || `<small>Немає митних даних і напрямків у картці</small>`}</div>
                         <small class="fd-src">${!f ? "" : f.src === "card" ? "Джерело: напрямки з картки перевізника (митних даних немає)" : f.own ? "Джерело: митні дані — цей тягач уже їздив цими напрямками" : "Джерело: митні дані перевізника"}</small>
                     </section>
                     ${(() => { const d = x.pick ? datesFor(x, x.pick.country) : null; const P = d?.plan; if (!P) return "";
                         const D = P.days, dd = (n) => `${n} ${n === 1 ? "день" : n < 5 ? "дні" : "днів"}`;
+                        const step = (label, info, date, good) => `<div class="fd-step"><span class="fd-sd${good ? " good" : ""}">${fmt(date)}</span><div><b>${label}</b>${info ? `<small>${info}</small>` : ""}</div></div>`;
                         return `<section><h4>Термін рейсу — ${esc(nice(x.pick.country))}</h4>
+                        ${D.queue != null ? `<div class="fd-q">Черга на виїзд (єЧерга): <b>${dd(D.queue)}</b> — у черзі з ${fmt(x.reg)}</div>` : ""}
                         <div class="fd-stage">Туди — з експортом з України</div>
-                        ${D.queue != null ? kv("Черга на виїзд (єЧерга)", `${dd(D.queue)} <small style="display:block;width:100%">у черзі з ${fmt(x.reg)} → в'їзд ${fmt(x.crossed)}</small>`) : kv(x.passed ? "Проїхав кордон" : "В'їзд на кордон (єЧерга)", fmt(x.crossed))}
-                        ${kv("Дорога", `${dd(D.drive)} <small style="display:block;width:100%">≈ ${P.km.toLocaleString("uk-UA")} км ÷ ~${D.kmDay} км на добу (9 год за кермом + відпочинок 11 год)</small>`)}
-                        ${D.borders ? kv("Кордони поза ЄС", `+ ${dd(D.borders)} <small style="display:block;width:100%">${esc(P.borders.join(" · "))}</small>`) : ""}
-                        ${kv("Там", `<span class="fc-chip">~${fmt(d.arrive)}</span>`)}
+                        ${step(x.passed ? "Проїхав кордон" : "Проходить кордон", esc(cpShort(t.checkpoint)), x.crossed)}
+                        ${step("Там (на розвантаженні)", `дорога ${dd(D.drive)} (≈ ${P.km.toLocaleString("uk-UA")} км ÷ ~${D.kmDay} км/добу)${D.borders ? ` + ${dd(D.borders)} на кордони: ${esc(P.borders.join(" · "))}` : ""}`, d.arrive)}
+                        ${step("Вільний там", `розмитнення й розвантаження ${dd(D.unload)} — може брати імпорт`, P.freeThere, true)}
                         <div class="fd-stage">Назад — з імпортом в Україну</div>
-                        ${kv("Розвантаження + розмитнення", dd(D.unload))}
-                        ${kv("Завантаження", dd(D.load))}
-                        ${kv("Дорога назад", `${dd(D.drive)}${D.borders ? ` + кордони ${dd(D.borders)}` : ""}`)}
-                        ${kv("В'їзд в Україну", `${dd(D.uaIn)} <small style="display:block;width:100%">на в'їзд єЧерги немає</small>`)}
-                        ${kv("Знову в Україні", `<span class="fc-chip good">~${fmt(d.back)}</span>`)}
-                        <small>Рахуємо днями, з запасом: день перетину кордону — перший день дороги; кожен кордон поза ЄС — +1 день. Відстань — по прямій між точками маршруту ×1,35.</section>`; })()}
+                        ${step("Виїжджає звідти", `завантаження й затаможка ${dd(D.load)}`, P.depart)}
+                        ${step("На кордоні з Україною", `дорога ${dd(D.drive)}${D.borders ? ` + кордони ${dd(D.borders)}` : ""}`, P.atBorder)}
+                        ${step("В Україні", `перетин кордону ${dd(D.crossUa)}`, P.back)}
+                        ${step("Вільний в Україні", `${dd(D.toCustoms)} до митниці + ${dd(D.uaUnload)} розмитнення й розвантаження — може брати експорт`, P.free, true)}
+                        <small>Днями, з запасом: ~${D.kmDay} км на добу (9 год за кермом + відпочинок 11 год), кожен кордон поза ЄС — +1 день. Відстань — по прямій між точками маршруту ×1,35.</section>`; })()}
                     <section><h4>Транспорт</h4>
                         ${kv("Тягач / причіп", `<span class="fc-tag">${esc(t.tractor || "")}${t.trailer ? " / " + esc(t.trailer) : ""}</span>`)}
                         ${kv("Кузов", esc(nice(t.trailer_body || "")))}

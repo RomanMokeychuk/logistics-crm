@@ -25,7 +25,7 @@
         <link rel="stylesheet" href="style.css?v=202612071615" />
         <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" />
         <link rel="stylesheet" href="theme.css?v=202611302205" />
-        <link rel="stylesheet" href="forecast.css?v=12091608" />
+        <link rel="stylesheet" href="forecast.css?v=12091614" />
         <link rel="stylesheet" href="design.css?v=202612030315" />
     </head>
     <body>
@@ -57,7 +57,7 @@
                     </div>
                     <div class="fc-lbl">Параметри</div>
                     <div class="fc-two">
-                        <div class="fc-row"><label class="fc-in">Назад в Україні з<input type="date" id="fBackFrom" /></label><label class="fc-in">по<input type="date" id="fBackTo" /></label></div>
+                        <div class="fc-row"><label class="fc-in">Вільний в Україні з<input type="date" id="fBackFrom" /></label><label class="fc-in">по<input type="date" id="fBackTo" /></label></div>
                         <div class="fc-row"><label class="fc-in">Там з<input type="date" id="fArrFrom" /></label><label class="fc-in">по<input type="date" id="fArrTo" /></label></div>
                         <div class="fc-row">
                             <select id="fBody"><option value="">Тип кузова — усі</option><option value="тент">Тент</option><option value="реф">Реф</option><option value="фургон">Фургон / цільномет</option><option value="платформа">Платформа</option><option value="контейнеровоз">Контейнеровоз</option><option value="цистерна">Цистерна</option><option value="автовоз">Автовоз</option><option value="самоскид">Самоскид</option></select>
@@ -81,7 +81,7 @@
                             <div class="fc-lbl">Перевізник / номер</div>
                             <input id="fQ" placeholder="Назва, ЄДРПОУ, номер тягача чи причепа" />
                             <div class="fc-lbl" style="margin-top:10px">Сортування</div>
-                            <select id="fSort"><option value="back">Раніше назад в Україні</option><option value="prob">Вища імовірність</option><option value="entry">Раніше в'їзд на кордон</option></select>
+                            <select id="fSort"><option value="back">Раніше вільний в Україні</option><option value="prob">Вища імовірність</option><option value="entry">Раніше в'їзд на кордон</option></select>
                         </div>
                     </div>
                     <div class="fc-actions">
@@ -102,11 +102,11 @@
                 <div id="fcRows"><div class="fc-empty">Завантаження «Черги» та митних даних…</div></div>
             </div>
             <aside class="fc-drawer" id="fcDrawer"></aside>
-            <div class="fc-note">Прогноз орієнтовний. Куди — за митними даними перевізника (куди і через який кордон він возив експорт, цей тягач окремо), а якщо їх немає — за напрямками з його картки. Дати — днями, з запасом: дорога ≈ 560 км на добу (9 год за кермом + відпочинок 11 год), кожен кордон поза ЄС +1 день, розвантаження 2 дні, завантаження 2 дні, дорога назад, в'їзд в Україну 1 день. Натисніть на рядок — побачите розклад по етапах.</div>
+            <div class="fc-note">Прогноз орієнтовний. Куди — за митними даними перевізника (куди і через який кордон він возив експорт, цей тягач окремо), а якщо їх немає — за напрямками з його картки. Дати — днями, з запасом: дорога ≈ 560 км на добу, кожен кордон поза ЄС +1 день; там — розмитнення й розвантаження 2 дні, завантаження 2 дні; назад — дорога, 1 день перетин кордону, 1 день до митниці, 2 дні розмитнення й розвантаження. Натисніть на рядок — розклад по етапах.</div>
         </main>
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-        <script src="forecast.js?v=12091608"></script>
-        <script src="request-match.js?v=12091608"></script>
+        <script src="forecast.js?v=12091614"></script>
+        <script src="request-match.js?v=12091614"></script>
         <script src="shell.js?v=12091531"></script>
         <script src="notify.js?v=12091531"></script>
         <script src="lock.js?v=202611302205"></script>

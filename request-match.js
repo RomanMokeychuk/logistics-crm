@@ -293,23 +293,31 @@
         for (let i = 1; i < pts.length; i++) km += (distKm(pts[i - 1], pts[i]) / 1.25) * ROAD; // distKm уже ×1,25 — прибираємо
         km = Math.round(km);
         const driveMin = (km / AVG_KMH) * 60;
-        // РАХУЄМО ДНЯМИ, з запасом (як планує логіст): ~560 км на добу за нормами водія → днів у дорозі = ↑(км / 560)
+        // РАХУЄМО ДНЯМИ, з запасом — так, як планує логіст (приклад: Порубне → Греція, перетин 10.12):
+        //   дорога 3 дні → там 13.12 → розмитнення й розвантаження 2 дні → вільний там 15.12
+        //   → завантаження й затаможка 2 дні → виїжджає 17.12 → дорога назад 3 дні → на Порубному 20.12
+        //   → перетин 1 день → в Україні 21.12 → 1 день до митниці + 2 дні розмитнення й розвантаження → вільний 24.12
         const KM_DAY = Math.round(AVG_KMH * 9);
         const driveDays = Math.max(1, Math.ceil(km / KM_DAY));
         const borderDays = via.borders.length;      // кожен кордон поза ЄС — +1 день
-        const UNLOAD_D = 2, LOAD_D = 2, UA_IN_D = 1; // розвантаження+розмитнення, завантаження, в'їзд в Україну
+        const UNLOAD_D = 2, LOAD_D = 2, CROSS_UA = 1, TO_CUSTOMS = 1, UA_UNLOAD = 2;
         const crossed = t.passed_at ? new Date(t.passed_at) : parseWhen(t.entry_at) || new Date();
-        const day0 = dayStart(crossed);              // день перетину кордону — уже перший день дороги
+        const day0 = dayStart(crossed);
         const plus = (n) => new Date(day0.getTime() + n * DAY);
         const reg = t.reg_at ? parseWhen(t.reg_at) : null;
         const queueDays = reg && crossed > reg ? Math.max(0, Math.round((dayStart(crossed) - dayStart(reg)) / DAY)) : null;
-        const toDays = driveDays - 1 + borderDays;
-        const backDays = toDays + UNLOAD_D + LOAD_D + driveDays + borderDays + UA_IN_D;
-        const arrive = plus(toDays), back = plus(backDays);
+        const dArrive = driveDays + borderDays;
+        const dFreeThere = dArrive + UNLOAD_D;
+        const dDepart = dFreeThere + LOAD_D;
+        const dAtBorder = dDepart + driveDays + borderDays;
+        const dInUa = dAtBorder + CROSS_UA;
+        const dFree = dInUa + TO_CUSTOMS + UA_UNLOAD;
+        const arrive = plus(dArrive), back = plus(dInUa);
         return {
             km, driveMin: Math.round(driveMin), borders: via.borders,
             arrive, arriveMax: arrive, back, backMax: back,
-            days: { drive: driveDays, borders: borderDays, unload: UNLOAD_D, load: LOAD_D, uaIn: UA_IN_D, queue: queueDays, kmDay: KM_DAY, total: backDays + 1 },
+            freeThere: plus(dFreeThere), depart: plus(dDepart), atBorder: plus(dAtBorder), free: plus(dFree),
+            days: { drive: driveDays, borders: borderDays, unload: UNLOAD_D, load: LOAD_D, crossUa: CROSS_UA, toCustoms: TO_CUSTOMS, uaUnload: UA_UNLOAD, queue: queueDays, kmDay: KM_DAY },
         };
     }
 
@@ -372,7 +380,7 @@
         // без координат країни — як раніше: дорога в днях + ~2 дні
         const arrive = plan ? plan.arrive : dayStart(new Date(crossed.getTime() + T * DAY));
         const back = plan ? plan.back : dayStart(new Date(crossed.getTime() + (2 * T + 2) * DAY));
-        return { ...pred, crossed, arrive, back, arriveMax: plan?.arriveMax || arrive, backMax: plan?.backMax || back, plan, T, empty };
+        return { ...pred, crossed, arrive, back, arriveMax: plan?.arriveMax || arrive, backMax: plan?.backMax || back, freeThere: plan?.freeThere || arrive, free: plan?.free || back, plan, T, empty };
     }
 
     /* ---------- Оцінка ---------- */
@@ -424,7 +432,7 @@
                 const T = TRANSIT[p.unload] ?? p.transit;
                 const plan = tripPlan(t, p.unload);
                 // як у «Карті маршруту»: норми водія + черги + розвантаження/завантаження (середина діапазону)
-                days = plan ? ((plan.back - crossed) + (plan.backMax - crossed)) / 2 / DAY : T + 1 + T + 1;
+                days = plan ? (plan.free - dayStart(crossed)) / DAY : T + 1 + T + 1; // вільний в Україні після розвантаження
                 sameCountry = true;
             } else if (dest) {
                 repoKm = dest.country === p.load || (dest.country === "ПОЛЬЩА" && p.load === "ПОЛЬША") ? 0 : distKm(COORD[dest.country], COORD[p.load]);
@@ -489,7 +497,7 @@
             if (b.loaded && b.dest) {
                 const pct = Math.round(b.dest.conf * 100);
                 why.push(`везе, ймовірно: ${nice(b.dest.country)}${b.dest.cities.length ? " (" + b.dest.cities.join(", ") + ")" : ""} — ${pct}% ${b.dest.own ? "рейсів цього тягача" : "рейсів перевізника"}`);
-                why.push(b.back ? `розвантажиться там і повернеться в Україну ~${fmtDay(b.ready)}` : b.sameCountry ? `розвантажиться в країні завантаження → вільний ~${fmtDay(b.ready)}` : `звідти ~${Math.round(b.repoKm)} км до країни завантаження → вільний ~${fmtDay(b.ready)}`);
+                why.push(b.back ? `розвантажиться там, повернеться й розвантажиться в Україні → вільний ~${fmtDay(b.ready)}` : b.sameCountry ? `розвантажиться в країні завантаження → вільний ~${fmtDay(b.ready)}` : `звідти ~${Math.round(b.repoKm)} км до країни завантаження → вільний ~${fmtDay(b.ready)}`);
                 if (b.cityHit) why.push(`часто буває в ${b.cityHit} — поруч із завантаженням`);
             } else {
                 why.push(b.loaded ? `з вантажем, куди — невідомо → вільний ~${fmtDay(b.ready)}` : `порожній → може бути на завантаженні ~${fmtDay(b.ready)}`);
