@@ -323,10 +323,14 @@
         //   дорога 3 дні → там 13.12 → розмитнення й розвантаження 2 дні → вільний там 15.12
         //   → завантаження й затаможка 2 дні → виїжджає 17.12 → дорога назад 3 дні → на Порубному 20.12
         //   → перетин 1 день → в Україні 21.12 → 1 день до митниці + 2 дні розмитнення й розвантаження → вільний 24.12
-        const KM_DAY = Math.round(AVG_KMH * 9);
+        // Плануємо з запасом, по максимуму: ~500 км на добу на одного водія
+        const KM_DAY = 500;
         const borderDays = via.borders.length;
-        // дорога днями: км / ~560 + по пів дня на кожен кордон поза ЄС, округлено вгору
-        const driveDays = Math.max(1, Math.ceil(km / KM_DAY + borderDays * 0.5));
+        // дорога днями: км / 500 + по пів дня на кожен кордон поза ЄС, округлено вгору
+        const roadDays = Math.max(1, Math.ceil(km / KM_DAY + borderDays * 0.5));
+        // тижневий відпочинок (двохдобовий відстій, 45 год) після кожних 6 діб за кермом — +2 дні
+        const restDays = Math.floor((roadDays - 1) / 6) * 2;
+        const driveDays = roadDays + restDays;
         const crossed = t.passed_at ? new Date(t.passed_at) : parseWhen(t.entry_at) || new Date();
         const day0 = dayStart(crossed);
         const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
@@ -345,7 +349,7 @@
         return {
             km, driveMin: Math.round(driveMin), borders: via.borders,
             arrive, arriveMax: arrive, back, backMax: back, freeThere, depart, atBorder, free,
-            days: { drive: driveDays, borders: borderDays, queue: queueDays, kmDay: KM_DAY,
+            days: { drive: driveDays, road: roadDays, rest: restDays, borders: borderDays, queue: queueDays, kmDay: KM_DAY,
                 wkThere: weekend(arrive, depart), wkUa: weekend(addDays(back, 1), free) },
         };
     }
