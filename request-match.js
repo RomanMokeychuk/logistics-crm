@@ -274,8 +274,10 @@
         "ПІВНІЧНА МАКЕДОНІЯ": { pts: [], borders: ["Болгарія → Македонія"] }, "МАКЕДОНІЯ": { pts: [], borders: ["Болгарія → Македонія"] },
         "ШВЕЙЦАРІЯ": { pts: [], borders: ["ЄС → Швейцарія"] }, "ВЕЛИКОБРИТАНІЯ": { pts: [[51.0, 1.9]], borders: ["ЄС → Велика Британія"] },
     };
-    const AVG_KMH = 70; // середня швидкість фури за кермом (як у маршрутах TomTom)
-    const ROAD = 1.2;   // по прямій → дорогами
+    // 9 год за кермом на добу (ЄС 561/2006) × ~62 км/год у середньому (міста, гори, ремонти) ≈ 560 км на добу —
+    // так і планують рейси на практиці (500–600 км/добу на одного водія)
+    const AVG_KMH = 62;
+    const ROAD = 1.35;  // по прямій → дорогами (Балкани, гори, об'їзди)
     const H = 60;
     // Повний план рейсу машини t у країну country
     function tripPlan(t, country) {
@@ -292,9 +294,13 @@
         const move = driverTotal(driveMin);
         const nb = via.borders.length;
         const qLo = nb * 3 * H, qHi = nb * 12 * H;
-        const UNLOAD = 48 * H, LOAD = 48 * H, UA_IN = [6 * H, 36 * H];
+        // В'їзд в Україну (імпорт): електронної черги немає — зазвичай кілька годин
+        const UNLOAD = 48 * H, LOAD = 48 * H, UA_IN = [2 * H, 12 * H];
         const crossed = t.passed_at ? new Date(t.passed_at) : parseWhen(t.entry_at) || new Date();
         const at = (min) => new Date(crossed.getTime() + min * 60000);
+        // Черга на виїзд з України (єЧерга): від постановки в чергу до в'їзду на пункт пропуску
+        const reg = t.reg_at ? parseWhen(t.reg_at) : null;
+        const queueMin = reg && crossed > reg ? Math.round((crossed - reg) / 60000) : null;
         // там (на розвантаженні): рух + черги
         const arriveMin = move + qLo, arriveMax = move + qHi;
         // знову в Україні: + розвантаження/розмитнення + завантаження зворотного + рух назад + черги назад + в'їзд в Україну
@@ -303,7 +309,7 @@
         return {
             km, driveMin: Math.round(driveMin), moveMin: move, borders: via.borders,
             arrive: at(arriveMin), arriveMax: at(arriveMax), back: at(backMin), backMax: at(backMax),
-            parts: { move, qLo, qHi, UNLOAD, LOAD, uaLo: UA_IN[0], uaHi: UA_IN[1] },
+            parts: { move, qLo, qHi, UNLOAD, LOAD, uaLo: UA_IN[0], uaHi: UA_IN[1], queueMin, kmDay: Math.round(AVG_KMH * 9) },
         };
     }
 

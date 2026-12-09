@@ -341,17 +341,20 @@ const FC = (() => {
                     </section>
                     ${(() => { const d = x.pick ? datesFor(x, x.pick.country) : null; const P = d?.plan; if (!P) return ""; const q = P.parts;
                         return `<section><h4>Термін рейсу — ${esc(nice(x.pick.country))}</h4>
-                        ${kv("Відстань", `≈ ${P.km.toLocaleString("uk-UA")} км в один бік`)}
-                        ${kv("За кермом", hrs(P.driveMin))}
+                        <div class="fd-stage">Туди — з експортом з України</div>
+                        ${P.parts.queueMin != null ? kv("Черга на виїзд (єЧерга)", `${hrs(P.parts.queueMin)} <small style="display:block;width:100%">у черзі з ${fmtDT(x.reg)} → в'їзд ${fmtDT(x.crossed)}</small>`) : kv(x.passed ? "Проїхав кордон" : "В'їзд на кордон (єЧерга)", fmtDT(x.crossed))}
+                        ${kv("Відстань", `≈ ${P.km.toLocaleString("uk-UA")} км`)}
+                        ${kv("За кермом", `${hrs(P.driveMin)} <small style="display:block;width:100%">≈ ${q.kmDay} км на добу (9 год × ~62 км/год)</small>`)}
                         ${kv("Рух з відпочинком водія", hrs(q.move))}
                         ${P.borders.length ? kv("Черги на кордонах", `${hrs(q.qLo)} – ${hrs(q.qHi)}<small style="display:block;width:100%">${esc(P.borders.join(" · "))}</small>`) : kv("Черги на кордонах", "немає (лише ЄС)")}
                         ${kv("Там", `<span class="fc-chip">${fmtDT(d.arrive)} – ${fmtDT(d.arriveMax)}</span>`)}
                         ${kv("Розвантаження + розмитнення", hrs(q.UNLOAD))}
-                        ${kv("Завантаження зворотного", hrs(q.LOAD))}
-                        ${kv("Дорога назад", `${hrs(q.move)} + черги`)}
-                        ${kv("В'їзд в Україну", `${hrs(q.uaLo)} – ${hrs(q.uaHi)}`)}
+                        <div class="fd-stage">Назад — з імпортом в Україну</div>
+                        ${kv("Завантаження", hrs(q.LOAD))}
+                        ${kv("Дорога назад", `${hrs(q.move)}${P.borders.length ? ` + черги ${hrs(q.qLo)} – ${hrs(q.qHi)}` : ""}`)}
+                        ${kv("В'їзд в Україну", `${hrs(q.uaLo)} – ${hrs(q.uaHi)} <small style="display:block;width:100%">на в'їзд єЧерги немає</small>`)}
                         ${kv("Знову в Україні", `<span class="fc-chip good">${fmtDT(d.back)} – ${fmtDT(d.backMax)}</span>`)}
-                        <small>Як у «Карті маршруту» запиту: перерва 45 хв кожні 4,5 год, до 9 (10) год за кермом на добу, відпочинок 9–11 год, тижневий 45 год; черга на кордоні з Україною 6–36 год, на інших поза ЄС — 3–12 год. Відстань — по прямій між точками маршруту ×1,2.</small></section>`; })()}
+                        <small>Норми ЄС 561/2006: до 9 год за кермом на добу (двічі на тиждень — 10), перерва 45 хв кожні 4,5 год, відпочинок 11 год (тричі на тиждень — 9), тижневий 45 год. Відстань — по прямій між точками маршруту ×1,35 (похибка ~10%).</section>`; })()}
                     <section><h4>Транспорт</h4>
                         ${kv("Тягач / причіп", `<span class="fc-tag">${esc(t.tractor || "")}${t.trailer ? " / " + esc(t.trailer) : ""}</span>`)}
                         ${kv("Кузов", esc(nice(t.trailer_body || "")))}
