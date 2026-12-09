@@ -4,7 +4,8 @@
 --  • Керівник контейнерного відділу (Контейнерний + Керівник) — усі запити свого відділу.
 --  • Інші люди контейнерного відділу — лише запити, де вони стоять як Sales.
 --  • Будь-хто (з будь-якого відділу), кого додали в запит як Sales або Логіста, — бачить цей запит.
---  • Авто-відділ: звичайні працівники запитів контейнерного відділу НЕ бачать;
+--  • Авто-відділ: кожен бачить лише свої запити (де він Sales або Логіст);
+--    логісти — ще й нові запити, де логістів поки не призначено;
 --    керівники / адміни без позначки «Контейнерний» (напр. комерційний директор обох відділів) — бачать усі.
 -- Запустити: Supabase → SQL Editor → New query → вставити все → Run. Можна повторно.
 -- ================================================================
@@ -42,9 +43,14 @@ begin
         return is_cont_req and me_roles ~ '(^|[^a-z_])(head|admin)([^a-z_]|$)';
     end if;
 
-    -- авто-відділ
-    if not is_cont_req then return true; end if;
-    return me_roles ~ '(^|[^a-z_])(head|admin|dev)([^a-z_]|$)' or me_role in ('head', 'admin');
+    -- авто-відділ: керівник / адмін — усі запити (і контейнерні теж)
+    if me_roles ~ '(^|[^a-z_])(head|admin|dev)([^a-z_]|$)' or me_role in ('head', 'admin') then return true; end if;
+    if is_cont_req then return false; end if;
+    -- логіст бачить ще й запит авто-відділу, де логістів ПОКИ не призначено (щоб новий запит не загубився)
+    if (me_roles ~ '(^|[^a-z_])logist([^a-z_]|$)' or me_role = 'logist')
+       and p_log_id is null and coalesce(array_length(p_log_ids, 1), 0) = 0 then return true; end if;
+    -- інакше — лише свої (де я Sales або Логіст — перевірено вище)
+    return false;
 end;
 $$;
 grant execute on function public.request_visible(text, text[], text, text[]) to authenticated;
