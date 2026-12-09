@@ -344,9 +344,15 @@
         const borderDays = outBorders.length, borderDaysBack = via.borders.length;
         // дорога днями: км / 500 + по пів дня на кожен кордон поза ЄС, округлено вгору;
         // тижневий відпочинок (двохдобовий відстій, 45 год) після кожних 6 діб за кермом — +2 дні
-        const daysFor = (k, nb) => { const road = Math.max(1, Math.ceil(k / KM_DAY + nb * 0.5)); const rest = Math.floor((road - 1) / 6) * 2; return { road, rest, all: road + rest }; };
+        // окремо й прозоро: дні за кермом = ↑(км / 500); кордони = ↑(кількість / 2); відстій 2 дні — якщо за кермом більше 6 діб
+        const daysFor = (k, nb) => {
+            const drive = Math.max(1, Math.ceil(k / KM_DAY));
+            const border = Math.ceil(nb / 2);
+            const rest = Math.floor((drive - 1) / 6) * 2;
+            return { drive, border, rest, all: drive + border + rest };
+        };
         const out = daysFor(km, borderDays), bk = daysFor(kmBack, borderDaysBack);
-        const roadDays = out.road, restDays = out.rest, driveDays = out.all, driveDaysBack = bk.all;
+        const roadDays = out.drive, restDays = out.rest, driveDays = out.all, driveDaysBack = bk.all;
         const crossed = t.passed_at ? new Date(t.passed_at) : parseWhen(t.entry_at) || new Date();
         const day0 = dayStart(crossed);
         const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
@@ -365,7 +371,7 @@
         return {
             km, kmBack, driveMin: Math.round(driveMin), borders: outBorders, bordersBack: via.borders, startedAbroad: atSarp || atTurkey,
             arrive, arriveMax: arrive, back, backMax: back, freeThere, depart, atBorder, free,
-            days: { drive: driveDays, driveBack: driveDaysBack, restBack: bk.rest, road: roadDays, rest: restDays, borders: borderDays, bordersBack: borderDaysBack, queue: queueDays, kmDay: KM_DAY,
+            days: { drive: driveDays, wheel: out.drive, bDays: out.border, wheelBack: bk.drive, bDaysBack: bk.border, driveBack: driveDaysBack, restBack: bk.rest, road: roadDays, rest: restDays, borders: borderDays, bordersBack: borderDaysBack, queue: queueDays, kmDay: KM_DAY,
                 wkThere: weekend(arrive, depart), wkUa: weekend(addDays(back, 1), free) },
         };
     }
