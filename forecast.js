@@ -174,11 +174,9 @@ const FC = (() => {
     }
     function msWire(id) {
         const el = $("#" + id);
-        const msSoon = () => { clearTimeout(MS_T); MS_T = setTimeout(apply, 250); };
         el.addEventListener("change", (e) => {
             if (!e.target.matches(".fc-ms-list input")) return;
             msSet(id, [...el.querySelectorAll(".fc-ms-list input:checked")].map((c) => c.value));
-            msSoon(); // одразу шукаємо, без «Знайти»
         });
         el.querySelector(".fc-ms-q").addEventListener("input", (e) => {
             const q = e.target.value.trim().toLowerCase();
@@ -187,10 +185,9 @@ const FC = (() => {
         el.addEventListener("click", (e) => {
             if (e.target.closest("[data-ms-all]")) msSet(id, [...el.querySelectorAll(".fc-ms-it")].filter((it) => it.style.display !== "none").map((it) => it.querySelector("input").value));
             if (e.target.closest("[data-ms-none]")) msSet(id, []);
-            if (e.target.closest("[data-ms-all],[data-ms-none]")) msSoon();
-            if (e.target.closest("[data-ms-ok]")) { el.open = false; apply(); }
+            if (e.target.closest("[data-ms-ok]")) el.open = false;
         });
-        el.addEventListener("toggle", () => { if (!el.open) apply(); else el.querySelector(".fc-ms-q").focus(); });
+        el.addEventListener("toggle", () => { if (el.open) el.querySelector(".fc-ms-q").focus(); });
         document.addEventListener("click", (e) => { if (el.open && !el.contains(e.target)) el.open = false; });
     }
     // Пункти пропуску — лише для обраного кордону; з кількістю машин
@@ -279,6 +276,7 @@ const FC = (() => {
     const DEFAULTS = { fExit: "", fCp: [], fDest: [], fReg: [], fCity: "", fBackFrom: "", fBackTo: "", fArrFrom: "", fArrTo: "", fBody: [], fLoad: "loaded", fProb: "0", fState: "", fUa: true, fFura: false, fPhone: false, fOwn: false, fFresh: true, fCheck: false, fQ: "", fSort: "back" };
 
     function apply() {
+        $("#fcGo")?.classList.remove("pending");
         const F = readF();
         try { localStorage.setItem(LAST_KEY, JSON.stringify(F)); } catch (e) { /* без пам'яті */ }
         const q = F.fQ.trim().toLowerCase().replace(/\s+/g, "");
@@ -635,8 +633,6 @@ const FC = (() => {
         // Пошук одразу, без кнопки «Знайти»: текст — після паузи у введенні, дати — одразу
         let tq = 0;
         const soon = () => { clearTimeout(tq); tq = setTimeout(apply, 350); };
-        ["fQ", "fCity"].forEach((id) => $("#" + id).addEventListener("input", soon));
-        ["fBackFrom", "fBackTo", "fArrFrom", "fArrTo"].forEach((id) => $("#" + id).addEventListener("change", apply));
         // Фільтр стовпчика (як у Lardi): пошук + сортування від меншого до більшого / навпаки
         const pop = $("#fcCPop"); let popCol = null;
         document.body.appendChild(pop);
@@ -685,7 +681,11 @@ const FC = (() => {
         $("#fDest").addEventListener("change", () => { const keep = msGet("fReg"); fillRegs(); msSet("fReg", keep); });
         $("#fDest").addEventListener("click", (e) => { if (e.target.closest("[data-ms-all],[data-ms-none]")) setTimeout(() => { const keep = msGet("fReg"); fillRegs(); msSet("fReg", keep); }); });
         $("#fExit").addEventListener("change", () => { const keep = msGet("fCp"); fillCps(); msSet("fCp", keep.filter((v) => [...document.querySelectorAll("#fCp .fc-ms-list input")].some((c) => c.value === v))); });
-        ["fSort", "fLoad", "fState", "fProb", "fExit", "fUa", "fFura", "fPhone", "fOwn", "fFresh", "fCheck"].forEach((id) => $("#" + id).addEventListener("change", apply));
+        // Шукаємо лише за кнопкою «Знайти» (або Enter); поки є незастосовані зміни — кнопка підсвічена
+        const dirty = () => $("#fcGo").classList.add("pending");
+        $("#fcForm").addEventListener("change", dirty);
+        $("#fcForm").addEventListener("input", dirty);
+        $("#fcForm").addEventListener("click", (e) => { if (e.target.closest("[data-ms-all],[data-ms-none]")) dirty(); });
 
         try {
             await load();
