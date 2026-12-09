@@ -44,8 +44,8 @@ const FC = (() => {
     const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     const PAGE = 200;
 
-    let L = null, ROWS = [], SHOWN = [], LIMIT = PAGE, SYNC = null;
-    const FIELDS = ["fExit", "fCp", "fDest", "fCity", "fBackFrom", "fBackTo", "fArrFrom", "fArrTo", "fBody", "fLoad", "fProb", "fState", "fUa", "fFura", "fPhone", "fOwn", "fQ", "fSort"];
+    let L = null, ROWS = [], SHOWN = [], LIMIT = PAGE, SYNC = null, OPEN = null;
+    const FIELDS = ["fExit", "fCp", "fDest", "fCity", "fBackFrom", "fBackTo", "fArrFrom", "fArrTo", "fBody", "fLoad", "fProb", "fState", "fUa", "fFura", "fPhone", "fOwn", "fFresh", "fQ", "fSort"];
     const SAVED_KEY = "fura_radar_filters";
     const LAST_KEY = "fura_radar_last";
 
@@ -97,7 +97,7 @@ const FC = (() => {
                 return r.data || [];
             }),
             inChunks(forms, 150, async (part) => (await sbClient.from("carriers")
-                .select("id, name, edrpou, phone_1, phone_2, contact_person_1, contact_person_2, region_ukr, city, destinations, logo_url")
+                .select("id, name, edrpou, phone_1, phone_2, contact_person_1, contact_person_2, region_ukr, city, destinations, logo_url, trailer_type, volume, tonnage, fleet_params, profile_url")
                 .in("edrpou", part)).data || []),
         ]);
         const R = new Map();
@@ -144,7 +144,7 @@ const FC = (() => {
             if (el.type === "checkbox") el.checked = !!o[id]; else el.value = o[id];
         });
     }
-    const DEFAULTS = { fExit: "", fCp: "", fDest: "", fCity: "", fBackFrom: "", fBackTo: "", fArrFrom: "", fArrTo: "", fBody: "", fLoad: "loaded", fProb: "0", fState: "", fUa: true, fFura: false, fPhone: false, fOwn: false, fQ: "", fSort: "back" };
+    const DEFAULTS = { fExit: "", fCp: "", fDest: "", fCity: "", fBackFrom: "", fBackTo: "", fArrFrom: "", fArrTo: "", fBody: "", fLoad: "loaded", fProb: "0", fState: "", fUa: true, fFura: false, fPhone: false, fOwn: false, fFresh: true, fQ: "", fSort: "back" };
 
     function apply() {
         const F = readF();
@@ -155,6 +155,7 @@ const FC = (() => {
         const minP = Number(F.fProb) || 0;
         const d = (v) => (v ? new Date(v + "T00:00:00") : null);
         const bF = d(F.fBackFrom), bT = d(F.fBackTo), aF = d(F.fArrFrom), aT = d(F.fArrTo);
+        const today = dayStart(new Date());
         const out = [];
         for (const x of ROWS) {
             const t = x.t;
@@ -187,6 +188,7 @@ const FC = (() => {
                 pick = alt;
             }
             const dates = pick ? datesFor(x, pick.country) : { arrive: null, back: null };
+            if (F.fFresh && dates.back && dates.back < today) continue; // мав уже повернутись — ймовірно, вже в новому рейсі
             if ((bF || bT) && !dates.back) continue;
             if (bF && dates.back < bF) continue;
             if (bT && dates.back > bT) continue;
@@ -220,7 +222,7 @@ const FC = (() => {
         const link = window.furaCarrierPopup?.link
             ? window.furaCarrierPopup.link(name, { id: c?.id, code: t.edrpou, name })
             : esc(name);
-        return `<div class="fc-r tone-${tone}${x.passed ? " passed" : ""}">
+        return `<div class="fc-r tone-${tone}${x.passed ? " passed" : ""}${OPEN === x ? " sel" : ""}" data-i="${SHOWN.indexOf(x)}">
             <div class="fc-c c-route"><b>${esc(route)}</b>${p ? `<span class="fc-p">${p}%</span>` : ""}<small>${x.passed ? "проїхав кордон" : "у черзі"}</small></div>
             <div class="fc-c">${x.passed ? `<b>${fmtDT(x.crossed)}</b><small>проїхав</small>` : `<b>${fmtDT(x.crossed)}</b><small>в'їзд на кордон</small>${x.reg ? `<small>у черзі з ${fmt(x.reg)}${x.crossed ? ` · ${Math.max(0, Math.round((x.crossed - x.reg) / DAY))} дн` : ""}</small>` : ""}`}</div>
             <div class="fc-c"><i class="bx bxs-truck"></i> <b>${esc(nice(t.trailer_body || "—"))}</b><small>${x.empty ? "порожній" : "з вантажем"}</small></div>
@@ -243,6 +245,68 @@ const FC = (() => {
             (SHOWN.length > LIMIT ? `<button type="button" class="fc-btn ghost fc-moreb" id="fcMore">Показати ще ${Math.min(PAGE, SHOWN.length - LIMIT)} з ${SHOWN.length - LIMIT}</button>` : "");
         $("#fcMore")?.addEventListener("click", () => { LIMIT += PAGE; render(); });
     }
+
+
+    /* ---------- Панель праворуч (як у Lardi): усе про машину й перевізника ---------- */
+    const kv = (k, v) => (v ? `<div class="fd-kv"><span>${esc(k)}</span><b>${v}</b></div>` : "");
+    const chips = (v) => String(v || "").split(/[;,]/).map((x) => x.trim()).filter(Boolean).map((x) => `<span class="fd-chip">${esc(x)}</span>`).join(" ");
+    function openDrawer(x) {
+        OPEN = x;
+        document.querySelectorAll(".fc-r.sel").forEach((r) => r.classList.remove("sel"));
+        document.querySelector(`.fc-r[data-i="${SHOWN.indexOf(x)}"]`)?.classList.add("sel");
+        const t = x.t, c = x.c, f = x.f;
+        const name = c?.name || t.carrier || "—";
+        const same = ROWS.filter((y) => y.k && y.k === x.k && y.t.tractor !== t.tractor);
+        const phones = c ? [[c.contact_person_1, c.phone_1], [c.contact_person_2, c.phone_2]].filter(([, ph]) => String(ph || "").replace(/\D/g, "").length >= 9) : [];
+        const fleet = String(c?.fleet_params || "").split("\n").map((l) => l.trim()).filter(Boolean);
+        $("#fcDrawer").innerHTML = `
+            <div class="fd-head"><button type="button" class="fd-x" data-close title="Закрити"><i class="bx bx-chevron-right"></i></button>
+                <b>${esc(t.tractor || "")}</b><span>${x.passed ? "проїхав кордон" : "у черзі"}</span>
+                ${c ? `<button type="button" class="fc-btn" data-card="${esc(c.id)}"><i class="bx bx-id-card"></i> Картка перевізника</button>` : ""}</div>
+            <div class="fd-cols">
+                <div class="fd-col">
+                    <section><h4>Загальне</h4>
+                        ${kv("Кордон", esc(cpShort(t.checkpoint)) + ` <small>(${esc(nice(t.country || ""))})</small>`)}
+                        ${x.reg ? kv("У черзі з", fmtDT(x.reg)) : ""}
+                        ${kv(x.passed ? "Проїхав" : "В'їзд на кордон", fmtDT(x.crossed))}
+                        ${kv("Стан", x.empty ? "порожній — їде під завантаження" : "з вантажем")}
+                    </section>
+                    <section><h4>Маршрут (прогноз)</h4>
+                        <div class="fd-route"><div class="fd-pt"><i class="bx bxs-map" style="color:#2a8bd8"></i><b>Україна</b><small>виїзд через ${esc(cpShort(t.checkpoint))}</small></div>
+                        ${(f?.probs || []).slice(0, 5).map((o) => { const d = datesFor(x, o.country); return `<div class="fd-pt"><i class="bx bxs-map" style="color:#d9443b"></i><b>${esc(nice(o.country))} <span class="fd-pp">${Math.round(o.p * 100)}%</span></b>
+                            ${o.cities.length ? `<small>${esc(o.cities.join(", "))}</small>` : ""}<small>там ~${fmt(d.arrive)} · назад в Україні ~${fmt(d.back)}</small></div>`; }).join("") || `<small>Немає митних даних і напрямків у картці</small>`}</div>
+                        <small class="fd-src">${!f ? "" : f.src === "card" ? "Джерело: напрямки з картки перевізника (митних даних немає)" : f.own ? "Джерело: митні дані — цей тягач уже їздив цими напрямками" : "Джерело: митні дані перевізника"}</small>
+                    </section>
+                    <section><h4>Транспорт</h4>
+                        ${kv("Тягач / причіп", `<span class="fc-tag">${esc(t.tractor || "")}${t.trailer ? " / " + esc(t.trailer) : ""}</span>`)}
+                        ${kv("Кузов", esc(nice(t.trailer_body || "")))}
+                        ${kv("Модель", esc(t.trailer_model || ""))}
+                    </section>
+                </div>
+                <div class="fd-col">
+                    <section><h4>Компанія</h4>
+                        <div class="fd-comp">${c?.logo_url ? `<img src="${esc(c.logo_url)}" alt="" />` : ""}<div>${window.furaCarrierPopup?.link ? window.furaCarrierPopup.link(name, { id: c?.id, code: t.edrpou, name }) : esc(name)}
+                            <small>${[t.edrpou && "ЄДРПОУ " + esc(t.edrpou), c && esc([c.city, c.region_ukr].filter(Boolean).join(", "))].filter(Boolean).join(" · ")}</small></div></div>
+                        ${c ? "" : `<small class="fc-nofura">Цього перевізника ще немає в FURA</small>`}
+                        ${c?.profile_url ? `<a class="fd-link" href="${esc(c.profile_url)}" target="_blank" rel="noopener">Профіль Lardi ↗</a>` : ""}
+                    </section>
+                    <section><h4>Контактна особа</h4>
+                        ${phones.length ? phones.map(([n, ph]) => `<div class="fd-ph"><i class="bx bx-user"></i><div><b>${esc(n || "—")}</b><a href="tel:${esc(String(ph).replace(/[^\d+]/g, ""))}">${esc(ph)}</a></div></div>`).join("") : `<small>Телефонів немає</small>`}
+                    </section>
+                    <section><h4>Техніка перевізника</h4>
+                        ${kv("Тип причепу", chips(c?.trailer_type))}
+                        ${kv("Об'єм", chips(c?.volume))}
+                        ${kv("Тоннаж", chips(c?.tonnage))}
+                        ${fleet.length ? `<div class="fd-fleet">${fleet.slice(0, 8).map((l) => `<div>${esc(l)}</div>`).join("")}${fleet.length > 8 ? `<small>… ще ${fleet.length - 8}</small>` : ""}</div>` : ""}
+                        ${!c ? `<small>Немає даних — перевізника немає в FURA</small>` : ""}
+                    </section>
+                    ${same.length ? `<section><h4>Ще машини цього перевізника в «Черзі» (${same.length})</h4>
+                        ${same.slice(0, 10).map((y) => `<div class="fd-same"><span class="fc-tag">${esc(y.t.tractor || "")}</span> ${esc(cpShort(y.t.checkpoint))} · ${y.passed ? "проїхав" : "в'їзд"} ${fmtDT(y.crossed)}${y.f?.probs?.[0] ? ` → ${esc(nice(y.f.probs[0].country))}` : ""}</div>`).join("")}</section>` : ""}
+                </div>
+            </div>`;
+        document.body.classList.add("fc-drawer-open");
+    }
+    function closeDrawer() { OPEN = null; document.body.classList.remove("fc-drawer-open"); document.querySelectorAll(".fc-r.sel").forEach((r) => r.classList.remove("sel")); }
 
     /* ---------- Мої фільтри ---------- */
     const getSaved = () => { try { return JSON.parse(localStorage.getItem(SAVED_KEY) || "[]") || []; } catch (e) { return []; } };
@@ -294,7 +358,18 @@ const FC = (() => {
         $("#fcSave").addEventListener("click", save);
         $("#fcReset").addEventListener("click", () => { writeF(DEFAULTS); apply(); });
         $("#fcForm").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); apply(); } });
-        ["fSort", "fLoad", "fState", "fProb", "fExit", "fDest", "fBody", "fUa", "fFura", "fPhone", "fOwn"].forEach((id) => $("#" + id).addEventListener("change", apply));
+        $("#fcRows").addEventListener("click", (e) => {
+            if (e.target.closest("a, button")) return;
+            const r = e.target.closest(".fc-r");
+            if (r) openDrawer(SHOWN[+r.dataset.i]);
+        });
+        $("#fcDrawer").addEventListener("click", (e) => {
+            if (e.target.closest("[data-close]")) closeDrawer();
+            const b = e.target.closest("[data-card]");
+            if (b) window.furaCarrierPopup?.open(b.dataset.card);
+        });
+        document.addEventListener("keydown", (e) => { if (e.key === "Escape" && OPEN && !document.querySelector(".fura-cpop-ov.active, .modal-overlay.active")) closeDrawer(); });
+        ["fSort", "fLoad", "fState", "fProb", "fExit", "fDest", "fBody", "fUa", "fFura", "fPhone", "fOwn", "fFresh"].forEach((id) => $("#" + id).addEventListener("change", apply));
 
         try {
             await load();
