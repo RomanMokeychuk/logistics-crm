@@ -25,7 +25,7 @@
         <link rel="stylesheet" href="style.css?v=202612071615" />
         <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" />
         <link rel="stylesheet" href="theme.css?v=202611302205" />
-        <link rel="stylesheet" href="forecast.css?v=12091644" />
+        <link rel="stylesheet" href="forecast.css?v=12091648" />
         <link rel="stylesheet" href="design.css?v=202612030315" />
     </head>
     <body>
@@ -60,7 +60,7 @@
                         <div class="fc-row"><label class="fc-in">Вільний в Україні з<input type="date" id="fBackFrom" /></label><label class="fc-in">по<input type="date" id="fBackTo" /></label></div>
                         <div class="fc-row"><label class="fc-in">Там з<input type="date" id="fArrFrom" /></label><label class="fc-in">по<input type="date" id="fArrTo" /></label></div>
                         <div class="fc-row">
-                            <select id="fBody"><option value="">Тип кузова — усі</option><option value="тент">Тент</option><option value="реф">Реф</option><option value="фургон">Фургон / цільномет</option><option value="платформа">Платформа</option><option value="контейнеровоз">Контейнеровоз</option><option value="цистерна">Цистерна</option><option value="автовоз">Автовоз</option><option value="самоскид">Самоскид</option></select>
+                            <details class="fc-ms" id="fBody"><summary>Тип кузова — усі</summary><div class="fc-ms-pop"><input type="search" class="fc-ms-q" placeholder="Пошук…" /><div class="fc-ms-list"></div><div class="fc-ms-foot"><button type="button" data-ms-all>усі</button><button type="button" data-ms-none>жодного</button><button type="button" class="fc-ms-ok" data-ms-ok>Готово</button></div></div></details>
                             <select id="fLoad"><option value="loaded">З вантажем</option><option value="empty">Порожні</option><option value="">Усі</option></select>
                         </div>
                         <div class="fc-row">
@@ -76,6 +76,7 @@
                             <label class="fc-chk"><input type="checkbox" id="fPhone" /> з телефоном</label>
                             <label class="fc-chk"><input type="checkbox" id="fOwn" /> ця машина вже так їздила</label>
                             <label class="fc-chk"><input type="checkbox" id="fFresh" checked /> без тих, хто вже мав повернутись</label>
+                            <label class="fc-chk"><input type="checkbox" id="fCheck" /> лише ті, кого треба пробити (немає в FURA або без телефону)</label>
                         </div>
                         <div class="fc-box">
                             <div class="fc-lbl">Місто або індекс</div>
@@ -108,7 +109,7 @@
             <div class="fc-note">Прогноз орієнтовний. Куди — за митними даними перевізника (куди і через який кордон він возив експорт, цей тягач окремо), а якщо їх немає — за напрямками з його картки. Дати — днями, з запасом: дорога ≈ 500 км на добу (+2 дні відпочинку після кожних 6 діб), кожен кордон поза ЄС +1 день; там — розмитнення й розвантаження 2 дні, завантаження 2 дні; назад — дорога, 1 день перетин кордону, 1 день до митниці, 2 дні розмитнення й розвантаження. Натисніть на рядок — розклад по етапах.</div>
         </main>
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-        <script src="forecast.js?v=12091644"></script>
+        <script src="forecast.js?v=12091648"></script>
         <script src="request-match.js?v=12091639"></script>
         <script src="shell.js?v=12091531"></script>
         <script src="notify.js?v=12091531"></script>

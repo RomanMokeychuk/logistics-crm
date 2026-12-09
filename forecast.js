@@ -51,7 +51,7 @@ const FC = (() => {
     const PAGE = 200;
 
     let L = null, ROWS = [], SHOWN = [], LIMIT = PAGE, SYNC = null, OPEN = null;
-    const FIELDS = ["fExit", "fCp", "fDest", "fReg", "fCity", "fBackFrom", "fBackTo", "fArrFrom", "fArrTo", "fBody", "fLoad", "fProb", "fState", "fUa", "fFura", "fPhone", "fOwn", "fFresh", "fQ", "fSort"];
+    const FIELDS = ["fExit", "fCp", "fDest", "fReg", "fCity", "fBackFrom", "fBackTo", "fArrFrom", "fArrTo", "fBody", "fLoad", "fProb", "fState", "fUa", "fFura", "fPhone", "fOwn", "fFresh", "fCheck", "fQ", "fSort"];
     const SAVED_KEY = "fura_radar_filters";
     const LAST_KEY = "fura_radar_last";
 
@@ -142,13 +142,13 @@ const FC = (() => {
 
 
     /* ---------- Вибір кількох значень (пункти пропуску, країни) ---------- */
-    const MS_PH = { fCp: "Усі пункти пропуску", fDest: "Будь-яка країна", fReg: "Усі регіони" };
+    const MS_PH = { fCp: "Усі пункти пропуску", fDest: "Будь-яка країна", fReg: "Усі регіони", fBody: "Тип кузова — усі" };
     const msGet = (id) => { try { return JSON.parse($("#" + id).dataset.v || "[]"); } catch (e) { return []; } };
     function msSet(id, vals) {
         const el = $("#" + id);
         const arr = Array.isArray(vals) ? vals : vals ? [vals] : [];
         el.dataset.v = JSON.stringify(arr);
-        const label = (v) => (id === "fDest" ? nice(v) : id === "fReg" ? regLabel(v) : v);
+        const label = (v) => (id === "fDest" ? nice(v) : id === "fReg" ? regLabel(v) : id === "fBody" ? ({ фургон: "Фургон", платформ: "Платформа", контейнер: "Контейнеровоз", цистерн: "Цистерна", бортов: "Бортовий" }[v] || nice(v)) : v);
         el.querySelector("summary").textContent = arr.length ? (arr.length <= 2 ? arr.map(label).join(", ") : `${label(arr[0])} + ще ${arr.length - 1}`) : MS_PH[id];
         el.classList.toggle("on", arr.length > 0);
         el.querySelectorAll(".fc-ms-list input").forEach((c) => { c.checked = arr.includes(c.value); });
@@ -197,6 +197,10 @@ const FC = (() => {
         msOptions("fDest", [...dn.entries()].sort((a, b) => a[0].localeCompare(b[0], "uk")).map(([v, c]) => ({ v, label: nice(v), n: c })));
         fillCps();
         fillRegs();
+        // кузови — з «Черги», з кількістю машин
+        const BODY = [["тент", "Тент"], ["реф", "Реф"], ["ізотерм", "Ізотерм"], ["фургон", "Фургон / цільномет"], ["платформ", "Платформа"], ["контейнер", "Контейнеровоз"],
+            ["цистерн", "Цистерна"], ["автовоз", "Автовоз"], ["самоскид", "Самоскид"], ["зерновоз", "Зерновоз"], ["лісовоз", "Лісовоз"], ["бортов", "Бортовий"], ["трал", "Трал"]];
+        msOptions("fBody", BODY.map(([v, label]) => ({ v, label, n: ROWS.filter((x) => String(x.t.trailer_body || "").toLowerCase().includes(v)).length })).filter((o) => o.n));
     }
 
 
@@ -254,11 +258,11 @@ const FC = (() => {
             const el = $("#" + id);
             if (!(id in o)) return;
             // старі збережені фільтри: країна була одним рядком, пункт — довільним текстом
-            if (MS_PH[id]) { msSet(id, Array.isArray(o[id]) ? o[id] : id === "fDest" && o[id] ? [o[id]] : []); return; }
+            if (MS_PH[id]) { msSet(id, Array.isArray(o[id]) ? o[id] : (id === "fDest" || id === "fBody") && o[id] ? [o[id]] : []); return; }
             if (el.type === "checkbox") el.checked = !!o[id]; else el.value = o[id];
         });
     }
-    const DEFAULTS = { fExit: "", fCp: [], fDest: [], fReg: [], fCity: "", fBackFrom: "", fBackTo: "", fArrFrom: "", fArrTo: "", fBody: "", fLoad: "loaded", fProb: "0", fState: "", fUa: true, fFura: false, fPhone: false, fOwn: false, fFresh: true, fQ: "", fSort: "back" };
+    const DEFAULTS = { fExit: "", fCp: [], fDest: [], fReg: [], fCity: "", fBackFrom: "", fBackTo: "", fArrFrom: "", fArrTo: "", fBody: [], fLoad: "loaded", fProb: "0", fState: "", fUa: true, fFura: false, fPhone: false, fOwn: false, fFresh: true, fCheck: false, fQ: "", fSort: "back" };
 
     function apply() {
         const F = readF();
@@ -267,6 +271,7 @@ const FC = (() => {
         const cps = new Set(F.fCp || []);
         const dests = new Set(F.fDest || []);
         const regs = new Set(F.fReg || []);
+        const bodies = new Set((F.fBody || []).map((b) => String(b).toLowerCase()));
         const city = F.fCity.trim().toLowerCase();
         const minP = Number(F.fProb) || 0;
         const d = (v) => (v ? new Date(v + "T00:00:00") : null);
@@ -282,7 +287,9 @@ const FC = (() => {
             if (F.fState === "passed" && !x.passed) continue;
             if (F.fExit && String(t.country || "").trim() !== F.fExit) continue;
             if (cps.size && !cps.has(cpShort(t.checkpoint))) continue;
-            if (F.fBody && !String(t.trailer_body || "").toLowerCase().includes(F.fBody)) continue;
+            if (bodies.size && ![...bodies].some((b) => String(t.trailer_body || "").toLowerCase().includes(b))) continue;
+            const hasPhone = !!(x.c && [x.c.phone_1, x.c.phone_2].some((p) => String(p || "").replace(/\D/g, "").length >= 9));
+            if (F.fCheck && x.c && hasPhone) continue; // «треба пробити»: немає в FURA або немає телефону
             if (F.fFura && !x.c) continue;
             if (F.fPhone && !(x.c && [x.c.phone_1, x.c.phone_2].some((p) => String(p || "").replace(/\D/g, "").length >= 9))) continue;
             if (F.fOwn && !x.f?.own) continue;
@@ -357,7 +364,7 @@ const FC = (() => {
             <div class="fc-c"><span class="fc-tag">${esc(t.tractor || "")}${t.trailer ? " / " + esc(t.trailer) : ""}</span>${t.trailer_model ? `<small>${esc(t.trailer_model)}</small>` : ""}</div>
             <div class="fc-c">${pick ? `<span class="fc-chip">там ~${fmt(x.dates.arrive)}</span><span class="fc-chip good">вільний там ~${fmt(x.dates.freeThere)}</span><span class="fc-chip">в Україні ~${fmt(x.dates.back)}</span><span class="fc-chip good">вільний в UA ~${fmt(x.dates.free)}</span>${x.dates.plan ? `<small>≈ ${x.dates.plan.km.toLocaleString("uk-UA")} км в один бік</small>` : ""}` : "—"}</div>
             <div class="fc-c c-contact"><div class="fc-cname">${ava(name, c?.logo_url)}${link}</div>
-                ${c ? "" : `<small class="fc-nofura">немає в FURA</small>`}
+                ${!c ? `<span class="fc-probe">🔍 пробити — немає в FURA</span>` : !phones.length ? `<span class="fc-probe">🔍 пробити — немає телефону</span>` : ""}
                 ${phones.map(([n, ph]) => `<small>${n ? esc(n) + ": " : ""}<a href="tel:${esc(String(ph).replace(/[^\d+]/g, ""))}">${esc(ph)}</a></small>`).join("")}
                 ${c?.region_ukr ? `<small>🏠 ${esc(c.region_ukr)}</small>` : ""}</div>
         </div>`;
@@ -523,12 +530,12 @@ const FC = (() => {
             if (b) window.furaCarrierPopup?.open(b.dataset.card);
         });
         document.addEventListener("keydown", (e) => { if (e.key === "Escape" && OPEN && !document.querySelector(".fura-cpop-ov.active, .modal-overlay.active")) closeDrawer(); });
-        msWire("fCp"); msWire("fDest"); msWire("fReg");
+        msWire("fCp"); msWire("fDest"); msWire("fReg"); msWire("fBody");
         // країни змінились — оновлюємо список регіонів (лишаючи вибрані, що ще є)
         $("#fDest").addEventListener("change", () => { const keep = msGet("fReg"); fillRegs(); msSet("fReg", keep); });
         $("#fDest").addEventListener("click", (e) => { if (e.target.closest("[data-ms-all],[data-ms-none]")) setTimeout(() => { const keep = msGet("fReg"); fillRegs(); msSet("fReg", keep); }); });
         $("#fExit").addEventListener("change", () => { const keep = msGet("fCp"); fillCps(); msSet("fCp", keep.filter((v) => [...document.querySelectorAll("#fCp .fc-ms-list input")].some((c) => c.value === v))); });
-        ["fSort", "fLoad", "fState", "fProb", "fExit", "fBody", "fUa", "fFura", "fPhone", "fOwn", "fFresh"].forEach((id) => $("#" + id).addEventListener("change", apply));
+        ["fSort", "fLoad", "fState", "fProb", "fExit", "fUa", "fFura", "fPhone", "fOwn", "fFresh", "fCheck"].forEach((id) => $("#" + id).addEventListener("change", apply));
 
         try {
             await load();
