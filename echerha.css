@@ -195,3 +195,8 @@ tr:hover .eq-nolardi-btn, .eq-nolardi-btn:focus { opacity: 1; }
 .eq-nolardi-btn:hover { border-color: #f87171; color: #dc2626; background: #fef2f2; }
 @media (hover: none) { .eq-nolardi-btn { opacity: 1; } }
 .eq-chk.eq-chk-no { background: #fee2e2; color: #b91c1c; border: 0; cursor: pointer; font-family: inherit; }
+.eqc-fc { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12.5px; color: #475569; padding: 2px 0 4px 2px; }
+.eqc-fc i { font-style: normal; color: #94a3b8; font-size: 11.5px; }
+.eqc-fc.muted { color: #94a3b8; }
+.eqc-chip { background: #fff; border: 1px solid #efdcb0; border-radius: 999px; padding: 1px 8px; font-weight: 600; color: #8f6a1f; }
+.eqc-chip.good { background: #ecfdf5; border-color: #a7f3d0; color: #047857; }

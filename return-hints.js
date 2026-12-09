@@ -111,7 +111,8 @@
                 const loaded = (x) => !/порожн/i.test(x.qtype || "") && fits(x);
                 let trucks = [
                     ...t.passed.filter(loaded),
-                    ...(p.back ? [] : t.queue.filter((x) => loaded(x) && (L.parseWhen(x.entry_at)?.getTime() ?? Infinity) <= soon)),
+                    // експорт: і ті, хто ще стоїть у черзі з вантажем у країну розвантаження — повернуться пізніше
+                    ...t.queue.filter((x) => loaded(x) && (p.back || (L.parseWhen(x.entry_at)?.getTime() ?? Infinity) <= soon)),
                 ];
                 const seen = new Set();
                 trucks = trucks.filter((x) => (seen.has(x.tractor) ? false : seen.add(x.tractor)));

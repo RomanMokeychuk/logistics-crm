@@ -9,7 +9,7 @@
     if (!document.querySelector('link[href^="echerha.css"]')) {
         const l = document.createElement("link");
         l.rel = "stylesheet";
-        l.href = "echerha.css?v=202610241650";
+        l.href = "echerha.css?v=202612091525";
         document.head.appendChild(l);
     }
     const esc = (s) =>
@@ -19,6 +19,37 @@
         return m ? `${m[3]}.${m[2]}${m[4] ? " " + m[4] : ""}` : "—";
     };
     let seq = 0;
+
+    // Прогноз рейсу бере ядро підбору з request-match.js (та сама логіка, що й «Зворотні»)
+    let libP = null;
+    function lib() {
+        if (window.furaQueueMatch?.lib) return Promise.resolve(window.furaQueueMatch.lib);
+        if (!libP) libP = new Promise((res) => {
+            const sc = document.createElement("script");
+            sc.src = "request-match.js?v=202612091525";
+            sc.onload = () => res(window.furaQueueMatch?.lib || null);
+            sc.onerror = () => res(null);
+            document.head.appendChild(sc);
+        });
+        return libP;
+    }
+    async function exportRoutes(variants) {
+        let r = await client.from("carrier_routes").select("edrpou, country, records, border, borders, cities, plates").eq("direction", "Експорт").in("edrpou", variants);
+        if (r.error) r = await client.from("carrier_routes").select("edrpou, country, records, border, plates").eq("direction", "Експорт").in("edrpou", variants);
+        return r.data || [];
+    }
+    const nice = (c) => { const x = String(c || "").toLowerCase(); return x.charAt(0).toUpperCase() + x.slice(1); };
+    const fmt = (d) => d.toLocaleDateString("uk-UA", { day: "2-digit", month: "2-digit" });
+    function forecastHtml(f) {
+        if (!f) return `<div class="eqc-fc muted">Куди їде — невідомо: немає митних даних і напрямків у картці.</div>`;
+        const where = `${esc(nice(f.country))}${f.cities.length ? ` (${esc(f.cities.join(", "))})` : ""}`;
+        const sure = f.src === "card" ? "за напрямками в картці" : f.own ? "ця машина вже так їздила" : f.conf >= 0.6 ? "часто туди возить" : "найімовірніше";
+        return `<div class="eqc-fc">
+            <span>→ <b>${where}</b> <i>${esc(sure)}</i>${f.alt?.length ? ` · або ${esc(f.alt.map(nice).join(", "))}` : ""}</span>
+            <span class="eqc-chip">${f.empty ? "порожній, під завантаження" : "там"} ~${fmt(f.arrive)}</span>
+            <span class="eqc-chip good">назад в Україні ~${fmt(f.back)}</span>
+        </div>`;
+    }
 
     async function renderCard(item) {
         const body = document.getElementById("carrierCardBody");
@@ -33,12 +64,15 @@
             if (!sync?.sync_id) return;
             const { data } = await client
                 .from("echerha_queue")
-                .select("checkpoint, entry_at, tractor, trailer, trailer_body, note")
+                .select("checkpoint, country, qtype, edrpou, entry_at, tractor, trailer, trailer_body, note")
                 .eq("sync_id", sync.sync_id)
                 .in("edrpou", variants)
                 .order("entry_at", { ascending: true })
                 .limit(50);
             if (my !== seq || !data?.length) return;
+            const [L, routes] = await Promise.all([lib(), exportRoutes(variants)]);
+            if (my !== seq) return;
+            const fc = (r) => { try { return L ? L.tripForecast(r, routes, item.destinations) : null; } catch (e) { return null; } };
             const box = document.createElement("div");
             box.id = "eqCardBox";
             box.className = "eqc";
@@ -51,7 +85,9 @@
                     <span class="eq-mono">${esc(r.tractor)}${r.trailer ? " / " + esc(r.trailer) : ""}</span>
                     ${r.trailer_body ? `<span class="eq-body">${esc(r.trailer_body)}</span>` : ""}
                     ${r.note ? `<span class="eq-muted">${esc(r.note)}</span>` : ""}
+                    ${L ? forecastHtml(fc(r)) : ""}
                 </div>`).join("") +
+                (L ? `<div class="eq-muted eq-sm" style="margin-top:6px">Прогноз орієнтовний: куди — за митними даними перевізника (або напрямками в картці) і пунктом виїзду; дати — дорога + ~2 дні на розвантаження й завантаження.</div>` : "") +
                 `<div class="eq-muted eq-sm" style="margin-top:6px">Дані «Черги» на ${new Date(sync.synced_at).toLocaleString("uk-UA", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</div>`;
             // під основною інформацією (Основне / Контакти / Техніка / Напрямки)
             const grid = body.querySelector(".card-grid");

@@ -217,6 +217,65 @@
         return { carriers: carriers || [], routes: routes || [], deals, feedback, exportRoutes: exportRoutes || [] };
     }
 
+
+    /* ---------- Прогноз рейсу машини з черги: куди їде, коли там, коли назад в Україні ---------- */
+    function expRow(r) {
+        return {
+            country: String(r.country || "").toUpperCase(),
+            records: r.records || 1,
+            borders: (counts(r.borders).map(([b]) => cpKey(b)).concat(r.border ? [cpKey(r.border)] : [])),
+            cities: counts(r.cities),
+            plates: new Set(String(r.plates || "").split(/[,;]\s*/).map(normPlate).filter(Boolean)),
+        };
+    }
+    // rows — експортні рейси перевізника (митні дані, expRow); t — машина з черги
+    function predictFrom(rows, t) {
+        const plate = normPlate(t.tractor), cp = cpKey(t.checkpoint), exitC = countryOfExit(t.country);
+        const w = new Map();
+        let own = false;
+        for (const r of rows) {
+            let x = r.records;
+            if (plate && r.plates.has(plate)) { x *= 4; own = true; }
+            if (cp && r.borders.includes(cp)) x *= 2;
+            const ex = EXITS[r.country];
+            if (ex && exitC && !ex.some((e) => exitC.includes(e))) x *= 0.15; // з Ягодина в Румунію не їдуть
+            const a = w.get(r.country) || { w: 0, cities: new Map() };
+            a.w += x;
+            r.cities.forEach(([c, n]) => a.cities.set(c, (a.cities.get(c) || 0) + n));
+            w.set(r.country, a);
+        }
+        const total = [...w.values()].reduce((s, a) => s + a.w, 0);
+        const sorted = [...w.entries()].sort((x, y) => y[1].w - x[1].w);
+        const [country, a] = sorted[0];
+        const cities = [...a.cities.entries()].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([c]) => c);
+        const alt = sorted.slice(1, 3).filter(([, b]) => total && b.w / total >= 0.12).map(([c]) => c);
+        return { country, conf: total ? a.w / total : 0, cities, own, alt, src: "customs" };
+    }
+    // Запасний варіант — напрямки з картки перевізника («ГРУЗІЯ;ГРЕЦІЯ - Арта, Салоніки;…»), лише ті, куди веде цей виїзд
+    function predictFromCard(destStr, t) {
+        const exitC = countryOfExit(t.country);
+        const list = String(destStr || "").split(";").map((x) => {
+            const i = x.indexOf("-");
+            return { country: (i >= 0 ? x.slice(0, i) : x).trim().toUpperCase(), cities: (i >= 0 ? x.slice(i + 1) : "").split(",").map((c) => c.trim()).filter(Boolean) };
+        }).filter((x) => x.country && !isUA(x.country));
+        const ok = list.filter((x) => { const ex = EXITS[x.country]; return !ex || !exitC || ex.some((e) => exitC.includes(e)); });
+        if (!ok.length) return null;
+        return { country: ok[0].country, conf: 1 / ok.length, cities: ok[0].cities.slice(0, 3), own: false, alt: ok.slice(1, 3).map((x) => x.country), src: "card" };
+    }
+    // Повний прогноз: country — куди; arrive — орієнтовно там; back — орієнтовно знову в Україні (на кордоні)
+    function tripForecast(t, exportRows, destStr) {
+        const rows = (exportRows || []).map(expRow);
+        const pred = (rows.length ? predictFrom(rows, t) : null) || predictFromCard(destStr, t);
+        if (!pred) return null;
+        const crossed = t.passed_at ? new Date(t.passed_at) : parseWhen(t.entry_at) || new Date();
+        const T = TRANSIT[pred.country] ?? 3;
+        const empty = /порожн/i.test(t.qtype || "");
+        // там: дорога від кордону; назад: + розвантаження / завантаження (~2 дні) + дорога назад
+        const arrive = dayStart(new Date(crossed.getTime() + T * DAY));
+        const back = dayStart(new Date(crossed.getTime() + (2 * T + 2) * DAY));
+        return { ...pred, crossed, arrive, back, T, empty };
+    }
+
     /* ---------- Оцінка ---------- */
 
     function rank(trucks, ctx, p) {
@@ -242,13 +301,7 @@
         (ctx.exportRoutes || []).forEach((r) => {
             const k = keyCode(r.edrpou);
             const list = exp.get(k) || [];
-            list.push({
-                country: String(r.country || "").toUpperCase(),
-                records: r.records || 1,
-                borders: (counts(r.borders).map(([b]) => cpKey(b)).concat(r.border ? [cpKey(r.border)] : [])),
-                cities: counts(r.cities),
-                plates: new Set(String(r.plates || "").split(/[,;]\s*/).map(normPlate).filter(Boolean)),
-            });
+            list.push(expRow(r));
             exp.set(k, list);
         });
         const loadCity = simple(String((p.r || current?.r)?.load_address || "").split(/[,(]/)[0]);
@@ -256,25 +309,7 @@
         // Куди, ймовірно, їде машина з вантажем: її власні рейси > рейси перевізника через цей кордон > усі рейси перевізника
         function predict(t) {
             const rows = exp.get(keyCode(t.edrpou)) || [];
-            if (!rows.length) return null;
-            const plate = normPlate(t.tractor), cp = cpKey(t.checkpoint), exitC = countryOfExit(t.country);
-            const w = new Map();
-            let own = false;
-            for (const r of rows) {
-                let x = r.records;
-                if (plate && r.plates.has(plate)) { x *= 4; own = true; }
-                if (cp && r.borders.includes(cp)) x *= 2;
-                const ex = EXITS[r.country];
-                if (ex && exitC && !ex.some((e) => exitC.includes(e))) x *= 0.15; // з Ягодина в Румунію не їдуть
-                const a = w.get(r.country) || { w: 0, cities: new Map() };
-                a.w += x;
-                r.cities.forEach(([c, n]) => a.cities.set(c, (a.cities.get(c) || 0) + n));
-                w.set(r.country, a);
-            }
-            const total = [...w.values()].reduce((s, a) => s + a.w, 0);
-            const [country, a] = [...w.entries()].sort((x, y) => y[1].w - x[1].w)[0];
-            const cities = [...a.cities.entries()].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([c]) => c);
-            return { country, conf: total ? a.w / total : 0, cities, own };
+            return rows.length ? predictFrom(rows, t) : null;
         }
 
         // Кожна машина: коли орієнтовно зможе бути на завантаженні
@@ -879,6 +914,6 @@
     });
 
     // Те саме ядро підбору — для «↩ Зворотні» (return-hints.js): підказки по всіх запитах логіста
-    const lib = { EXITS, TRANSIT, paramsOf, loadTrucks, loadContext, rank, parseWhen, normPlate, cpKey, cpShort, keyCode, nice, fmtDay, fmtDT, firstName, greet, phoneD, isUA };
+    const lib = { EXITS, TRANSIT, tripForecast, paramsOf, loadTrucks, loadContext, rank, parseWhen, normPlate, cpKey, cpShort, keyCode, nice, fmtDay, fmtDT, firstName, greet, phoneD, isUA };
     window.furaQueueMatch = { buttonHtml, open, lib, _test: { paramsOf, rank, parseWhen, normPlate, cpKey } };
 })();
