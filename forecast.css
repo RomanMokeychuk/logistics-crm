@@ -295,3 +295,7 @@ body.fc-drawer-open .fc-colf { display: none; }
     .fc-note { font-size: 11px; line-height: 1.3; }
     .fc-tag { font-size: 12px; padding: 1px 6px; }
 }
+.fc-chip.now { color: #fff; background: #2f9e6b; border-color: #2f9e6b; }
+.fc-on .fc-in { font-weight: 700; color: #2f4f4a; }
+.fc-on .fc-in small { font-weight: 400; color: #64748b; }
+.fc-on input { border-color: #c9973a !important; background: #fffaf0 !important; }

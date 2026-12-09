@@ -50,8 +50,8 @@ const FC = (() => {
     const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     const PAGE = 200;
 
-    let L = null, ROWS = [], SHOWN = [], LIMIT = PAGE, SYNC = null, OPEN = null;
-    const FIELDS = ["fExit", "fCp", "fDest", "fReg", "fCity", "fBackFrom", "fBackTo", "fArrFrom", "fArrTo", "fBody", "fLoad", "fProb", "fState", "fUa", "fFura", "fPhone", "fOwn", "fFresh", "fCheck", "fQ", "fSort"];
+    let L = null, ROWS = [], SHOWN = [], LIMIT = PAGE, SYNC = null, OPEN = null, HIST = new Map();
+    const FIELDS = ["fExpOn", "fImpOn", "fExit", "fCp", "fDest", "fReg", "fCity", "fBackFrom", "fBackTo", "fArrFrom", "fArrTo", "fBody", "fLoad", "fProb", "fState", "fUa", "fFura", "fPhone", "fOwn", "fFresh", "fCheck", "fQ", "fSort"];
     const SAVED_KEY = "fura_radar_filters";
     const LAST_KEY = "fura_radar_last";
 
@@ -81,7 +81,7 @@ const FC = (() => {
     async function load() {
         const { data: sync } = await sbClient.from("echerha_sync").select("sync_id, synced_at").eq("id", 1).maybeSingle();
         SYNC = sync;
-        const since = new Date(Date.now() - 20 * DAY).toISOString();
+        const since = new Date(Date.now() - 60 * DAY).toISOString();
         const [queue, passed] = await Promise.all([
             pageAll(() => {
                 let q = sbClient.from("echerha_queue").select(COLS + ", reg_at").not("edrpou", "is", null);
@@ -90,6 +90,9 @@ const FC = (() => {
             pageAll(() => sbClient.from("echerha_passed").select(COLS + ", passed_at").not("edrpou", "is", null).gte("passed_at", since).order("passed_at", { ascending: false })).catch(() => []),
         ]);
         // один тягач — один рядок (свіжіший запис)
+        // історія виїздів кожного тягача (усі записи «проїхав»), щоб бачити його попередні рейси
+        HIST = new Map();
+        passed.forEach((t) => { const k = String(t.tractor || "").toUpperCase(); if (!k) return; (HIST.get(k) || HIST.set(k, []).get(k)).push({ at: new Date(t.passed_at), cp: t.checkpoint, country: t.country }); });
         const seen = new Set();
         const trucks = [...queue, ...passed].filter((t) => { const k = String(t.tractor || "").toUpperCase(); if (!k || seen.has(k)) return false; seen.add(k); return true; });
 
@@ -118,7 +121,12 @@ const FC = (() => {
             let f = null;
             try { f = L.tripForecast(t, R.get(k) || [], c?.destinations || ""); } catch (e) { f = null; }
             const crossed = t.passed_at ? new Date(t.passed_at) : L.parseWhen(t.entry_at);
-            return { t, c, f, k, crossed, passed: !!t.passed_at, empty: /порожн/i.test(t.qtype || ""), reg: t.reg_at ? L.parseWhen(t.reg_at) : null };
+            const hist = (HIST.get(String(t.tractor || "").toUpperCase()) || []).filter((h) => !crossed || h.at < crossed - DAY / 2).sort((a, b) => b.at - a.at);
+            // звичний цикл: середній інтервал між виїздами (від 5 днів — коротші вважаємо дублем)
+            const pts = [crossed, ...hist.map((h) => h.at)].filter(Boolean).sort((a, b) => b - a);
+            const gaps = []; for (let i = 1; i < pts.length; i++) { const g = (pts[i - 1] - pts[i]) / DAY; if (g >= 5) gaps.push(g); }
+            const cycle = gaps.length ? Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length) : null;
+            return { t, c, f, k, crossed, hist, cycle, passed: !!t.passed_at, empty: /порожн/i.test(t.qtype || ""), reg: t.reg_at ? L.parseWhen(t.reg_at) : null };
         });
         fillSelects();
     }
@@ -127,13 +135,13 @@ const FC = (() => {
     function datesFor(x, country) {
         if (!x.crossed) return { arrive: null, back: null };
         const plan = L.tripPlan ? L.tripPlan(x.t, country) : null;
-        if (plan) return { arrive: plan.arrive, arriveMax: plan.arriveMax, back: plan.back, backMax: plan.backMax, free: plan.free, freeThere: plan.freeThere, plan };
+        if (plan) return { arrive: plan.arrive, arriveMax: plan.arriveMax, back: plan.back, backMax: plan.backMax, free: plan.free, freeThere: plan.freeThere, depart: plan.depart, plan };
         // немає координат (Кіпр, Британія — пороми): ті самі правила — 2 робочі дні там, 2 на завантаження, 1 день кордон, 1+2 в Україні
         const T = Math.ceil(L.TRANSIT[country] ?? 3);
         const add = (d, n) => dayStart(new Date(d.getTime() + n * DAY));
         const work = (d, n) => { let z = d, k = 0; while (k < n) { z = add(z, 1); const w = z.getDay(); if (w && w !== 6) k++; } return z; };
         const a = add(x.crossed, T), ft = work(a, 2), dep = work(ft, 2), b = add(dep, T + 1), fr = work(add(b, 1), 2);
-        return { arrive: a, arriveMax: a, back: b, backMax: b, free: fr, freeThere: ft, plan: null };
+        return { arrive: a, arriveMax: a, back: b, backMax: b, free: fr, freeThere: ft, depart: dep, plan: null };
     }
     const range = (a, b) => {
         if (!a) return "—";
@@ -265,7 +273,7 @@ const FC = (() => {
             if (el.type === "checkbox") el.checked = !!o[id]; else el.value = o[id];
         });
     }
-    const DEFAULTS = { fExit: "", fCp: [], fDest: [], fReg: [], fCity: "", fBackFrom: "", fBackTo: "", fArrFrom: "", fArrTo: "", fBody: [], fLoad: "loaded", fProb: "0", fState: "", fUa: true, fFura: false, fPhone: false, fOwn: false, fFresh: true, fCheck: false, fQ: "", fSort: "back" };
+    const DEFAULTS = { fExpOn: "", fImpOn: "", fExit: "", fCp: [], fDest: [], fReg: [], fCity: "", fBackFrom: "", fBackTo: "", fArrFrom: "", fArrTo: "", fBody: [], fLoad: "loaded", fProb: "0", fState: "", fUa: true, fFura: false, fPhone: false, fOwn: false, fFresh: true, fCheck: false, fQ: "", fSort: "back" };
 
     function apply() {
         const F = readF();
@@ -278,6 +286,7 @@ const FC = (() => {
         const city = F.fCity.trim().toLowerCase();
         const minP = Number(F.fProb) || 0;
         const d = (v) => (v ? new Date(v + "T00:00:00") : null);
+        const eOn = d(F.fExpOn), iOn = d(F.fImpOn);
         const bF = d(F.fBackFrom), bT = d(F.fBackTo), aF = d(F.fArrFrom), aT = d(F.fArrTo);
         const today = dayStart(new Date());
         const out = [];
@@ -316,7 +325,11 @@ const FC = (() => {
                 pick = alt;
             }
             const dates = pick ? datesFor(x, pick.country) : { arrive: null, back: null };
-            if (F.fFresh && dates.free && dates.free < today) continue; // мав уже повернутись — ймовірно, вже в новому рейсі
+            // Експорт на дату: машина вже вільна в Україні на цей день (звільнилась не раніше ніж за 10 днів — інакше, мабуть, уже взяла вантаж)
+            if (eOn && !(dates.free && dates.free <= new Date(eOn.getTime() + DAY - 1) && dates.free >= new Date(eOn.getTime() - 10 * DAY))) continue;
+            // Імпорт на дату: машина там уже вільна і ще не поїхала назад
+            if (iOn && !(dates.freeThere && dates.freeThere <= new Date(iOn.getTime() + DAY - 1) && (dates.depart || dates.freeThere) >= new Date(iOn.getTime() - DAY))) continue;
+            if (F.fFresh && !eOn && dates.free && dates.free < today) continue; // мав уже повернутись — ймовірно, вже в новому рейсі
             // «вільний в Україні» (після розвантаження) — коли може взяти наш експорт
             if ((bF || bT) && !dates.free) continue;
             if (bF && dates.free < bF) continue;
@@ -331,7 +344,11 @@ const FC = (() => {
             prob: (a, b) => (b.pick?.p || 0) - (a.pick?.p || 0) || (a.dates.free?.getTime() ?? 9e15) - (b.dates.free?.getTime() ?? 9e15),
             entry: (a, b) => (a.crossed?.getTime() ?? 9e15) - (b.crossed?.getTime() ?? 9e15),
         };
-        out.sort(sorters[F.fSort] || sorters.back);
+        // під конкретну дату — спершу ті, хто звільняється найближче до неї
+        if (F.fSort === "back" && (eOn || iOn)) {
+            const tgt = (eOn || iOn).getTime(), key = (x) => (eOn ? x.dates.free : x.dates.freeThere)?.getTime() ?? 9e15;
+            out.sort((a, b) => Math.abs(key(a) - tgt) - Math.abs(key(b) - tgt) || (b.pick?.p || 0) - (a.pick?.p || 0));
+        } else out.sort(sorters[F.fSort] || sorters.back);
         if (COLF.some(Boolean)) { const kept = out.filter(colOk); out.length = 0; out.push(...kept); }
         if (COLSORT) out.sort((a, b) => { const x = colKey(a, COLSORT.col), y = colKey(b, COLSORT.col); return (x > y ? 1 : x < y ? -1 : 0) * COLSORT.dir; });
         paintColHeads();
@@ -381,7 +398,7 @@ const FC = (() => {
                 <div class="fc-bar"><i style="width:${p}%"></i></div><small>${esc(why)}</small>
                 ${others.length ? `<small>або ${others.map((o) => `${esc(nice(o.country))} ${Math.round(o.p * 100)}%`).join(", ")}</small>` : ""}` : `<small>Куди — невідомо: немає митних даних і напрямків у картці</small>`}</div>
             <div class="fc-c"><span class="fc-tag">${esc(t.tractor || "")}${t.trailer ? " / " + esc(t.trailer) : ""}</span>${t.trailer_model ? `<small>${esc(t.trailer_model)}</small>` : ""}</div>
-            <div class="fc-c">${pick ? `<span class="fc-chip">там ~${fmt(x.dates.arrive)}</span><span class="fc-chip good">вільний там ~${fmt(x.dates.freeThere)}</span><span class="fc-chip">в Україні ~${fmt(x.dates.back)}</span><span class="fc-chip good">вільний в UA ~${fmt(x.dates.free)}</span>${x.dates.plan ? `<small>≈ ${x.dates.plan.km.toLocaleString("uk-UA")} км в один бік</small>` : ""}` : "—"}</div>
+            <div class="fc-c">${pick ? `<span class="fc-chip">там ~${fmt(x.dates.arrive)}</span><span class="fc-chip good">вільний там ~${fmt(x.dates.freeThere)}</span><span class="fc-chip">в Україні ~${fmt(x.dates.back)}</span><span class="fc-chip good">вільний в UA ~${fmt(x.dates.free)}</span>${x.dates.free && x.dates.free < dayStart(new Date()) ? `<span class="fc-chip now">✓ ймовірно вже в Україні</span>` : ""}${x.hist.length ? `<small>раніше виїжджав: ${x.hist.slice(0, 3).map((h) => fmt(h.at)).join(", ")}${x.cycle ? ` · рейс ~${x.cycle} дн` : ""}</small>` : ""}${x.dates.plan ? `<small>≈ ${x.dates.plan.km.toLocaleString("uk-UA")} км в один бік</small>` : ""}` : "—"}</div>
             <div class="fc-c c-contact"><div class="fc-cname">${ava(name, c?.logo_url)}${link}</div>
                 ${!c ? `<span class="fc-probe">🔍 пробити — немає в FURA</span>` : !phones.length ? `<span class="fc-probe">🔍 пробити — немає телефону</span>` : ""}
                 ${phones.map(([n, ph]) => `<small class="fc-phl">${n ? `<span>${esc(n)}:</span>` : ""}${phIco(ph)}</small>`).join("")}
@@ -470,6 +487,10 @@ const FC = (() => {
                         ${fleet.length ? `<div class="fd-fleet">${fleet.slice(0, 8).map((l) => `<div>${esc(l)}</div>`).join("")}${fleet.length > 8 ? `<small>… ще ${fleet.length - 8}</small>` : ""}</div>` : ""}
                         ${!c ? `<small>Немає даних — перевізника немає в FURA</small>` : ""}
                     </section>
+                    <section><h4>Попередні виїзди цього тягача (60 днів)</h4>
+                        ${x.hist.length ? `${x.cycle ? `<div class="fd-kv"><span>Звичний рейс</span><b>~${x.cycle} дн між виїздами</b></div><div class="fd-kv"><span>За історією знову на кордоні</span><b>~${fmt(new Date(x.crossed.getTime() + x.cycle * DAY))}</b></div>` : ""}
+                        ${x.hist.map((h, i) => { const nx = i ? x.hist[i - 1].at : x.crossed; return `<div class="fd-same"><span class="fc-tag">${fmt(h.at)}</span> ${esc(cpShort(h.cp || ""))}${nx ? ` · через ${Math.round((nx - h.at) / DAY)} дн виїхав знову` : ""}</div>`; }).join("")}`
+                        : `<small>Раніше за 60 днів цей тягач кордон не перетинав (або історія ще збирається).</small>`}</section>
                     ${same.length ? `<section><h4>Ще машини цього перевізника в «Черзі» (${same.length})</h4>
                         ${same.slice(0, 10).map((y) => `<div class="fd-same"><span class="fc-tag">${esc(y.t.tractor || "")}</span> ${esc(cpShort(y.t.checkpoint))} · ${y.passed ? "проїхав" : "в'їзд"} ${fmtDT(y.crossed)}${y.f?.probs?.[0] ? ` → ${esc(nice(y.f.probs[0].country))}` : ""}</div>`).join("")}</section>` : ""}
                 </div>
@@ -540,6 +561,8 @@ const FC = (() => {
         if (dests.length) out.push(["bx-map", shortList(dests, nice, 3)]);
         if ((f.fReg || []).length) out.push(["bx-map-pin", shortList(f.fReg, regLabel)]);
         if (f.fCity) out.push(["bx-search", f.fCity]);
+        if (f.fExpOn) out.push(["bx-export", `експорт на ${dmy(f.fExpOn)}`]);
+        if (f.fImpOn) out.push(["bx-import", `імпорт на ${dmy(f.fImpOn)}`]);
         if (f.fBackFrom || f.fBackTo) out.push(["bx-calendar-check", `вільний в UA ${dmy(f.fBackFrom) || "…"}–${dmy(f.fBackTo) || "…"}`]);
         if (f.fArrFrom || f.fArrTo) out.push(["bx-calendar", `там ${dmy(f.fArrFrom) || "…"}–${dmy(f.fArrTo) || "…"}`]);
         const bodies = Array.isArray(f.fBody) ? f.fBody : f.fBody ? [f.fBody] : [];
@@ -610,7 +633,7 @@ const FC = (() => {
         let tq = 0;
         const soon = () => { clearTimeout(tq); tq = setTimeout(apply, 350); };
         ["fQ", "fCity"].forEach((id) => $("#" + id).addEventListener("input", soon));
-        ["fBackFrom", "fBackTo", "fArrFrom", "fArrTo"].forEach((id) => $("#" + id).addEventListener("change", apply));
+        ["fExpOn", "fImpOn", "fBackFrom", "fBackTo", "fArrFrom", "fArrTo"].forEach((id) => $("#" + id).addEventListener("change", apply));
         // Фільтр стовпчика (як у Lardi): пошук + сортування від меншого до більшого / навпаки
         const pop = $("#fcCPop"); let popCol = null;
         document.body.appendChild(pop);

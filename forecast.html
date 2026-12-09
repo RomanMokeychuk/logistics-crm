@@ -25,7 +25,7 @@
         <link rel="stylesheet" href="style.css?v=202612071615" />
         <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" />
         <link rel="stylesheet" href="theme.css?v=202611302205" />
-        <link rel="stylesheet" href="forecast.css?v=12091945" />
+        <link rel="stylesheet" href="forecast.css?v=12092030" />
         <link rel="stylesheet" href="design.css?v=202612030315" />
     </head>
     <body>
@@ -57,6 +57,7 @@
                     </div>
                     <div class="fc-lbl">Параметри</div>
                     <div class="fc-two">
+                        <div class="fc-row fc-on"><label class="fc-in">📤 Експорт на дату <small>— хто буде вільний в Україні</small><input type="date" id="fExpOn" /></label><label class="fc-in">📥 Імпорт на дату <small>— хто буде вільний там</small><input type="date" id="fImpOn" /></label></div>
                         <div class="fc-row"><label class="fc-in">Вільний в Україні з<input type="date" id="fBackFrom" /></label><label class="fc-in">по<input type="date" id="fBackTo" /></label></div>
                         <div class="fc-row"><label class="fc-in">Там з<input type="date" id="fArrFrom" /></label><label class="fc-in">по<input type="date" id="fArrTo" /></label></div>
                         <div class="fc-row">
@@ -116,7 +117,7 @@
             <div class="fc-note">Прогноз орієнтовний. Куди — за митними даними перевізника (куди і через який кордон він возив експорт, цей тягач окремо), а якщо їх немає — за напрямками з його картки. Дати — днями, з запасом: дорога ≈ 500 км на добу (+2 дні відпочинку після кожних 6 діб), кожен кордон поза ЄС +1 день, митниця у вихідні не працює; там — розмитнення й розвантаження 2 дні, завантаження 2 дні; назад — дорога, 1 день перетин кордону, 1 день до митниці, 2 дні розмитнення й розвантаження. Натисніть на рядок — розклад по етапах.</div>
         </main>
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-        <script src="forecast.js?v=12092000"></script>
+        <script src="forecast.js?v=12092030"></script>
         <script src="request-match.js?v=12091721"></script>
         <script src="shell.js?v=12091531"></script>
         <script src="notify.js?v=12091531"></script>

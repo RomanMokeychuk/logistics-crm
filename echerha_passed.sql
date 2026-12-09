@@ -63,8 +63,8 @@ begin
      order by o.tractor, o.updated_at desc;
     get diagnostics added = row_count;
 
-    -- Історію тримаємо 21 день
-    delete from public.echerha_passed where passed_at < now() - interval '21 days';
+    -- Історію тримаємо 60 днів (Радар: попередні рейси тягача, звичний цикл)
+    delete from public.echerha_passed where passed_at < now() - interval '60 days';
 
     return jsonb_build_object('added', added, 'skipped', false);
 end;
