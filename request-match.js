@@ -344,10 +344,10 @@
         const borderDays = outBorders.length, borderDaysBack = via.borders.length;
         // дорога днями: км / 500 + по пів дня на кожен кордон поза ЄС, округлено вгору;
         // тижневий відпочинок (двохдобовий відстій, 45 год) після кожних 6 діб за кермом — +2 дні
-        // окремо й прозоро: дні за кермом = ↑(км / 500); кордони = ↑(кількість / 2); відстій 2 дні — якщо за кермом більше 6 діб
+        // окремо й прозоро: дні за кермом = ↑(км / 500); кожен кордон поза ЄС = 1 день; відстій 2 дні — якщо за кермом більше 6 діб
         const daysFor = (k, nb) => {
             const drive = Math.max(1, Math.ceil(k / KM_DAY));
-            const border = Math.ceil(nb / 2);
+            const border = nb; // кожен кордон поза ЄС — цілий день
             const rest = Math.floor((drive - 1) / 6) * 2;
             return { drive, border, rest, all: drive + border + rest };
         };

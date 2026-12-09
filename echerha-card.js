@@ -26,7 +26,7 @@
         if (window.furaQueueMatch?.lib) return Promise.resolve(window.furaQueueMatch.lib);
         if (!libP) libP = new Promise((res) => {
             const sc = document.createElement("script");
-            sc.src = "request-match.js?v=12091715";
+            sc.src = "request-match.js?v=12091721";
             sc.onload = () => res(window.furaQueueMatch?.lib || null);
             sc.onerror = () => res(null);
             document.head.appendChild(sc);
@@ -88,7 +88,7 @@
                     ${r.note ? `<span class="eq-muted">${esc(r.note)}</span>` : ""}
                     ${L ? forecastHtml(fc(r)) : ""}
                 </div>`).join("") +
-                (L ? `<div class="eq-muted eq-sm" style="margin-top:6px">Прогноз орієнтовний: куди — за митними даними перевізника (або напрямками в картці) і пунктом виїзду; дати — днями з запасом: ~500 км на добу, + пів дня на кожен кордон поза ЄС, +2 дні відпочинку водія після 6 діб, розвантаження й завантаження — по 2 робочі дні (вихідні митниця не працює), назад — дорога, 1 день кордон, 3 дні до розвантаження в Україні.</div>` : "") +
+                (L ? `<div class="eq-muted eq-sm" style="margin-top:6px">Прогноз орієнтовний: куди — за митними даними перевізника (або напрямками в картці) і пунктом виїзду; дати — днями з запасом: ~500 км на добу, +1 день на кожен кордон поза ЄС, +2 дні відпочинку водія після 6 діб, розвантаження й завантаження — по 2 робочі дні (вихідні митниця не працює), назад — дорога, 1 день кордон, 3 дні до розвантаження в Україні.</div>` : "") +
                 `<div class="eq-muted eq-sm" style="margin-top:6px">Дані «Черги» на ${new Date(sync.synced_at).toLocaleString("uk-UA", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</div>`;
             // під основною інформацією (Основне / Контакти / Техніка / Напрямки)
             const grid = body.querySelector(".card-grid");
