@@ -26,7 +26,7 @@
         if (window.furaQueueMatch?.lib) return Promise.resolve(window.furaQueueMatch.lib);
         if (!libP) libP = new Promise((res) => {
             const sc = document.createElement("script");
-            sc.src = "request-match.js?v=12091531";
+            sc.src = "request-match.js?v=12091545";
             sc.onload = () => res(window.furaQueueMatch?.lib || null);
             sc.onerror = () => res(null);
             document.head.appendChild(sc);
@@ -46,8 +46,8 @@
         const sure = f.src === "card" ? "за напрямками в картці" : f.own ? "ця машина вже так їздила" : f.conf >= 0.6 ? "часто туди возить" : "найімовірніше";
         return `<div class="eqc-fc">
             <span>→ <b>${where}</b> <i>${esc(sure)}</i>${f.alt?.length ? ` · або ${esc(f.alt.map(nice).join(", "))}` : ""}</span>
-            <span class="eqc-chip">${f.empty ? "порожній, під завантаження" : "там"} ~${fmt(f.arrive)}</span>
-            <span class="eqc-chip good">назад в Україні ~${fmt(f.back)}</span>
+            <span class="eqc-chip">${f.empty ? "порожній, під завантаження" : "там"} ${fmt(f.arrive) === fmt(f.arriveMax || f.arrive) ? "~" + fmt(f.arrive) : fmt(f.arrive) + "–" + fmt(f.arriveMax)}</span>
+            <span class="eqc-chip good">назад в Україні ${fmt(f.back) === fmt(f.backMax || f.back) ? "~" + fmt(f.back) : fmt(f.back) + "–" + fmt(f.backMax)}</span>
         </div>`;
     }
 
@@ -87,7 +87,7 @@
                     ${r.note ? `<span class="eq-muted">${esc(r.note)}</span>` : ""}
                     ${L ? forecastHtml(fc(r)) : ""}
                 </div>`).join("") +
-                (L ? `<div class="eq-muted eq-sm" style="margin-top:6px">Прогноз орієнтовний: куди — за митними даними перевізника (або напрямками в картці) і пунктом виїзду; дати — дорога + ~2 дні на розвантаження й завантаження.</div>` : "") +
+                (L ? `<div class="eq-muted eq-sm" style="margin-top:6px">Прогноз орієнтовний: куди — за митними даними перевізника (або напрямками в картці) і пунктом виїзду; дати — як у «Карті маршруту»: норми праці водія, черги на кордонах, 48 год розвантаження + 48 год завантаження.</div>` : "") +
                 `<div class="eq-muted eq-sm" style="margin-top:6px">Дані «Черги» на ${new Date(sync.synced_at).toLocaleString("uk-UA", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</div>`;
             // під основною інформацією (Основне / Контакти / Техніка / Напрямки)
             const grid = body.querySelector(".card-grid");

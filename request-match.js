@@ -218,6 +218,95 @@
     }
 
 
+
+    /* ---------- Термін рейсу так само, як у «Карті маршруту» запиту (route-map.js) ----------
+     * Рух за нормами праці водія (ЄС 561/2006) + черги на кордонах поза ЄС (3–12 год; з Україною — 6–36 год)
+     * + розвантаження/розмитнення 48 год + завантаження 48 год. Кілометри — по прямій між точками маршруту ×1,2
+     * (без платного маршрутизатора: машин у «Черзі» тисячі). */
+    function driverTotal(driveMin) {
+        const DAY = 540, DAY_EXT = 600, WEEK = 56 * 60, FORTNIGHT = 90 * 60;
+        let rem = Math.round(driveMin), total = 0, week = 0, prevWeek = 0, ext = 2, reduced = 3, days = 0, guard = 0;
+        const weeklyRest = () => { total += 2700; prevWeek = week; week = 0; ext = 2; reduced = 3; days = 0; };
+        while (rem > 0 && guard++ < 200) {
+            const cap = Math.min(WEEK, FORTNIGHT - prevWeek) - week;
+            if (cap <= 0) { weeklyRest(); continue; }
+            const lim = rem > DAY && ext > 0 ? DAY_EXT : DAY;
+            const d = Math.min(rem, lim, cap);
+            if (d > DAY) ext--;
+            total += d + Math.floor((d - 1) / 270) * 45;
+            rem -= d; week += d; days++;
+            if (rem <= 0) break;
+            if (days >= 6 || Math.min(WEEK, FORTNIGHT - prevWeek) - week <= 0) weeklyRest();
+            else { total += reduced > 0 ? 540 : 660; if (reduced > 0) reduced--; }
+        }
+        return total;
+    }
+    // Пункти пропуску на виїзді з України (координати)
+    const CP_COORD = [
+        [/ягодин/, [51.24, 23.81]], [/устилуг/, [50.86, 24.16]], [/рава/, [50.25, 23.62]], [/грушів|грушев/, [50.0, 23.05]], [/краковец/, [49.95, 23.13]],
+        [/шегин/, [49.8, 22.96]], [/смільниц|смольниц/, [49.32, 22.6]], [/ужгород/, [48.6, 22.27]], [/малий березн/, [48.88, 22.48]],
+        [/чоп|тиса/, [48.43, 22.2]], [/лужанк|косин/, [48.27, 22.45]], [/вилок/, [48.1, 22.83]], [/дякове/, [48.07, 23.03]], [/солотвин/, [47.95, 23.86]],
+        [/порубн/, [48.06, 25.98]], [/дяківц|дьяківц/, [48.05, 26.03]], [/мамалиг/, [48.25, 26.6]], [/росошан|кельменц|ларга/, [48.35, 27.0]],
+        [/могил/, [48.45, 27.8]], [/бронниц/, [48.4, 28.0]], [/велика косниц/, [47.9, 29.1]], [/кучурган/, [46.75, 29.95]], [/паланк|маяки/, [46.4, 30.2]],
+        [/старокозач/, [46.32, 29.67]], [/табак|мирнопіл/, [45.8, 28.6]], [/рені/, [45.45, 28.28]], [/орлівк|ісакча/, [45.3, 28.45]],
+    ];
+    const EXIT_COORD = { польщ: [50.2, 23.6], словач: [48.6, 22.3], угорщ: [48.4, 22.2], румун: [48.06, 25.98], молдов: [46.4, 30.2] };
+    function cpCoord(t) {
+        const n = String(t.checkpoint || "").toLowerCase();
+        const hit = CP_COORD.find(([re]) => re.test(n));
+        if (hit) return hit[1];
+        const c = countryOfExit(t.country);
+        const k = Object.keys(EXIT_COORD).find((e) => c.includes(e));
+        return k ? EXIT_COORD[k] : [49.0, 24.0];
+    }
+    // Через що їдуть поза ЄС: проміжні точки і кордони з чергою (крім українського — він уже в «Черзі»)
+    const ISTANBUL = [41.0, 28.9], SARP = [41.52, 41.55], KAPIKULE = [41.72, 26.36];
+    const VIA = {
+        "ТУРЕЧЧИНА": { pts: [KAPIKULE], borders: ["Болгарія → Туреччина"] },
+        "ГРУЗІЯ": { pts: [KAPIKULE, ISTANBUL, SARP], borders: ["Болгарія → Туреччина", "Туреччина → Грузія"] },
+        "ВІРМЕНІЯ": { pts: [KAPIKULE, ISTANBUL, SARP, [41.7, 44.8]], borders: ["Болгарія → Туреччина", "Туреччина → Грузія", "Грузія → Вірменія"] },
+        "АЗЕРБАЙДЖАН": { pts: [KAPIKULE, ISTANBUL, SARP, [41.7, 44.8]], borders: ["Болгарія → Туреччина", "Туреччина → Грузія", "Грузія → Азербайджан"] },
+        "КАЗАХСТАН": { pts: [KAPIKULE, ISTANBUL, SARP, [41.7, 44.8], [40.4, 49.9]], borders: ["Болгарія → Туреччина", "Туреччина → Грузія", "Грузія → Азербайджан", "пором Баку → Актау"] },
+        "УЗБЕКИСТАН": { pts: [KAPIKULE, ISTANBUL, SARP, [41.7, 44.8], [40.4, 49.9], [43.65, 51.2]], borders: ["Болгарія → Туреччина", "Туреччина → Грузія", "Грузія → Азербайджан", "пором Баку → Актау", "Казахстан → Узбекистан"] },
+        "КИРГИЗСТАН": { pts: [KAPIKULE, ISTANBUL, SARP, [41.7, 44.8], [40.4, 49.9], [43.65, 51.2]], borders: ["Болгарія → Туреччина", "Туреччина → Грузія", "Грузія → Азербайджан", "пором Баку → Актау", "Казахстан → Киргизстан"] },
+        "МОЛДОВА": { pts: [], borders: ["Румунія → Молдова"] },
+        "СЕРБІЯ": { pts: [], borders: ["ЄС → Сербія"] },
+        "ПІВНІЧНА МАКЕДОНІЯ": { pts: [], borders: ["Болгарія → Македонія"] }, "МАКЕДОНІЯ": { pts: [], borders: ["Болгарія → Македонія"] },
+        "ШВЕЙЦАРІЯ": { pts: [], borders: ["ЄС → Швейцарія"] }, "ВЕЛИКОБРИТАНІЯ": { pts: [[51.0, 1.9]], borders: ["ЄС → Велика Британія"] },
+    };
+    const AVG_KMH = 70; // середня швидкість фури за кермом (як у маршрутах TomTom)
+    const ROAD = 1.2;   // по прямій → дорогами
+    const H = 60;
+    // Повний план рейсу машини t у країну country
+    function tripPlan(t, country) {
+        const C = String(country || "").toUpperCase();
+        const dest = COORD[C];
+        const start = cpCoord(t);
+        if (!dest) return null;
+        const via = VIA[C] || { pts: [], borders: [] };
+        const pts = [start, ...via.pts, dest];
+        let km = 0;
+        for (let i = 1; i < pts.length; i++) km += (distKm(pts[i - 1], pts[i]) / 1.25) * ROAD; // distKm уже ×1,25 — прибираємо
+        km = Math.round(km);
+        const driveMin = (km / AVG_KMH) * 60;
+        const move = driverTotal(driveMin);
+        const nb = via.borders.length;
+        const qLo = nb * 3 * H, qHi = nb * 12 * H;
+        const UNLOAD = 48 * H, LOAD = 48 * H, UA_IN = [6 * H, 36 * H];
+        const crossed = t.passed_at ? new Date(t.passed_at) : parseWhen(t.entry_at) || new Date();
+        const at = (min) => new Date(crossed.getTime() + min * 60000);
+        // там (на розвантаженні): рух + черги
+        const arriveMin = move + qLo, arriveMax = move + qHi;
+        // знову в Україні: + розвантаження/розмитнення + завантаження зворотного + рух назад + черги назад + в'їзд в Україну
+        const backMin = arriveMin + UNLOAD + LOAD + move + qLo + UA_IN[0];
+        const backMax = arriveMax + UNLOAD + LOAD + move + qHi + UA_IN[1];
+        return {
+            km, driveMin: Math.round(driveMin), moveMin: move, borders: via.borders,
+            arrive: at(arriveMin), arriveMax: at(arriveMax), back: at(backMin), backMax: at(backMax),
+            parts: { move, qLo, qHi, UNLOAD, LOAD, uaLo: UA_IN[0], uaHi: UA_IN[1] },
+        };
+    }
+
     /* ---------- Прогноз рейсу машини з черги: куди їде, коли там, коли назад в Україні ---------- */
     function expRow(r) {
         return {
@@ -273,10 +362,11 @@
         const crossed = t.passed_at ? new Date(t.passed_at) : parseWhen(t.entry_at) || new Date();
         const T = TRANSIT[pred.country] ?? 3;
         const empty = /порожн/i.test(t.qtype || "");
-        // там: дорога від кордону; назад: + розвантаження / завантаження (~2 дні) + дорога назад
-        const arrive = dayStart(new Date(crossed.getTime() + T * DAY));
-        const back = dayStart(new Date(crossed.getTime() + (2 * T + 2) * DAY));
-        return { ...pred, crossed, arrive, back, T, empty };
+        const plan = tripPlan(t, pred.country);
+        // без координат країни — як раніше: дорога в днях + ~2 дні
+        const arrive = plan ? plan.arrive : dayStart(new Date(crossed.getTime() + T * DAY));
+        const back = plan ? plan.back : dayStart(new Date(crossed.getTime() + (2 * T + 2) * DAY));
+        return { ...pred, crossed, arrive, back, arriveMax: plan?.arriveMax || arrive, backMax: plan?.backMax || back, plan, T, empty };
     }
 
     /* ---------- Оцінка ---------- */
@@ -326,7 +416,9 @@
                 // Експорт: машина поїхала з вантажем у країну розвантаження нашого запиту → туди + розвантаження + назад до кордону
                 if (!dest || !same(dest.country, p.unload)) return null;
                 const T = TRANSIT[p.unload] ?? p.transit;
-                days = T + 1 + T + 1;
+                const plan = tripPlan(t, p.unload);
+                // як у «Карті маршруту»: норми водія + черги + розвантаження/завантаження (середина діапазону)
+                days = plan ? ((plan.back - crossed) + (plan.backMax - crossed)) / 2 / DAY : T + 1 + T + 1;
                 sameCountry = true;
             } else if (dest) {
                 repoKm = dest.country === p.load || (dest.country === "ПОЛЬЩА" && p.load === "ПОЛЬША") ? 0 : distKm(COORD[dest.country], COORD[p.load]);
@@ -917,6 +1009,6 @@
     });
 
     // Те саме ядро підбору — для «↩ Зворотні» (return-hints.js): підказки по всіх запитах логіста
-    const lib = { EXITS, TRANSIT, tripForecast, paramsOf, loadTrucks, loadContext, rank, parseWhen, normPlate, cpKey, cpShort, keyCode, nice, fmtDay, fmtDT, firstName, greet, phoneD, isUA };
+    const lib = { EXITS, TRANSIT, tripForecast, tripPlan, paramsOf, loadTrucks, loadContext, rank, parseWhen, normPlate, cpKey, cpShort, keyCode, nice, fmtDay, fmtDT, firstName, greet, phoneD, isUA };
     window.furaQueueMatch = { buttonHtml, open, lib, _test: { paramsOf, rank, parseWhen, normPlate, cpKey } };
 })();
