@@ -26,7 +26,7 @@
         if (window.furaQueueMatch?.lib) return Promise.resolve(window.furaQueueMatch.lib);
         if (!libP) libP = new Promise((res) => {
             const sc = document.createElement("script");
-            sc.src = "request-match.js?v=202612091525";
+            sc.src = "request-match.js?v=12091531";
             sc.onload = () => res(window.furaQueueMatch?.lib || null);
             sc.onerror = () => res(null);
             document.head.appendChild(sc);

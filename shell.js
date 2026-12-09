@@ -182,6 +182,8 @@
                 // Контейнерний відділ — у розробці: бачить лише роль «Розробник» (ставить адмін у «Співробітниках»)
                 { href: "containers.html", icon: "bx-cube", label: "Контейнери", only: ["dev", "cont"] },
                 { href: "echerha.html", svg: "cherga", label: "Черга" },
+                // «Радар» — прогноз, куди їдуть машини з Черги і коли повернуться (у розробці: лише «Розробник»)
+                { href: "forecast.html", icon: "bx-radar", label: "Радар", only: ["dev"] },
                 {
                     icon: "bx-line-chart", label: "Ларді", key: "lardi",
                     children: [

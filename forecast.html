@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="uk">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>FURA — Радар</title>
+        <style>
+            body {
+                visibility: hidden;
+            }
+        </style>
+        <link rel="icon" href="favicon.ico?v=3" sizes="any" />
+        <link rel="icon" href="logo.svg?v=3" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3" />
+        <link rel="manifest" href="manifest.webmanifest" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="FURA" />
+        <link rel="preconnect" href="https://prbfscwmemshwigiftha.supabase.co" crossorigin />
+        <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+        <link rel="preconnect" href="https://unpkg.com" crossorigin />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
+        <link rel="stylesheet" href="style.css?v=202612071615" />
+        <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" />
+        <link rel="stylesheet" href="theme.css?v=202611302205" />
+        <link rel="stylesheet" href="forecast.css?v=12091531" />
+        <link rel="stylesheet" href="design.css?v=202612030315" />
+    </head>
+    <body>
+        <aside class="sidebar"></aside>
+
+        <script>/* FURA: меню з пам'яті вкладки — одразу, без «блимання» (shell.js потім оновить його) */try{var a=document.querySelector("aside.sidebar"),h=sessionStorage.getItem("fura_sb");if(a&&h&&innerWidth>900){a.innerHTML=h;a.classList.add("fura-sidebar");var p=(location.pathname.split("/").pop()||"home.html").toLowerCase();if(p.indexOf(".")<0)p+=".html";a.querySelectorAll(".fura-nav-item.active").forEach(function(x){x.classList.remove("active")});var l=a.querySelector('.fura-nav-item[href="'+p+'"]');if(l)l.classList.add("active");var n=a.querySelector(".fura-nav");if(n)n.scrollTop=+sessionStorage.getItem("fura_nav_scroll")||0}}catch(e){}</script>
+
+        <button type="button" id="sidebarToggleBtn" class="sidebar-toggle-btn" onclick="toggleSidebar()" title="Сховати/показати бічну панель">
+            <i class="bx bx-chevron-left"></i>
+        </button>
+
+        <main class="main-content fc-page">
+            <div class="fc-top">
+                <div class="fc-title"><h1>Радар</h1><span class="fc-dev"><i class="bx bx-code-alt"></i> чернетка · бачите лише ви</span></div>
+                <div class="fc-saved-tabs" id="fcTabs"></div>
+            </div>
+            <div class="fc-search-wrap">
+                <section class="fc-form" id="fcForm">
+                    <div class="fc-form-head"><i class="bx bxs-truck"></i> Пошук машин, що виїжджають з України: куди їдуть і коли повернуться</div>
+                    <div class="fc-two">
+                        <div>
+                            <div class="fc-lbl">Звідки (виїзд з України)</div>
+                            <div class="fc-row"><select id="fExit"><option value="">Будь-який кордон</option></select><input id="fCp" placeholder="Пункт пропуску, напр. Порубне" /></div>
+                        </div>
+                        <div>
+                            <div class="fc-lbl">Куди (ймовірна країна розвантаження)</div>
+                            <div class="fc-row"><select id="fDest"><option value="">Будь-яка країна</option></select><input id="fCity" placeholder="Місто, напр. Стамбул" /></div>
+                        </div>
+                    </div>
+                    <div class="fc-lbl">Параметри</div>
+                    <div class="fc-two">
+                        <div class="fc-row"><label class="fc-in">Назад в Україні з<input type="date" id="fBackFrom" /></label><label class="fc-in">по<input type="date" id="fBackTo" /></label></div>
+                        <div class="fc-row"><label class="fc-in">Там з<input type="date" id="fArrFrom" /></label><label class="fc-in">по<input type="date" id="fArrTo" /></label></div>
+                        <div class="fc-row">
+                            <select id="fBody"><option value="">Тип кузова — усі</option><option value="тент">Тент</option><option value="реф">Реф</option><option value="фургон">Фургон / цільномет</option><option value="платформа">Платформа</option><option value="контейнеровоз">Контейнеровоз</option><option value="цистерна">Цистерна</option><option value="автовоз">Автовоз</option><option value="самоскид">Самоскид</option></select>
+                            <select id="fLoad"><option value="loaded">З вантажем</option><option value="empty">Порожні</option><option value="">Усі</option></select>
+                        </div>
+                        <div class="fc-row">
+                            <select id="fProb"><option value="0">Імовірність — будь-яка</option><option value="0.3">від 30%</option><option value="0.5">від 50%</option><option value="0.7">від 70%</option></select>
+                            <select id="fState"><option value="">У черзі й проїхали</option><option value="queue">Лише в черзі</option><option value="passed">Лише проїхали кордон</option></select>
+                        </div>
+                    </div>
+                    <div class="fc-two fc-more">
+                        <div class="fc-box">
+                            <div class="fc-lbl">Показувати лише</div>
+                            <label class="fc-chk"><input type="checkbox" id="fUa" checked /> українські перевізники</label>
+                            <label class="fc-chk"><input type="checkbox" id="fFura" /> є в FURA</label>
+                            <label class="fc-chk"><input type="checkbox" id="fPhone" /> з телефоном</label>
+                            <label class="fc-chk"><input type="checkbox" id="fOwn" /> ця машина вже так їздила</label>
+                        </div>
+                        <div class="fc-box">
+                            <div class="fc-lbl">Перевізник / номер</div>
+                            <input id="fQ" placeholder="Назва, ЄДРПОУ, номер тягача чи причепа" />
+                            <div class="fc-lbl" style="margin-top:10px">Сортування</div>
+                            <select id="fSort"><option value="back">Раніше назад в Україні</option><option value="prob">Вища імовірність</option><option value="entry">Раніше в'їзд на кордон</option></select>
+                        </div>
+                    </div>
+                    <div class="fc-actions">
+                        <button type="button" class="fc-btn ghost" id="fcReset"><i class="bx bx-reset"></i> Скинути</button>
+                        <span class="fc-found" id="fcFound"></span>
+                        <button type="button" class="fc-btn ghost" id="fcSave"><i class="bx bx-heart"></i> Зберегти фільтр</button>
+                        <button type="button" class="fc-btn" id="fcGo"><i class="bx bx-search"></i> Знайти</button>
+                    </div>
+                </section>
+                <aside class="fc-side">
+                    <div class="fc-side-head"><i class="bx bxs-heart"></i> Мої фільтри</div>
+                    <div class="fc-side-list" id="fcSaved"></div>
+                    <div class="fc-side-note" id="fcSync"></div>
+                </aside>
+            </div>
+            <div class="fc-table">
+                <div class="fc-thead"><span>Країни</span><span>Кордон</span><span>Транспорт</span><span>Звідки</span><span>Куди (імовірність)</span><span>Машина</span><span>Прогноз</span><span>Контакти</span></div>
+                <div id="fcRows"><div class="fc-empty">Завантаження «Черги» та митних даних…</div></div>
+            </div>
+            <div class="fc-note">Прогноз орієнтовний. Куди — за митними даними перевізника (куди і через який кордон він возив експорт, цей тягач окремо), а якщо їх немає — за напрямками з його картки. «Там» — в'їзд на кордон + дорога; «назад в Україні» — + ~2 дні на розвантаження й завантаження + дорога назад.</div>
+        </main>
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="forecast.js?v=12091531"></script>
+        <script src="request-match.js?v=12091531"></script>
+        <script src="shell.js?v=12091531"></script>
+        <script src="notify.js?v=12091531"></script>
+        <script src="lock.js?v=202611302205"></script>
+    </body>
+</html>

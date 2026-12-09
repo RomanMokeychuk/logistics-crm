@@ -1,0 +1,311 @@
+/* ================================================================= *
+ * FURA — «РАДАР»: машини з «Черги» (у черзі й ті, що щойно проїхали) *
+ * → куди, ймовірно, їдуть (митні дані / картка перевізника),          *
+ *   коли будуть там і коли знову в Україні.                          *
+ * Для пошуку, хто зможе забрати наш експорт.                         *
+ * Поки бачить лише роль «Розробник».                                  *
+ * Ядро прогнозу — request-match.js (window.furaQueueMatch.lib).      *
+ * ================================================================= */
+
+const SUPABASE_URL = "https://prbfscwmemshwigiftha.supabase.co";
+const SUPABASE_KEY =
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InByYmZzY3dtZW1zaHdpZ2lmdGhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA0MjA4MzEsImV4cCI6MjEwNTk5NjgzMX0.3o4STZHL9hpamTCNofPemPTDWyWfR3xOK6TZnUXlWyE";
+const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+async function logout() { await sbClient.auth.signOut(); window.location.href = "login.html"; }
+function toggleSidebar() {
+    document.body.classList.toggle("sidebar-collapsed");
+    const icon = document.querySelector("#sidebarToggleBtn i");
+    if (icon) { icon.classList.toggle("bx-chevron-left"); icon.classList.toggle("bx-chevron-right"); }
+}
+
+const FC = (() => {
+    const $ = (s) => document.querySelector(s);
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[c]);
+    const DAY = 86400000;
+    const ISO = {
+        "УКРАЇНА": "UA", "ПОЛЬША": "PL", "ПОЛЬЩА": "PL", "НІМЕЧЧИНА": "DE", "ЛИТВА": "LT", "ЛАТВІЯ": "LV", "ЕСТОНІЯ": "EE",
+        "ЧЕХІЯ": "CZ", "СЛОВАЧЧИНА": "SK", "УГОРЩИНА": "HU", "РУМУНІЯ": "RO", "МОЛДОВА": "MD", "БОЛГАРІЯ": "BG",
+        "АВСТРІЯ": "AT", "НІДЕРЛАНДИ": "NL", "БЕЛЬГІЯ": "BE", "ФРАНЦІЯ": "FR", "ІТАЛІЯ": "IT", "ІСПАНІЯ": "ES",
+        "ПОРТУГАЛІЯ": "PT", "ДАНІЯ": "DK", "ШВЕЦІЯ": "SE", "ФІНЛЯНДІЯ": "FI", "ВЕЛИКОБРИТАНІЯ": "GB", "ТУРЕЧЧИНА": "TR",
+        "ГРУЗІЯ": "GE", "ВІРМЕНІЯ": "AM", "АЗЕРБАЙДЖАН": "AZ", "КАЗАХСТАН": "KZ", "УЗБЕКИСТАН": "UZ", "СЛОВЕНІЯ": "SI",
+        "ХОРВАТІЯ": "HR", "СЕРБІЯ": "RS", "ГРЕЦІЯ": "GR", "ПІВНІЧНА МАКЕДОНІЯ": "MK", "МАКЕДОНІЯ": "MK", "ШВЕЙЦАРІЯ": "CH",
+        "КИРГИЗСТАН": "KG", "ТАДЖИКИСТАН": "TJ", "ТУРКМЕНИСТАН": "TM",
+    };
+    const EXIT_ISO = { польщ: "PL", словач: "SK", угорщ: "HU", румун: "RO", молдов: "MD", груз: "GE", турец: "TR" };
+    const iso = (c) => ISO[String(c || "").toUpperCase()] || String(c || "").slice(0, 2).toUpperCase();
+    const exitIso = (c) => { const x = String(c || "").toLowerCase(); const k = Object.keys(EXIT_ISO).find((e) => x.includes(e)); return k ? EXIT_ISO[k] : ""; };
+    const nice = (c) => { const x = String(c || "").toLowerCase().replace(/^польша$/, "польща"); return x.charAt(0).toUpperCase() + x.slice(1); };
+    const dayStart = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const fmt = (d) => (d ? d.toLocaleDateString("uk-UA", { day: "2-digit", month: "2-digit" }) : "—");
+    const fmtDT = (d) => (d ? d.toLocaleString("uk-UA", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—");
+    const keyCode = (v) => String(v || "").replace(/\D/g, "").replace(/^0+/, "");
+    const cpShort = (n) => String(n || "").replace(/\.\s*Товари.*$/i, "").replace(/\s*\((для|Туреччина|≥)[^)]*\)/gi, "").trim();
+    const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const PAGE = 200;
+
+    let L = null, ROWS = [], SHOWN = [], LIMIT = PAGE, SYNC = null;
+    const FIELDS = ["fExit", "fCp", "fDest", "fCity", "fBackFrom", "fBackTo", "fArrFrom", "fArrTo", "fBody", "fLoad", "fProb", "fState", "fUa", "fFura", "fPhone", "fOwn", "fQ", "fSort"];
+    const SAVED_KEY = "fura_radar_filters";
+    const LAST_KEY = "fura_radar_last";
+
+    /* ---------- Дані ---------- */
+    async function pageAll(build, max = 20000) {
+        const out = [];
+        for (let from = 0; from < max; from += 1000) {
+            const { data, error } = await build().range(from, from + 999);
+            if (error) throw error;
+            out.push(...(data || []));
+            if (!data || data.length < 1000) break;
+        }
+        return out;
+    }
+    async function inChunks(list, size, fn) {
+        const parts = [];
+        for (let i = 0; i < list.length; i += size) parts.push(list.slice(i, i + size));
+        const out = [];
+        for (let i = 0; i < parts.length; i += 4) {
+            const res = await Promise.all(parts.slice(i, i + 4).map(fn));
+            res.forEach((r) => out.push(...(r || [])));
+        }
+        return out;
+    }
+    const COLS = "tractor, trailer, checkpoint, country, qtype, carrier, edrpou, trailer_body, trailer_model, ua, entry_at";
+
+    async function load() {
+        const { data: sync } = await sbClient.from("echerha_sync").select("sync_id, synced_at").eq("id", 1).maybeSingle();
+        SYNC = sync;
+        const since = new Date(Date.now() - 20 * DAY).toISOString();
+        const [queue, passed] = await Promise.all([
+            pageAll(() => {
+                let q = sbClient.from("echerha_queue").select(COLS + ", reg_at").not("edrpou", "is", null);
+                return sync?.sync_id ? q.eq("sync_id", sync.sync_id) : q;
+            }).catch(() => pageAll(() => sbClient.from("echerha_queue").select(COLS).not("edrpou", "is", null).eq("sync_id", sync?.sync_id ?? 0))),
+            pageAll(() => sbClient.from("echerha_passed").select(COLS + ", passed_at").not("edrpou", "is", null).gte("passed_at", since).order("passed_at", { ascending: false })).catch(() => []),
+        ]);
+        // один тягач — один рядок (свіжіший запис)
+        const seen = new Set();
+        const trucks = [...queue, ...passed].filter((t) => { const k = String(t.tractor || "").toUpperCase(); if (!k || seen.has(k)) return false; seen.add(k); return true; });
+
+        const codes = [...new Set(trucks.map((t) => keyCode(t.edrpou)).filter(Boolean))];
+        const forms = [...new Set(codes.flatMap((c) => [c, c.padStart(8, "0")]))];
+        $("#fcRows").innerHTML = `<div class="fc-empty">Машин: ${trucks.length}. Завантажую митні дані й картки перевізників…</div>`;
+        const [routes, carriers] = await Promise.all([
+            inChunks(forms, 150, async (part) => {
+                let r = await sbClient.from("carrier_routes").select("edrpou, country, records, border, borders, cities, plates").eq("direction", "Експорт").in("edrpou", part);
+                if (r.error) r = await sbClient.from("carrier_routes").select("edrpou, country, records, border, plates").eq("direction", "Експорт").in("edrpou", part);
+                return r.data || [];
+            }),
+            inChunks(forms, 150, async (part) => (await sbClient.from("carriers")
+                .select("id, name, edrpou, phone_1, phone_2, contact_person_1, contact_person_2, region_ukr, city, destinations, logo_url")
+                .in("edrpou", part)).data || []),
+        ]);
+        const R = new Map();
+        routes.forEach((r) => { const k = keyCode(r.edrpou); (R.get(k) || R.set(k, []).get(k)).push(r); });
+        const C = new Map(carriers.map((c) => [keyCode(c.edrpou), c]));
+
+        ROWS = trucks.map((t) => {
+            const k = keyCode(t.edrpou);
+            const c = C.get(k) || null;
+            let f = null;
+            try { f = L.tripForecast(t, R.get(k) || [], c?.destinations || ""); } catch (e) { f = null; }
+            const crossed = t.passed_at ? new Date(t.passed_at) : L.parseWhen(t.entry_at);
+            return { t, c, f, k, crossed, passed: !!t.passed_at, empty: /порожн/i.test(t.qtype || ""), reg: t.reg_at ? L.parseWhen(t.reg_at) : null };
+        });
+        fillSelects();
+    }
+
+    // Дати для конкретної країни (у кожної своя дорога)
+    function datesFor(x, country) {
+        if (!x.crossed) return { arrive: null, back: null };
+        const T = L.TRANSIT[country] ?? 3;
+        return { arrive: dayStart(new Date(x.crossed.getTime() + T * DAY)), back: dayStart(new Date(x.crossed.getTime() + (2 * T + 2) * DAY)) };
+    }
+
+    function fillSelects() {
+        const exits = [...new Set(ROWS.map((x) => String(x.t.country || "").trim()).filter(Boolean))].sort();
+        const dests = [...new Set(ROWS.flatMap((x) => (x.f?.probs || []).map((p) => p.country)))].sort();
+        const keepE = $("#fExit").value, keepD = $("#fDest").value;
+        $("#fExit").innerHTML = `<option value="">Будь-який кордон</option>` + exits.map((c) => `<option value="${esc(c)}">${esc(nice(c))}</option>`).join("");
+        $("#fDest").innerHTML = `<option value="">Будь-яка країна</option>` + dests.map((c) => `<option value="${esc(c)}">${esc(nice(c))}</option>`).join("");
+        $("#fExit").value = keepE; $("#fDest").value = keepD;
+    }
+
+    /* ---------- Фільтр ---------- */
+    function readF() {
+        const o = {};
+        FIELDS.forEach((id) => { const el = $("#" + id); o[id] = el.type === "checkbox" ? el.checked : el.value; });
+        return o;
+    }
+    function writeF(o) {
+        FIELDS.forEach((id) => {
+            const el = $("#" + id);
+            if (!(id in o)) return;
+            if (el.type === "checkbox") el.checked = !!o[id]; else el.value = o[id];
+        });
+    }
+    const DEFAULTS = { fExit: "", fCp: "", fDest: "", fCity: "", fBackFrom: "", fBackTo: "", fArrFrom: "", fArrTo: "", fBody: "", fLoad: "loaded", fProb: "0", fState: "", fUa: true, fFura: false, fPhone: false, fOwn: false, fQ: "", fSort: "back" };
+
+    function apply() {
+        const F = readF();
+        try { localStorage.setItem(LAST_KEY, JSON.stringify(F)); } catch (e) { /* без пам'яті */ }
+        const q = F.fQ.trim().toLowerCase().replace(/\s+/g, "");
+        const cp = F.fCp.trim().toLowerCase();
+        const city = F.fCity.trim().toLowerCase();
+        const minP = Number(F.fProb) || 0;
+        const d = (v) => (v ? new Date(v + "T00:00:00") : null);
+        const bF = d(F.fBackFrom), bT = d(F.fBackTo), aF = d(F.fArrFrom), aT = d(F.fArrTo);
+        const out = [];
+        for (const x of ROWS) {
+            const t = x.t;
+            if (F.fUa && t.ua === false) continue;
+            if (F.fLoad === "loaded" && x.empty) continue;
+            if (F.fLoad === "empty" && !x.empty) continue;
+            if (F.fState === "queue" && x.passed) continue;
+            if (F.fState === "passed" && !x.passed) continue;
+            if (F.fExit && String(t.country || "").trim() !== F.fExit) continue;
+            if (cp && !String(t.checkpoint || "").toLowerCase().includes(cp)) continue;
+            if (F.fBody && !String(t.trailer_body || "").toLowerCase().includes(F.fBody)) continue;
+            if (F.fFura && !x.c) continue;
+            if (F.fPhone && !(x.c && [x.c.phone_1, x.c.phone_2].some((p) => String(p || "").replace(/\D/g, "").length >= 9))) continue;
+            if (F.fOwn && !x.f?.own) continue;
+            if (q) {
+                const hay = [t.carrier, t.edrpou, t.tractor, t.trailer, x.c?.name].join(" ").toLowerCase().replace(/\s+/g, "");
+                if (!hay.includes(q)) continue;
+            }
+            // Яка країна (варіант прогнозу) підходить під фільтр «Куди»
+            const opts = x.f?.probs || [];
+            let pick = null;
+            if (F.fDest) pick = opts.find((o) => o.country === F.fDest) || null;
+            else pick = opts[0] || null;
+            if ((F.fDest || city || minP) && !pick) continue;
+            if (pick && pick.p < minP) continue;
+            if (city && !(pick?.cities || []).some((c) => c.toLowerCase().includes(city))) {
+                // місто — серед будь-якого варіанту
+                const alt = opts.find((o) => o.cities.some((c) => c.toLowerCase().includes(city)) && (!F.fDest || o.country === F.fDest));
+                if (!alt) continue;
+                pick = alt;
+            }
+            const dates = pick ? datesFor(x, pick.country) : { arrive: null, back: null };
+            if ((bF || bT) && !dates.back) continue;
+            if (bF && dates.back < bF) continue;
+            if (bT && dates.back > bT) continue;
+            if ((aF || aT) && !dates.arrive) continue;
+            if (aF && dates.arrive < aF) continue;
+            if (aT && dates.arrive > aT) continue;
+            out.push({ ...x, pick, dates });
+        }
+        const sorters = {
+            back: (a, b) => (a.dates.back?.getTime() ?? 9e15) - (b.dates.back?.getTime() ?? 9e15) || (b.pick?.p || 0) - (a.pick?.p || 0),
+            prob: (a, b) => (b.pick?.p || 0) - (a.pick?.p || 0) || (a.dates.back?.getTime() ?? 9e15) - (b.dates.back?.getTime() ?? 9e15),
+            entry: (a, b) => (a.crossed?.getTime() ?? 9e15) - (b.crossed?.getTime() ?? 9e15),
+        };
+        out.sort(sorters[F.fSort] || sorters.back);
+        SHOWN = out;
+        LIMIT = PAGE;
+        render();
+    }
+
+    /* ---------- Таблиця ---------- */
+    function rowHtml(x) {
+        const t = x.t, c = x.c, f = x.f, pick = x.pick;
+        const ex = exitIso(t.country);
+        const route = ["UA", ex, pick ? iso(pick.country) : "?"].filter((v, i, a) => v && a.indexOf(v) === i).join(" – ");
+        const p = pick ? Math.round(pick.p * 100) : 0;
+        const tone = !pick ? "none" : p >= 60 ? "hi" : p >= 35 ? "mid" : "lo";
+        const why = !f ? "немає даних" : f.src === "card" ? "за напрямками в картці" : f.own ? "цей тягач уже так їздив" : "за митними даними";
+        const others = (f?.probs || []).filter((o) => !pick || o.country !== pick.country).slice(0, 3);
+        const phones = c ? [[c.contact_person_1, c.phone_1], [c.contact_person_2, c.phone_2]].filter(([, ph]) => String(ph || "").replace(/\D/g, "").length >= 9) : [];
+        const name = c?.name || t.carrier || "—";
+        const link = window.furaCarrierPopup?.link
+            ? window.furaCarrierPopup.link(name, { id: c?.id, code: t.edrpou, name })
+            : esc(name);
+        return `<div class="fc-r tone-${tone}${x.passed ? " passed" : ""}">
+            <div class="fc-c c-route"><b>${esc(route)}</b>${p ? `<span class="fc-p">${p}%</span>` : ""}<small>${x.passed ? "проїхав кордон" : "у черзі"}</small></div>
+            <div class="fc-c">${x.passed ? `<b>${fmtDT(x.crossed)}</b><small>проїхав</small>` : `<b>${fmtDT(x.crossed)}</b><small>в'їзд на кордон</small>${x.reg ? `<small>у черзі з ${fmt(x.reg)}${x.crossed ? ` · ${Math.max(0, Math.round((x.crossed - x.reg) / DAY))} дн` : ""}</small>` : ""}`}</div>
+            <div class="fc-c"><i class="bx bxs-truck"></i> <b>${esc(nice(t.trailer_body || "—"))}</b><small>${x.empty ? "порожній" : "з вантажем"}</small></div>
+            <div class="fc-c"><span class="fc-pin"><i class="bx bx-map"></i> ${esc(cpShort(t.checkpoint))}</span><small>${esc(nice(t.country || ""))}</small></div>
+            <div class="fc-c">${pick ? `<span class="fc-pin"><i class="bx bx-map"></i> <b>${esc(nice(pick.country))}</b>${pick.cities.length ? ` (${esc(pick.cities.join(", "))})` : ""}</span>
+                <div class="fc-bar"><i style="width:${p}%"></i></div><small>${esc(why)}</small>
+                ${others.length ? `<small>або ${others.map((o) => `${esc(nice(o.country))} ${Math.round(o.p * 100)}%`).join(", ")}</small>` : ""}` : `<small>Куди — невідомо: немає митних даних і напрямків у картці</small>`}</div>
+            <div class="fc-c"><span class="fc-tag">${esc(t.tractor || "")}${t.trailer ? " / " + esc(t.trailer) : ""}</span>${t.trailer_model ? `<small>${esc(t.trailer_model)}</small>` : ""}</div>
+            <div class="fc-c">${pick ? `<span class="fc-chip">там ~${fmt(x.dates.arrive)}</span><span class="fc-chip good">назад в UA ~${fmt(x.dates.back)}</span>` : "—"}</div>
+            <div class="fc-c c-contact"><div class="fc-cname">${c?.logo_url ? `<img src="${esc(c.logo_url)}" alt="" loading="lazy" />` : ""}${link}</div>
+                ${c ? "" : `<small class="fc-nofura">немає в FURA</small>`}
+                ${phones.map(([n, ph]) => `<small>${n ? esc(n) + ": " : ""}<a href="tel:${esc(String(ph).replace(/[^\d+]/g, ""))}">${esc(ph)}</a></small>`).join("")}
+                ${c?.region_ukr ? `<small>🏠 ${esc(c.region_ukr)}</small>` : ""}</div>
+        </div>`;
+    }
+    function render() {
+        $("#fcFound").textContent = `Знайдено ${SHOWN.length}`;
+        if (!SHOWN.length) { $("#fcRows").innerHTML = `<div class="fc-empty">Нічого не знайдено — послабте фільтр.</div>`; return; }
+        $("#fcRows").innerHTML = SHOWN.slice(0, LIMIT).map(rowHtml).join("") +
+            (SHOWN.length > LIMIT ? `<button type="button" class="fc-btn ghost fc-moreb" id="fcMore">Показати ще ${Math.min(PAGE, SHOWN.length - LIMIT)} з ${SHOWN.length - LIMIT}</button>` : "");
+        $("#fcMore")?.addEventListener("click", () => { LIMIT += PAGE; render(); });
+    }
+
+    /* ---------- Мої фільтри ---------- */
+    const getSaved = () => { try { return JSON.parse(localStorage.getItem(SAVED_KEY) || "[]") || []; } catch (e) { return []; } };
+    const setSaved = (v) => { try { localStorage.setItem(SAVED_KEY, JSON.stringify(v)); } catch (e) { /* без пам'яті */ } };
+    function paintSaved() {
+        const list = getSaved();
+        $("#fcSaved").innerHTML = list.length
+            ? list.map((s, i) => `<div class="fc-sv"><button type="button" data-run="${i}" class="fc-sv-name">${esc(s.name)}</button><button type="button" data-run="${i}" title="Запустити"><i class="bx bx-play"></i></button><button type="button" data-del="${i}" title="Видалити"><i class="bx bx-x"></i></button></div>`).join("")
+            : `<div class="fc-side-empty">Налаштуйте пошук і натисніть «Зберегти фільтр».</div>`;
+        $("#fcTabs").innerHTML = list.map((s, i) => `<button type="button" data-run="${i}">${esc(s.name)} <i class="bx bx-play"></i></button>`).join("");
+    }
+    function onSavedClick(e) {
+        const run = e.target.closest("[data-run]"), del = e.target.closest("[data-del]");
+        const list = getSaved();
+        if (run) { const s = list[+run.dataset.run]; if (s) { writeF({ ...DEFAULTS, ...s.f }); apply(); } }
+        if (del) { const i = +del.dataset.del; if (list[i] && confirm(`Видалити фільтр «${list[i].name}»?`)) { list.splice(i, 1); setSaved(list); paintSaved(); } }
+    }
+    function save() {
+        const F = readF();
+        const auto = [F.fExit && nice(F.fExit), F.fDest && "→ " + nice(F.fDest), F.fCity, F.fBackFrom && "назад з " + F.fBackFrom.slice(5).split("-").reverse().join(".")].filter(Boolean).join(" ") || "Мій фільтр";
+        const name = prompt("Назва фільтра:", auto);
+        if (!name) return;
+        const list = getSaved().filter((s) => s.name !== name);
+        list.unshift({ name: name.trim(), f: F });
+        setSaved(list.slice(0, 20));
+        paintSaved();
+    }
+
+    /* ---------- Старт ---------- */
+    async function init() {
+        const { data: s } = await sbClient.auth.getSession();
+        const user = s?.session?.user;
+        if (!user) { location.href = "login.html"; return; }
+        const { data: st } = await sbClient.from("staff").select("roles, active").ilike("email", user.email || "").limit(1);
+        const roles = Array.isArray(st?.[0]?.roles) ? st[0].roles : [];
+        if (!st?.[0]?.active || !roles.includes("dev")) { location.replace("home.html"); return; }
+        document.body.style.visibility = "visible";
+
+        L = window.furaQueueMatch?.lib;
+        if (!L?.tripForecast) { $("#fcRows").innerHTML = `<div class="fc-empty">Не завантажилось ядро прогнозу (request-match.js). Оновіть сторінку.</div>`; return; }
+
+        let last = null;
+        try { last = JSON.parse(localStorage.getItem(LAST_KEY) || "null"); } catch (e) { /* немає */ }
+        writeF({ ...DEFAULTS, ...(last || {}) });
+        paintSaved();
+        $("#fcSaved").addEventListener("click", onSavedClick);
+        $("#fcTabs").addEventListener("click", onSavedClick);
+        $("#fcGo").addEventListener("click", apply);
+        $("#fcSave").addEventListener("click", save);
+        $("#fcReset").addEventListener("click", () => { writeF(DEFAULTS); apply(); });
+        $("#fcForm").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); apply(); } });
+        ["fSort", "fLoad", "fState", "fProb", "fExit", "fDest", "fBody", "fUa", "fFura", "fPhone", "fOwn"].forEach((id) => $("#" + id).addEventListener("change", apply));
+
+        try {
+            await load();
+            if (SYNC?.synced_at) $("#fcSync").textContent = `Дані «Черги» на ${fmtDT(new Date(SYNC.synced_at))}`;
+            writeF({ ...DEFAULTS, ...(last || {}) }); // країни в списках з'явились після завантаження
+            apply();
+        } catch (e) {
+            $("#fcRows").innerHTML = `<div class="fc-empty">Помилка: ${esc(e.message || e)}</div>`;
+        }
+    }
+    return { init, _iso: isoDate };
+})();
+
+document.addEventListener("DOMContentLoaded", FC.init);

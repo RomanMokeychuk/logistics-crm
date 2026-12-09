@@ -249,7 +249,9 @@
         const [country, a] = sorted[0];
         const cities = [...a.cities.entries()].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([c]) => c);
         const alt = sorted.slice(1, 3).filter(([, b]) => total && b.w / total >= 0.12).map(([c]) => c);
-        return { country, conf: total ? a.w / total : 0, cities, own, alt, src: "customs" };
+        // усі варіанти з імовірністю та містами — для розділу «Прогноз»
+        const probs = sorted.map(([c, b]) => ({ country: c, p: total ? b.w / total : 0, cities: [...b.cities.entries()].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([n]) => n) }));
+        return { country, conf: total ? a.w / total : 0, cities, own, alt, probs, src: "customs" };
     }
     // Запасний варіант — напрямки з картки перевізника («ГРУЗІЯ;ГРЕЦІЯ - Арта, Салоніки;…»), лише ті, куди веде цей виїзд
     function predictFromCard(destStr, t) {
@@ -260,7 +262,8 @@
         }).filter((x) => x.country && !isUA(x.country));
         const ok = list.filter((x) => { const ex = EXITS[x.country]; return !ex || !exitC || ex.some((e) => exitC.includes(e)); });
         if (!ok.length) return null;
-        return { country: ok[0].country, conf: 1 / ok.length, cities: ok[0].cities.slice(0, 3), own: false, alt: ok.slice(1, 3).map((x) => x.country), src: "card" };
+        return { country: ok[0].country, conf: 1 / ok.length, cities: ok[0].cities.slice(0, 3), own: false, alt: ok.slice(1, 3).map((x) => x.country),
+            probs: ok.map((x) => ({ country: x.country, p: 1 / ok.length, cities: x.cities.slice(0, 3) })), src: "card" };
     }
     // Повний прогноз: country — куди; arrive — орієнтовно там; back — орієнтовно знову в Україні (на кордоні)
     function tripForecast(t, exportRows, destStr) {
