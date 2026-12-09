@@ -402,7 +402,7 @@ const FC = (() => {
                     <section><h4>Маршрут (прогноз)</h4>
                         <div class="fd-route"><div class="fd-pt"><i class="bx bxs-map" style="color:#2a8bd8"></i><b>Україна</b><small>виїзд через ${esc(cpShort(t.checkpoint))}</small></div>
                         ${(f?.probs || []).slice(0, 5).map((o) => { const d = datesFor(x, o.country); return `<div class="fd-pt"><i class="bx bxs-map" style="color:#d9443b"></i><b>${esc(nice(o.country))} <span class="fd-pp">${Math.round(o.p * 100)}%</span></b>
-                            ${o.cities.length ? `<small>${esc(o.cities.slice(0, 6).join(", "))}${o.cities.length > 6 ? ` і ще ${o.cities.length - 6}` : ""}</small>` : ""}<small>там ~${fmt(d.arrive)} · в Україні ~${fmt(d.back)} · вільний ~${fmt(d.free)}</small></div>`; }).join("") || `<small>Немає митних даних і напрямків у картці</small>`}</div>
+                            ${o.cities.length ? `<small>${esc(o.cities.slice(0, 6).join(", "))}${o.cities.length > 6 ? ` і ще ${o.cities.length - 6}` : ""}</small>` : ""}<small><b class="fd-lbl">експорт:</b> там ~${fmt(d.arrive)} · вільний там ~${fmt(d.freeThere)}</small><small><b class="fd-lbl">імпорт:</b> в Україні ~${fmt(d.back)} · вільний ~${fmt(d.free)}</small></div>`; }).join("") || `<small>Немає митних даних і напрямків у картці</small>`}</div>
                         <small class="fd-src">${!f ? "" : f.src === "card" ? "Джерело: напрямки з картки перевізника (митних даних немає)" : f.own ? "Джерело: митні дані — цей тягач уже їздив цими напрямками" : "Джерело: митні дані перевізника"}</small>
                     </section>
                     ${(() => { const d = x.pick ? datesFor(x, x.pick.country) : null; const P = d?.plan; if (!P) return "";
