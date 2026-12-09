@@ -569,13 +569,16 @@ const NB = (() => {
             <div class="nb-carriers">
                 ${cs.map((c, i) => carrierHtml(c, i, r)).join("")}
                 <button type="button" class="nb-addc" data-addc title="Додати перевізника"><i class="bx bx-plus"></i><span>${cs.length ? "" : "перевізник"}</span></button>
-                <button type="button" class="nb-addc nb-qbtn${st.sugFor === r.id ? " on" : ""}" data-qsug title="Машини, що зараз у черзі на виїзд або щойно пройшли кордон у бік завантаження">🚦<span>з черги</span></button>
+                ${loadsInUa(r) ? "" : `<button type="button" class="nb-addc nb-qbtn${st.sugFor === r.id ? " on" : ""}" data-qsug title="Машини, що зараз у черзі на виїзд або щойно пройшли кордон у бік завантаження">🚦<span>з черги</span></button>`}
                 ${matchLink(r)}
             </div>
-            ${st.sugFor === r.id ? queueSuggestHtml(r) : ""}
+            ${st.sugFor === r.id && !loadsInUa(r) ? queueSuggestHtml(r) : ""}
             ${st.mFor === r.id ? matchSuggestHtml(r) : ""}
         </div>`;
     }
+
+    // завантаження в Україні — черга на виїзд з України не допоможе, кнопку «з черги» не показуємо
+    function loadsInUa(r) { try { return loadCc(r) === "ua"; } catch (e) { return false; } }
 
     /* ---------- «🎯 підібрати»: хто реально возить цим напрямком (митні дані + робота з нами) — прямо тут, як «з черги» ---------- */
     const MS = { opt: { body: true, fura: false, deals: false, phone: false, fresh: false, active: false, goods: false } };
