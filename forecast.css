@@ -136,3 +136,23 @@ body.fc-drawer-open .fc-drawer { transform: none; }
 .fd-sd.good { background: #ecfdf5; color: #047857; }
 .fd-step > div { display: flex; flex-direction: column; font-size: 13px; }
 .fd-step small { color: #64748b; font-size: 12px; }
+
+/* Відкрита панель — список звужується поруч (як у Lardi), рядки стають компактними */
+.fc-drawer { width: clamp(520px, 38vw, 760px); }
+.fc-thead2 { display: none !important; }
+body.fc-drawer-open .main-content.fc-page { padding-right: calc(clamp(520px, 38vw, 760px) + 16px); }
+body.fc-drawer-open .fc-search-wrap { grid-template-columns: 1fr; }
+body.fc-drawer-open .fc-side { display: none; }
+body.fc-drawer-open .fc-thead:not(.fc-thead2) { display: none; }
+body.fc-drawer-open .fc-thead2 { display: grid !important; grid-template-columns: 110px minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr); }
+body.fc-drawer-open .fc-r { grid-template-columns: 110px minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr); grid-auto-rows: auto; min-width: 0; }
+body.fc-drawer-open .fc-thead, body.fc-drawer-open .fc-r { min-width: 0; }
+body.fc-drawer-open .fc-r > .fc-c { border-right: 0; padding: 6px 10px; }
+body.fc-drawer-open .fc-r > .fc-c:nth-child(1) { grid-column: 1; grid-row: 1 / span 4; border-right: 1px solid rgba(0, 0, 0, .05); }
+body.fc-drawer-open .fc-r > .fc-c:nth-child(2) { grid-column: 2; grid-row: 1; }
+body.fc-drawer-open .fc-r > .fc-c:nth-child(3) { grid-column: 2; grid-row: 2; flex-direction: row; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+body.fc-drawer-open .fc-r > .fc-c:nth-child(6) { grid-column: 2; grid-row: 3; }
+body.fc-drawer-open .fc-r > .fc-c:nth-child(7) { grid-column: 2; grid-row: 4; flex-direction: row; flex-wrap: wrap; gap: 4px; }
+body.fc-drawer-open .fc-r > .fc-c:nth-child(4) { grid-column: 3; grid-row: 1; border-left: 1px solid rgba(0, 0, 0, .05); }
+body.fc-drawer-open .fc-r > .fc-c:nth-child(5) { grid-column: 3; grid-row: 2 / span 3; border-left: 1px solid rgba(0, 0, 0, .05); }
+body.fc-drawer-open .fc-r > .fc-c:nth-child(8) { grid-column: 4; grid-row: 1 / span 4; border-left: 1px solid rgba(0, 0, 0, .05); }

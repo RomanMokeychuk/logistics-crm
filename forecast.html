@@ -25,7 +25,7 @@
         <link rel="stylesheet" href="style.css?v=202612071615" />
         <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" />
         <link rel="stylesheet" href="theme.css?v=202611302205" />
-        <link rel="stylesheet" href="forecast.css?v=12091614" />
+        <link rel="stylesheet" href="forecast.css?v=12091620" />
         <link rel="stylesheet" href="design.css?v=202612030315" />
     </head>
     <body>
@@ -98,6 +98,7 @@
                 </aside>
             </div>
             <div class="fc-table">
+                <div class="fc-thead fc-thead2"><span>Країни</span><span>Інформація</span><span>Звідки / Куди</span><span>Контакти</span></div>
                 <div class="fc-thead"><span>Країни</span><span>Кордон</span><span>Транспорт</span><span>Звідки</span><span>Куди (імовірність)</span><span>Машина</span><span>Прогноз</span><span>Контакти</span></div>
                 <div id="fcRows"><div class="fc-empty">Завантаження «Черги» та митних даних…</div></div>
             </div>
@@ -105,7 +106,7 @@
             <div class="fc-note">Прогноз орієнтовний. Куди — за митними даними перевізника (куди і через який кордон він возив експорт, цей тягач окремо), а якщо їх немає — за напрямками з його картки. Дати — днями, з запасом: дорога ≈ 560 км на добу, кожен кордон поза ЄС +1 день; там — розмитнення й розвантаження 2 дні, завантаження 2 дні; назад — дорога, 1 день перетин кордону, 1 день до митниці, 2 дні розмитнення й розвантаження. Натисніть на рядок — розклад по етапах.</div>
         </main>
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-        <script src="forecast.js?v=12091614"></script>
+        <script src="forecast.js?v=12091620"></script>
         <script src="request-match.js?v=12091619"></script>
         <script src="shell.js?v=12091531"></script>
         <script src="notify.js?v=12091531"></script>
