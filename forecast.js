@@ -50,7 +50,7 @@ const FC = (() => {
     const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     const PAGE = 200;
 
-    let L = null, ROWS = [], SHOWN = [], LIMIT = PAGE, SYNC = null, OPEN = null, HIST = new Map();
+    let L = null, ROWS = [], SHOWN = [], LIMIT = PAGE, SYNC = null, OPEN = null, HIST = new Map(), MS_T = 0;
     const FIELDS = ["fExit", "fCp", "fDest", "fReg", "fCity", "fBackFrom", "fBackTo", "fArrFrom", "fArrTo", "fBody", "fLoad", "fProb", "fState", "fUa", "fFura", "fPhone", "fOwn", "fFresh", "fCheck", "fQ", "fSort"];
     const SAVED_KEY = "fura_radar_filters";
     const LAST_KEY = "fura_radar_last";
@@ -174,9 +174,11 @@ const FC = (() => {
     }
     function msWire(id) {
         const el = $("#" + id);
+        const msSoon = () => { clearTimeout(MS_T); MS_T = setTimeout(apply, 250); };
         el.addEventListener("change", (e) => {
             if (!e.target.matches(".fc-ms-list input")) return;
             msSet(id, [...el.querySelectorAll(".fc-ms-list input:checked")].map((c) => c.value));
+            msSoon(); // одразу шукаємо, без «Знайти»
         });
         el.querySelector(".fc-ms-q").addEventListener("input", (e) => {
             const q = e.target.value.trim().toLowerCase();
@@ -185,6 +187,7 @@ const FC = (() => {
         el.addEventListener("click", (e) => {
             if (e.target.closest("[data-ms-all]")) msSet(id, [...el.querySelectorAll(".fc-ms-it")].filter((it) => it.style.display !== "none").map((it) => it.querySelector("input").value));
             if (e.target.closest("[data-ms-none]")) msSet(id, []);
+            if (e.target.closest("[data-ms-all],[data-ms-none]")) msSoon();
             if (e.target.closest("[data-ms-ok]")) { el.open = false; apply(); }
         });
         el.addEventListener("toggle", () => { if (!el.open) apply(); else el.querySelector(".fc-ms-q").focus(); });
