@@ -278,6 +278,11 @@ const FC = (() => {
     }
 
     /* ---------- Таблиця ---------- */
+    // Аватар перевізника: лого з картки, а якщо його немає (чи не завантажилось) — ініціали
+    function ava(name, logo) {
+        const ini = String(name || "").replace(/["«»]/g, "").replace(/^(ТОВ|ПП|ФОП|ФЛП|ПрАТ|ТзОВ|ПАТ|АТ)\s+/i, "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
+        return `<span class="fc-ava">${logo ? `<img src="${esc(logo)}" alt="" loading="lazy" onerror="this.remove()" />` : ""}<b>${esc(ini)}</b></span>`;
+    }
     function rowHtml(x) {
         const t = x.t, c = x.c, f = x.f, pick = x.pick;
         const ex = exitIso(t.country);
@@ -301,7 +306,7 @@ const FC = (() => {
                 ${others.length ? `<small>або ${others.map((o) => `${esc(nice(o.country))} ${Math.round(o.p * 100)}%`).join(", ")}</small>` : ""}` : `<small>Куди — невідомо: немає митних даних і напрямків у картці</small>`}</div>
             <div class="fc-c"><span class="fc-tag">${esc(t.tractor || "")}${t.trailer ? " / " + esc(t.trailer) : ""}</span>${t.trailer_model ? `<small>${esc(t.trailer_model)}</small>` : ""}</div>
             <div class="fc-c">${pick ? `<span class="fc-chip">там ~${fmt(x.dates.arrive)}</span><span class="fc-chip">вільний там ~${fmt(x.dates.freeThere)}</span><span class="fc-chip">в Україні ~${fmt(x.dates.back)}</span><span class="fc-chip good">вільний в UA ~${fmt(x.dates.free)}</span>${x.dates.plan ? `<small>≈ ${x.dates.plan.km.toLocaleString("uk-UA")} км в один бік</small>` : ""}` : "—"}</div>
-            <div class="fc-c c-contact"><div class="fc-cname">${c?.logo_url ? `<img src="${esc(c.logo_url)}" alt="" loading="lazy" />` : ""}${link}</div>
+            <div class="fc-c c-contact"><div class="fc-cname">${ava(name, c?.logo_url)}${link}</div>
                 ${c ? "" : `<small class="fc-nofura">немає в FURA</small>`}
                 ${phones.map(([n, ph]) => `<small>${n ? esc(n) + ": " : ""}<a href="tel:${esc(String(ph).replace(/[^\d+]/g, ""))}">${esc(ph)}</a></small>`).join("")}
                 ${c?.region_ukr ? `<small>🏠 ${esc(c.region_ukr)}</small>` : ""}</div>
@@ -369,7 +374,7 @@ const FC = (() => {
                 </div>
                 <div class="fd-col">
                     <section><h4>Компанія</h4>
-                        <div class="fd-comp">${c?.logo_url ? `<img src="${esc(c.logo_url)}" alt="" />` : ""}<div>${window.furaCarrierPopup?.link ? window.furaCarrierPopup.link(name, { id: c?.id, code: t.edrpou, name }) : esc(name)}
+                        <div class="fd-comp">${ava(name, c?.logo_url).replace('class="fc-ava"', 'class="fc-ava big"')}<div>${window.furaCarrierPopup?.link ? window.furaCarrierPopup.link(name, { id: c?.id, code: t.edrpou, name }) : esc(name)}
                             <small>${[t.edrpou && "ЄДРПОУ " + esc(t.edrpou), c && esc([c.city, c.region_ukr].filter(Boolean).join(", "))].filter(Boolean).join(" · ")}</small></div></div>
                         ${c ? "" : `<small class="fc-nofura">Цього перевізника ще немає в FURA</small>`}
                         ${c?.profile_url ? `<a class="fd-link" href="${esc(c.profile_url)}" target="_blank" rel="noopener">Профіль Lardi ↗</a>` : ""}
