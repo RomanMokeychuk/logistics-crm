@@ -525,27 +525,56 @@ const FC = (() => {
     /* ---------- Мої фільтри ---------- */
     const getSaved = () => { try { return JSON.parse(localStorage.getItem(SAVED_KEY) || "[]") || []; } catch (e) { return []; } };
     const setSaved = (v) => { try { localStorage.setItem(SAVED_KEY, JSON.stringify(v)); } catch (e) { /* без пам'яті */ } };
+    // Короткий опис фільтра: що в ньому вибрано (рядками-чипами)
+    const dmy = (v) => (v ? v.slice(8, 10) + "." + v.slice(5, 7) : "");
+    const shortList = (arr, fn = (x) => x, n = 2) => (arr.length <= n ? arr.map(fn).join(", ") : `${arr.slice(0, n).map(fn).join(", ")} +${arr.length - n}`);
+    function summary(f) {
+        const out = [];
+        const cps = f.fCp || [], dests = Array.isArray(f.fDest) ? f.fDest : f.fDest ? [f.fDest] : [];
+        if (f.fExit || cps.length) out.push(["bx-log-out", cps.length ? shortList(cps.map((c) => c.split(/\s+[–-]\s+/)[0])) : nice(f.fExit)]);
+        if (dests.length) out.push(["bx-map", shortList(dests, nice, 3)]);
+        if ((f.fReg || []).length) out.push(["bx-map-pin", shortList(f.fReg, regLabel)]);
+        if (f.fCity) out.push(["bx-search", f.fCity]);
+        if (f.fBackFrom || f.fBackTo) out.push(["bx-calendar-check", `вільний в UA ${dmy(f.fBackFrom) || "…"}–${dmy(f.fBackTo) || "…"}`]);
+        if (f.fArrFrom || f.fArrTo) out.push(["bx-calendar", `там ${dmy(f.fArrFrom) || "…"}–${dmy(f.fArrTo) || "…"}`]);
+        const bodies = Array.isArray(f.fBody) ? f.fBody : f.fBody ? [f.fBody] : [];
+        if (bodies.length) out.push(["bxs-truck", bodies.map(nice).join(", ")]);
+        if (f.fLoad === "empty") out.push(["bx-box", "порожні"]);
+        return out;
+    }
     function paintSaved() {
         const list = getSaved();
         $("#fcSaved").innerHTML = list.length
-            ? list.map((s, i) => `<div class="fc-sv"><button type="button" data-run="${i}" class="fc-sv-name">${esc(s.name)}</button><button type="button" data-run="${i}" title="Запустити"><i class="bx bx-play"></i></button><button type="button" data-del="${i}" title="Видалити"><i class="bx bx-x"></i></button></div>`).join("")
+            ? list.map((s, i) => `<div class="fc-sv">
+                <span class="fc-sv-n">${i + 1}</span>
+                <button type="button" data-run="${i}" class="fc-sv-body" title="Запустити">
+                    <b>${esc(s.name)}</b>
+                    <span class="fc-sv-sum">${summary(s.f).map(([ic, t]) => `<span><i class="bx ${ic}"></i>${esc(t)}</span>`).join("")}</span>
+                </button>
+                <span class="fc-sv-act"><button type="button" data-ren="${i}" title="Перейменувати"><i class="bx bx-pencil"></i></button><button type="button" data-del="${i}" title="Видалити"><i class="bx bx-trash"></i></button></span>
+            </div>`).join("")
             : `<div class="fc-side-empty">Налаштуйте пошук і натисніть «Зберегти фільтр».</div>`;
-        $("#fcTabs").innerHTML = list.map((s, i) => `<button type="button" data-run="${i}">${esc(s.name)} <i class="bx bx-play"></i></button>`).join("");
+        $("#fcTabs").innerHTML = list.map((s, i) => `<button type="button" data-run="${i}"><span class="fc-tab-n">${i + 1}</span>${esc(s.name.length > 28 ? s.name.slice(0, 27) + "…" : s.name)}</button>`).join("");
     }
     function onSavedClick(e) {
-        const run = e.target.closest("[data-run]"), del = e.target.closest("[data-del]");
+        const run = e.target.closest("[data-run]"), del = e.target.closest("[data-del]"), ren = e.target.closest("[data-ren]");
         const list = getSaved();
-        if (run) { const s = list[+run.dataset.run]; if (s) { writeF({ ...DEFAULTS, ...s.f }); apply(); } }
-        if (del) { const i = +del.dataset.del; if (list[i] && confirm(`Видалити фільтр «${list[i].name}»?`)) { list.splice(i, 1); setSaved(list); paintSaved(); } }
+        if (del) { const i = +del.dataset.del; if (list[i] && confirm(`Видалити фільтр «${list[i].name}»?`)) { list.splice(i, 1); setSaved(list); paintSaved(); } return; }
+        if (ren) { const i = +ren.dataset.ren; const nm = list[i] && prompt("Нова назва фільтра:", list[i].name); if (nm && nm.trim()) { list[i].name = nm.trim(); setSaved(list); paintSaved(); } return; }
+        if (run) { const s = list[+run.dataset.run]; if (s) { writeF({ ...DEFAULTS, ...s.f }); apply(); document.querySelectorAll("[data-run]").forEach((b) => b.classList.toggle("on", b.dataset.run === run.dataset.run)); } }
     }
     function save() {
         const F = readF();
-        const auto = [F.fExit && nice(F.fExit), F.fCp?.length && F.fCp.join(", "), F.fDest?.length && "→ " + F.fDest.map(nice).join(", "), F.fReg?.length && F.fReg.map(regLabel).join(", "), F.fCity, F.fBackFrom && "назад з " + F.fBackFrom.slice(5).split("-").reverse().join(".")].filter(Boolean).join(" ") || "Мій фільтр";
+        // коротка назва за замовчуванням: «Порубне +3 → Вірменія, Грузія»
+        const cps = (F.fCp || []).map((c) => c.split(/\s+[–-]\s+/)[0]);
+        const from = cps.length ? (cps.length > 1 ? `${cps[0]} +${cps.length - 1}` : cps[0]) : F.fExit ? nice(F.fExit) : "";
+        const to = (F.fDest || []).length ? shortList(F.fDest, nice, 2) : "";
+        const auto = [from, to && "→ " + to].filter(Boolean).join(" ") || "Мій фільтр";
         const name = prompt("Назва фільтра:", auto);
         if (!name) return;
-        const list = getSaved().filter((s) => s.name !== name);
-        list.unshift({ name: name.trim(), f: F });
-        setSaved(list.slice(0, 20));
+        const list = getSaved().filter((s) => s.name !== name.trim());
+        list.push({ name: name.trim(), f: F }); // нові — в кінець, щоб номери не з'їжджали
+        setSaved(list.slice(-20));
         paintSaved();
     }
 
