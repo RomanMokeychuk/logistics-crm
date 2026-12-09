@@ -410,7 +410,7 @@ const FC = (() => {
         const phones = c ? [[c.contact_person_1, c.phone_1], [c.contact_person_2, c.phone_2]].filter(([, ph]) => String(ph || "").replace(/\D/g, "").length >= 9) : [];
         const fleet = String(c?.fleet_params || "").split("\n").map((l) => l.trim()).filter(Boolean);
         $("#fcDrawer").innerHTML = `
-            <div class="fd-head"><button type="button" class="fd-x" data-close title="Закрити"><i class="bx bx-chevron-right"></i></button>
+            <div class="fd-head"><button type="button" class="fd-x" data-close title="Закрити (Esc)">✕</button>
                 <b>${esc(t.tractor || "")}</b><span>${x.passed ? "проїхав кордон" : "у черзі"}</span>
                 ${c ? `<button type="button" class="fc-btn" data-card="${esc(c.id)}"><i class="bx bx-id-card"></i> Картка перевізника</button>` : ""}</div>
             <div class="fd-cols">
