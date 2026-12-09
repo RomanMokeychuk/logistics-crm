@@ -805,8 +805,27 @@ async function loadRequests() {
         return;
     }
 
-    requestsCache = data || [];
+    requestsCache = byDept(data || []);
     renderRequests();
+}
+
+// Розділ на відділи: у контейнерному — лише запити контейнерного відділу, в авто — без них.
+// Запит, де я сам стою як Sales або Логіст, видно завжди.
+// Запит контейнерного відділу = його Sales має позначку «Контейнерний відділ».
+function byDept(list) {
+    if (!window.furaDept || !currentStaff) return list;
+    const myRoles = Array.isArray(currentStaff.roles) && currentStaff.roles.length ? currentStaff.roles : [currentStaff.role];
+    const cont = window.furaDept(myRoles) === "cont";
+    const team = new Set(staffCache.filter((s) => hasRole(s, ["cont"])).map((s) => String(s.id)));
+    const me = String(currentStaff.id);
+    const ids = (v) => (Array.isArray(v) ? v : []).map(String);
+    return list.filter((r) => {
+        const sales = [r.sales_id, ...ids(r.sales_ids)].filter((x) => x != null).map(String);
+        const mine = sales.includes(me) || String(r.logistician_id ?? "") === me || ids(r.logistician_ids).includes(me);
+        if (mine) return true;
+        const isCont = sales.some((id) => team.has(id));
+        return cont ? isCont : !isCont;
+    });
 }
 
 function renderRequests() {
