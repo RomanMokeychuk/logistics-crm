@@ -1,0 +1,118 @@
+/* ================================================================= *
+ * FURA — «ВЖЕ В БЛОКНОТІ» біля картки перевізника                      *
+ * Якщо цього перевізника вже додавали в Блокнот (my_requests.carriers),  *
+ * праворуч від картки з'являється панель: які запити, ставка, нотатка.  *
+ * Підключається на carriers.html після script.js.                       *
+ * ================================================================= */
+(function () {
+    const client = typeof sbClient !== "undefined" ? sbClient : null;
+    if (!client) return;
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[c]);
+    const dmy = (v) => { const d = v ? new Date(v) : null; return d && !isNaN(d) ? d.toLocaleDateString("uk-UA", { day: "2-digit", month: "2-digit", year: "2-digit" }) : ""; };
+    const ST = { "Актуальне": "ok", "Прорахунок": "calc", "Чекаю відповідь": "wait", "Закрито": "closed", "Відмова": "no" };
+    let seq = 0, me = null;
+
+    const css = document.createElement("style");
+    css.textContent = `
+    .nbc { position: fixed; z-index: 1001; width: 320px; max-height: calc(100vh - 40px); overflow: auto; background: #fffaf0; border: 1px solid #ecd9a8; border-radius: 16px; box-shadow: 0 18px 50px rgba(15,23,42,.22); font-size: 13px; color: #1f2937; }
+    .nbc-h { position: sticky; top: 0; background: linear-gradient(180deg,#fbe7b5,#f7dc9a); padding: 12px 14px; font-weight: 700; display: flex; gap: 8px; align-items: center; border-bottom: 1px solid #ecd9a8; }
+    .nbc-h small { font-weight: 500; color: #7a5b17; margin-left: auto; }
+    .nbc-it { display: block; padding: 10px 14px; border-bottom: 1px dashed #ecd9a8; color: inherit; text-decoration: none; }
+    .nbc-it:hover { background: #fff3d6; }
+    .nbc-top { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 3px; }
+    .nbc-st { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: #eef2f7; color: #475569; }
+    .nbc-st.ok { background: #dcfce7; color: #166534; } .nbc-st.calc { background: #fef3c7; color: #92400e; } .nbc-st.wait { background: #e0f2fe; color: #075985; }
+    .nbc-st.closed { background: #e5e7eb; color: #374151; } .nbc-st.no { background: #fee2e2; color: #991b1b; }
+    .nbc-d { color: #94a3b8; font-size: 11.5px; margin-left: auto; }
+    .nbc-addr { font-weight: 600; line-height: 1.3; }
+    .nbc-cargo { color: #64748b; font-size: 12px; }
+    .nbc-price { color: #b7791f; font-weight: 800; margin-top: 3px; }
+    .nbc-note { color: #475569; font-size: 12px; margin-top: 2px; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .nbc-who { font-size: 11px; color: #94a3b8; margin-top: 3px; }
+    .nbc-in { margin: 0 0 12px; position: static; width: auto; max-height: none; box-shadow: none; }
+    `;
+    document.head.appendChild(css);
+
+    function remove() { document.getElementById("nbCardBox")?.remove(); }
+    function place() {
+        const box = document.getElementById("nbCardBox"), m = document.querySelector("#carrierCardOverlay.active .carrier-card-modal");
+        if (!box || !m) return remove();
+        const r = m.getBoundingClientRect(), room = innerWidth - r.right - 16;
+        if (room >= 260) {
+            box.classList.remove("nbc-in");
+            if (box.parentElement !== document.body) document.body.appendChild(box);
+            box.style.left = r.right + 12 + "px";
+            box.style.width = Math.min(360, room - 12) + "px";
+            box.style.top = Math.max(16, r.top) + "px";
+        } else {
+            // вузький екран — панель усередині картки, одразу під шапкою
+            box.classList.add("nbc-in");
+            box.style.left = box.style.top = box.style.width = "";
+            const body = m.querySelector("#carrierCardBody");
+            if (body && box.parentElement !== body) body.prepend(box);
+        }
+    }
+    addEventListener("resize", place);
+    // картка закрилась — ховаємо панель
+    new MutationObserver(() => { if (!document.querySelector("#carrierCardOverlay.active")) remove(); })
+        .observe(document.getElementById("carrierCardOverlay") || document.body, { attributes: true, attributeFilter: ["class"] });
+
+    function openInNotebook(id) {
+        try {
+            const o = JSON.parse(localStorage.getItem("fura_nb_state") || "{}") || {};
+            Object.assign(o, { focus: id, q: "", period: "", scroll: 0, status: [], dir: [], truck: [], has: [], region: [], city: [], side: "any" });
+            localStorage.setItem("fura_nb_state", JSON.stringify(o));
+        } catch (_) { /* без пам'яті */ }
+        location.href = "notebook.html";
+    }
+
+    async function render(item) {
+        const my = ++seq;
+        remove();
+        const code = String(item?.edrpou || "").replace(/\D/g, "");
+        if (!item?.id && !code) return;
+        try {
+            if (!me) me = (await client.auth.getUser())?.data?.user?.id || null;
+            const sel = "id, user_id, direction, addresses, cargo, truck, status, carriers, updated_at, created_at";
+            const qs = [];
+            if (item.id) qs.push(client.from("my_requests").select(sel).contains("carriers", JSON.stringify([{ id: item.id }])).limit(50));
+            if (code) {
+                const bare = code.replace(/^0+/, "");
+                [...new Set([code, bare, bare.padStart(8, "0")])].forEach((v) => qs.push(client.from("my_requests").select(sel).contains("carriers", JSON.stringify([{ edrpou: v }])).limit(50)));
+            }
+            const res = await Promise.all(qs);
+            if (my !== seq) return;
+            const map = new Map();
+            res.forEach((r) => (r.data || []).forEach((x) => map.set(x.id, x)));
+            const rows = [...map.values()].sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
+            if (!rows.length) return;
+            const norm = (v) => String(v || "").replace(/\D/g, "").replace(/^0+/, "");
+            const box = document.createElement("div");
+            box.id = "nbCardBox";
+            box.className = "nbc";
+            box.innerHTML = `<div class="nbc-h">📒 Вже в Блокноті <small>${rows.length} ${rows.length === 1 ? "запит" : rows.length < 5 ? "запити" : "запитів"}</small></div>` +
+                rows.map((r) => {
+                    const c = (r.carriers || []).find((k) => (item.id && k.id === item.id) || (code && norm(k.edrpou) === norm(code))) || {};
+                    const mine = r.user_id === me;
+                    return `<a class="nbc-it" href="notebook.html" data-nb="${esc(r.id)}" data-mine="${mine ? 1 : ""}" title="${mine ? "Відкрити цей запит у Блокноті" : "Запис колеги"}">
+                        <div class="nbc-top"><span class="nbc-st ${ST[r.status] || ""}">${esc(r.status || "без статусу")}</span>${r.truck ? `<span class="nbc-st">${esc(r.truck)}</span>` : ""}<span class="nbc-d">${dmy(c.at || c.added || r.updated_at)}</span></div>
+                        <div class="nbc-addr">${esc(r.addresses || r.direction || "запит")}</div>
+                        ${r.cargo ? `<div class="nbc-cargo">📦 ${esc(r.cargo)}</div>` : ""}
+                        ${c.price ? `<div class="nbc-price">${esc(c.price)}</div>` : ""}
+                        ${c.note ? `<div class="nbc-note">${esc(c.note)}</div>` : ""}
+                        ${mine ? "" : `<div class="nbc-who">👤 запис колеги</div>`}
+                    </a>`;
+                }).join("");
+            box.addEventListener("click", (e) => {
+                const a = e.target.closest("[data-nb]");
+                if (!a) return;
+                e.preventDefault();
+                if (a.dataset.mine) openInNotebook(a.dataset.nb);
+            });
+            document.body.appendChild(box);
+            place();
+            requestAnimationFrame(place);
+        } catch (e) { console.warn("nb-card:", e); }
+    }
+    window.furaNbCard = { render };
+})();
