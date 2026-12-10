@@ -50,8 +50,8 @@ const FC = (() => {
     const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     const PAGE = 200;
 
-    let L = null, ROWS = [], SHOWN = [], LIMIT = PAGE, SYNC = null, OPEN = null, HIST = new Map(), MS_T = 0;
-    const FIELDS = ["fExit", "fCp", "fDest", "fReg", "fCity", "fBackFrom", "fBackTo", "fArrFrom", "fArrTo", "fBody", "fLoad", "fProb", "fState", "fUa", "fFura", "fPhone", "fOwn", "fFresh", "fCheck", "fQ", "fSort"];
+    let L = null, ROWS = [], SHOWN = [], LIMIT = PAGE, SYNC = null, OPEN = null, HIST = new Map(), MS_T = 0, FAV = new Set();
+    const FIELDS = ["fExit", "fCp", "fDest", "fReg", "fCity", "fBackFrom", "fBackTo", "fArrFrom", "fArrTo", "fBody", "fLoad", "fProb", "fState", "fUa", "fFura", "fPhone", "fOwn", "fFav", "fFresh", "fCheck", "fQ", "fSort"];
     const SAVED_KEY = "fura_radar_filters";
     const LAST_KEY = "fura_radar_last";
 
@@ -78,7 +78,29 @@ const FC = (() => {
     }
     const COLS = "tractor, trailer, checkpoint, country, qtype, carrier, edrpou, trailer_body, trailer_model, ua, entry_at";
 
+    // ❤️ обрані перевізники — стежимо за їхніми машинами (таблиця fav_carriers, favorites.sql)
+    async function loadFav() {
+        const { data, error } = await sbClient.from("fav_carriers").select("edrpou");
+        if (!error) FAV = new Set((data || []).map((r) => keyCode(r.edrpou)));
+        const n = $("#fcFavN"); if (n) n.textContent = FAV.size ? `(${FAV.size})` : "";
+    }
+    const heart = (x) => x.k ? `<button type="button" class="fc-heart${FAV.has(x.k) ? " on" : ""}" data-fav="${esc(x.k)}" data-favname="${esc(x.c?.name || x.t.carrier || "")}" title="${FAV.has(x.k) ? "Прибрати з обраних" : "Стежити за машинами цього перевізника"}">${FAV.has(x.k) ? "❤️" : "🤍"}</button>` : "";
+    async function toggleFav(k, name) {
+        const on = FAV.has(k);
+        const r = on ? await sbClient.from("fav_carriers").delete().eq("edrpou", k) : await sbClient.from("fav_carriers").insert({ edrpou: k, name: name || null });
+        if (r.error) return alert("Не вдалося: " + r.error.message + (/relation|does not exist|schema cache/.test(r.error.message) ? "\nСпершу виконайте favorites.sql у Supabase." : ""));
+        on ? FAV.delete(k) : FAV.add(k);
+        document.querySelectorAll(`[data-fav="${CSS.escape(k)}"]`).forEach((b) => { b.classList.toggle("on", !on); b.textContent = on ? "🤍" : "❤️"; b.title = on ? "Стежити за машинами цього перевізника" : "Прибрати з обраних"; });
+        const n = $("#fcFavN"); if (n) n.textContent = FAV.size ? `(${FAV.size})` : "";
+    }
+    document.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-fav]");
+        if (!b) return;
+        e.preventDefault(); e.stopPropagation();
+        toggleFav(b.dataset.fav, b.dataset.favname);
+    }, true);
     async function load() {
+        await loadFav();
         const { data: sync } = await sbClient.from("echerha_sync").select("sync_id, synced_at").eq("id", 1).maybeSingle();
         SYNC = sync;
         const since = new Date(Date.now() - 60 * DAY).toISOString();
@@ -273,7 +295,7 @@ const FC = (() => {
             if (el.type === "checkbox") el.checked = !!o[id]; else el.value = o[id];
         });
     }
-    const DEFAULTS = { fExit: "", fCp: [], fDest: [], fReg: [], fCity: "", fBackFrom: "", fBackTo: "", fArrFrom: "", fArrTo: "", fBody: [], fLoad: "loaded", fProb: "0", fState: "", fUa: true, fFura: false, fPhone: false, fOwn: false, fFresh: true, fCheck: false, fQ: "", fSort: "back" };
+    const DEFAULTS = { fExit: "", fCp: [], fDest: [], fReg: [], fCity: "", fBackFrom: "", fBackTo: "", fArrFrom: "", fArrTo: "", fBody: [], fLoad: "loaded", fProb: "0", fState: "", fUa: true, fFura: false, fPhone: false, fOwn: false, fFav: false, fFresh: true, fCheck: false, fQ: "", fSort: "back" };
 
     function apply() {
         $("#fcGo")?.classList.remove("pending");
@@ -338,7 +360,8 @@ const FC = (() => {
                 if (aT && dates.freeThere > end(aT)) continue;
                 if (aF && (dates.depart || dates.freeThere) < aF) continue;
             }
-            if (F.fFresh && !(bF || bT) && dates.free && dates.free < today) continue;
+            if (F.fFav && !(x.k && FAV.has(x.k))) continue;
+            if (F.fFresh && !F.fFav && !(bF || bT) && dates.free && dates.free < today) continue;
             out.push({ ...x, pick, dates });
         }
         const sorters = {
@@ -402,7 +425,7 @@ const FC = (() => {
                 ${others.length ? `<small>або ${others.map((o) => `${esc(nice(o.country))} ${Math.round(o.p * 100)}%`).join(", ")}</small>` : ""}` : `<small>Куди — невідомо: немає митних даних і напрямків у картці</small>`}</div>
             <div class="fc-c"><span class="fc-tag">${esc(t.tractor || "")}${t.trailer ? " / " + esc(t.trailer) : ""}</span>${t.trailer_model ? `<small>${esc(t.trailer_model)}</small>` : ""}</div>
             <div class="fc-c">${pick ? `<span class="fc-chip">там ~${fmt(x.dates.arrive)}</span><span class="fc-chip good">вільний там ~${fmt(x.dates.freeThere)}</span><span class="fc-chip">в Україні ~${fmt(x.dates.back)}</span><span class="fc-chip good">вільний в UA ~${fmt(x.dates.free)}</span>${x.dates.free && x.dates.free < dayStart(new Date()) ? `<span class="fc-chip now">✓ ймовірно вже в Україні</span>` : ""}${x.hist.length ? `<small>раніше виїжджав: ${x.hist.slice(0, 3).map((h) => fmt(h.at)).join(", ")}${x.cycle ? ` · рейс ~${x.cycle} дн` : ""}</small>` : ""}${x.dates.plan ? `<small>≈ ${x.dates.plan.km.toLocaleString("uk-UA")} км в один бік</small>` : ""}` : "—"}</div>
-            <div class="fc-c c-contact"><div class="fc-cname">${ava(name, c?.logo_url)}${link}</div>
+            <div class="fc-c c-contact"><div class="fc-cname">${heart(x)}${ava(name, c?.logo_url)}${link}</div>
                 ${!c ? (x.k ? `<span class="fc-probe">🔍 пробити — немає в FURA</span>` : `<span class="fc-probe">🔍 пробити — перевізник невідомий (немає ЄДРПОУ)</span>`) : !phones.length ? `<span class="fc-probe">🔍 пробити — немає телефону</span>` : ""}
                 ${phones.map(([n, ph]) => `<small class="fc-phl">${n ? `<span>${esc(n)}:</span>` : ""}${phIco(ph)}</small>`).join("")}
                 ${c?.region_ukr ? `<small>🏠 ${esc(c.region_ukr)}</small>` : ""}</div>
@@ -496,7 +519,7 @@ const FC = (() => {
                 </div>
                 <div class="fd-col">
                     <section><h4>Компанія</h4>
-                        <div class="fd-comp">${ava(name, c?.logo_url).replace('class="fc-ava"', 'class="fc-ava big"')}<div>${window.furaCarrierPopup?.link ? window.furaCarrierPopup.link(name, { id: c?.id, code: t.edrpou, name }) : esc(name)}
+                        <div class="fd-comp">${heart(x)}${ava(name, c?.logo_url).replace('class="fc-ava"', 'class="fc-ava big"')}<div>${window.furaCarrierPopup?.link ? window.furaCarrierPopup.link(name, { id: c?.id, code: t.edrpou, name }) : esc(name)}
                             <small>${[t.edrpou && "ЄДРПОУ " + esc(t.edrpou), c && esc([c.city, c.region_ukr].filter(Boolean).join(", "))].filter(Boolean).join(" · ")}</small></div></div>
                         ${c ? "" : `<small class="fc-nofura">Цього перевізника ще немає в FURA</small>`}
                         ${c?.profile_url ? `<a class="fd-link" href="${esc(c.profile_url)}" target="_blank" rel="noopener">Профіль Lardi ↗</a>` : ""}

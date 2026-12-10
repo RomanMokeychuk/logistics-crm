@@ -68,7 +68,7 @@ const NB = (() => {
 
     let ROWS = [];
     let me = null;
-    const st = { sugFor: "", focus: "", q: "", status: new Set(), dir: new Set(), truck: new Set(), has: new Set(), region: new Set(), city: new Set(), side: "any", period: "", sort: "upd", shown: PAGE };
+    const st = { fav: false, sugFor: "", focus: "", q: "", status: new Set(), dir: new Set(), truck: new Set(), has: new Set(), region: new Set(), city: new Set(), side: "any", period: "", sort: "upd", shown: PAGE };
     const dt = (v) => (v ? new Date(v).toLocaleString("uk-UA", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
     const keyC = (c) => [c.id || "", c.name || "", c.edrpou || ""].join("|");
     let editing = null;
@@ -79,7 +79,7 @@ const NB = (() => {
     const SETS = ["status", "dir", "truck", "has", "region", "city"];
     function saveState() {
         try {
-            const o = { sugFor: st.sugFor, qready: QS.stage === "ready", qopt: QS.opt, focus: st.focus, q: st.q, period: st.period, sort: st.sort, side: st.side, shown: st.shown, scroll: $(".nb-scroll")?.scrollTop || 0 };
+            const o = { fav: st.fav, sugFor: st.sugFor, qready: QS.stage === "ready", qopt: QS.opt, focus: st.focus, q: st.q, period: st.period, sort: st.sort, side: st.side, shown: st.shown, scroll: $(".nb-scroll")?.scrollTop || 0 };
             SETS.forEach((k) => (o[k] = [...st[k]]));
             localStorage.setItem(STATE_KEY, JSON.stringify(o));
         } catch (_) { /* без пам'яті */ }
@@ -90,6 +90,7 @@ const NB = (() => {
         try { o = JSON.parse(localStorage.getItem(STATE_KEY) || "null"); } catch (_) { o = null; }
         if (!o) return;
         st.focus = o.focus || "";
+        st.fav = !!o.fav;
         st.sugFor = o.sugFor || "";
         QS.wasReady = !!o.qready;
         if (o.qopt && typeof o.qopt === "object") Object.assign(QS.opt, o.qopt); st.q = o.q || ""; st.period = o.period || ""; st.sort = o.sort || "upd"; st.side = o.side || "any";
@@ -426,6 +427,7 @@ const NB = (() => {
         return sortList(list);
         function match(r) {
             const cs = r.carriers || [];
+            if (st.fav && !r.pinned) return false;
             if (st.status.size && !st.status.has(r.status || "—")) return false;
             if (st.dir.size && !st.dir.has((r.direction || "").trim())) return false;
             if (st.truck.size && !st.truck.has(norm(r.truck))) return false;
@@ -443,6 +445,8 @@ const NB = (() => {
         if (st.sort === "old") list.sort((a, b) => t(a) - t(b) || tie(a, b));
         else if (st.sort === "many") list.sort((a, b) => (b.carriers || []).length - (a.carriers || []).length || t(b) - t(a) || tie(a, b));
         else list.sort((a, b) => t(b) - t(a) || tie(a, b));
+        // ❤️ постійні запити — завжди вгорі
+        list.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
         return list;
     }
     // випадаючий список з галочками — можна обрати кілька
@@ -486,7 +490,8 @@ const NB = (() => {
     function renderChips() {
         const n = (k) => ROWS.filter((r) => (k === "—" ? !r.status : r.status === k)).length;
         const chips = [{ k: "", label: `Усі ${ROWS.length}` }, ...STATUSES.map((s) => ({ k: s.k, label: `${s.k} ${n(s.k)}`, cls: s.cls })), { k: "—", label: `Без статусу ${n("—")}` }];
-        $("#nbStatus").innerHTML = chips.map((c) => `<button type="button" class="nb-chip ${c.cls ? "st-" + c.cls : ""} ${(c.k ? st.status.has(c.k) : !st.status.size) ? "active" : ""}" data-st="${esc(c.k)}">${esc(c.label)}</button>`).join("");
+        const favN = ROWS.filter((r) => r.pinned).length;
+        $("#nbStatus").innerHTML = `<button type="button" class="nb-chip nb-favchip ${st.fav ? "active" : ""}" data-favchip title="Постійні запити, які ви зараз обробляєте">❤️ Постійні ${favN}</button>` + chips.map((c) => `<button type="button" class="nb-chip ${c.cls ? "st-" + c.cls : ""} ${(c.k ? st.status.has(c.k) : !st.status.size) ? "active" : ""}" data-st="${esc(c.k)}">${esc(c.label)}</button>`).join("");
     }
     const cleanPrice = (p) => String(p || "").replace(/^\d{1,3}\s+(?=\d{3,5}\b)/, "");
     /* ---------- «＋ у відповідь»: обрані перевізники → форма «Дати відповідь» у «Запитах» ---------- */
@@ -553,6 +558,7 @@ const NB = (() => {
         return `<div class="nb-row${st.focus === r.id ? " focus" : ""}" data-id="${esc(r.id)}">
             <div class="nb-main" data-edit title="Клік — зосередитись на цьому запиті · двічі — змінити">
                 <div class="nb-top">
+                    <button type="button" class="nb-heart${r.pinned ? " on" : ""}" data-rpin title="${r.pinned ? "Прибрати з постійних" : "Постійний запит — завжди вгорі"}">${r.pinned ? "❤️" : "🤍"}</button>
                     <span class="nb-status st-${stCls(r.status)}">${esc(r.status || "без статусу")}</span>
                     <span class="nb-dir">${esc(r.direction || "")}</span>
                     ${r.request_id ? `<a class="nb-req" href="requests.html?open=${encodeURIComponent(r.request_id)}" title="Відкрити запит у «Запитах»">📋 Запит${REQS.get(r.request_id)?.status ? " · " + esc(REQS.get(r.request_id).status) : ""}</a>` : ""}
@@ -1444,6 +1450,7 @@ const NB = (() => {
         let t = 0;
         $("#nbQ").addEventListener("input", (e) => { clearTimeout(t); t = setTimeout(() => { st.q = e.target.value; st.shown = PAGE; render(); }, 150); });
         $("#nbStatus").addEventListener("click", (e) => {
+            if (e.target.closest("[data-favchip]")) { st.fav = !st.fav; st.shown = PAGE; render(); return; }
             const b = e.target.closest("[data-st]");
             if (!b) return;
             const k = b.dataset.st;
@@ -1542,6 +1549,15 @@ const NB = (() => {
             }
             const rid = e.target.closest(".nb-row")?.dataset.id;
             if (e.target.closest("[data-redit]")) { open(ROWS.find((r) => r.id === rid)); return; }
+            if (e.target.closest("[data-rpin]")) {
+                const r = ROWS.find((x) => x.id === rid);
+                if (!r) return;
+                const v = !r.pinned;
+                const { error } = await sbClient.from("my_requests").update({ pinned: v }).eq("id", r.id);
+                if (error) return alert("Не вдалося: " + error.message + (/pinned|schema cache|column/.test(error.message) ? "\nСпершу виконайте favorites.sql у Supabase." : ""));
+                r.pinned = v; render();
+                return;
+            }
             if (e.target.closest("[data-rdel]")) {
                 const r = ROWS.find((x) => x.id === rid);
                 if (!r || !confirm(`Видалити запит «${r.addresses || r.cargo || ""}»?\n(Його можна буде повернути з «Кошика».)`)) return;
