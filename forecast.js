@@ -550,9 +550,17 @@ const FC = (() => {
         });
     }
     function closeDrawer() {
-        const el = document.querySelector(".fc-r.sel"), before = el?.getBoundingClientRect().top ?? null;
+        // тримаємо на місці той рядок, на який ви дивитесь: вибраний (якщо видно) або перший видимий зверху
+        const vis = (r) => { const b = r.getBoundingClientRect(); return b.bottom > 140 && b.top < innerHeight - 40; };
+        const sel = document.querySelector(".fc-r.sel");
+        const el = sel && vis(sel) ? sel : [...document.querySelectorAll(".fc-r")].find((r) => r.getBoundingClientRect().top >= 120 && vis(r));
+        const before = el?.getBoundingClientRect().top ?? null;
         OPEN = null; document.body.classList.remove("fc-drawer-open"); document.querySelectorAll(".fc-r.sel").forEach((r) => r.classList.remove("sel"));
-        if (el && before != null) requestAnimationFrame(() => { const sc = document.querySelector(".fc-page"); if (sc) sc.scrollTop += el.getBoundingClientRect().top - Math.max(before, 120); });
+        if (!el || before == null) return;
+        const fix = () => { const sc = document.querySelector(".fc-page"); if (sc && el.isConnected) sc.scrollTop += el.getBoundingClientRect().top - before; };
+        requestAnimationFrame(fix);
+        setTimeout(fix, 120); // логотипи й значки телефонів можуть ще змінити висоту рядків
+        setTimeout(fix, 400);
     }
 
     /* ---------- Фільтри в стовпчиках (як у Lardi) ---------- */
