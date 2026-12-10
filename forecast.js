@@ -107,7 +107,7 @@ const FC = (() => {
                 return r.data || [];
             }),
             inChunks(forms, 150, async (part) => (await sbClient.from("carriers")
-                .select("id, name, edrpou, phone_1, phone_2, contact_person_1, contact_person_2, region_ukr, city, destinations, logo_url, trailer_type, volume, tonnage, fleet_params, profile_url")
+                .select("id, name, edrpou, phone_1, phone_2, contact_person_1, contact_person_2, region_ukr, city, destinations, logo_url, trailer_type, volume, tonnage, fleet_params, profile_url, extra_contacts")
                 .in("edrpou", part)).data || []),
         ]);
         const R = new Map();
@@ -300,10 +300,10 @@ const FC = (() => {
             if (F.fExit && String(t.country || "").trim() !== F.fExit) continue;
             if (cps.size && !cps.has(cpShort(t.checkpoint))) continue;
             if (bodies.size && ![...bodies].some((b) => String(t.trailer_body || "").toLowerCase().includes(b))) continue;
-            const hasPhone = !!(x.c && [x.c.phone_1, x.c.phone_2].some((p) => String(p || "").replace(/\D/g, "").length >= 9));
+            const hasPhone = phonesOf(x.c).length > 0;
             if (F.fCheck && x.c && hasPhone) continue; // «треба пробити»: немає в FURA або немає телефону
             if (F.fFura && !x.c) continue;
-            if (F.fPhone && !(x.c && [x.c.phone_1, x.c.phone_2].some((p) => String(p || "").replace(/\D/g, "").length >= 9))) continue;
+            if (F.fPhone && !phonesOf(x.c).length) continue;
             if (F.fOwn && !x.f?.own) continue;
             if (q) {
                 const hay = [t.carrier, t.edrpou, t.tractor, t.trailer, x.c?.name].join(" ").toLowerCase().replace(/\s+/g, "");
@@ -387,7 +387,7 @@ const FC = (() => {
         const tone = !pick ? "none" : p >= 60 ? "hi" : p >= 35 ? "mid" : "lo";
         const why = !f ? "немає даних" : f.src === "card" ? "за напрямками в картці" : f.own ? "цей тягач уже так їздив" : "за митними даними";
         const others = (f?.probs || []).filter((o) => !pick || o.country !== pick.country).slice(0, 3);
-        const phones = c ? [[c.contact_person_1, c.phone_1], [c.contact_person_2, c.phone_2]].filter(([, ph]) => String(ph || "").replace(/\D/g, "").length >= 9) : [];
+        const phones = phonesOf(c);
         const name = c?.name || t.carrier || "—";
         const link = window.furaCarrierPopup?.link
             ? window.furaCarrierPopup.link(name, { id: c?.id, code: t.edrpou, name })
@@ -408,6 +408,27 @@ const FC = (() => {
                 ${c?.region_ukr ? `<small>🏠 ${esc(c.region_ukr)}</small>` : ""}</div>
         </div>`;
     }
+    // усі телефони перевізника: 1-й, 2-й і додаткові (extra_contacts)
+    function phonesOf(c) {
+        if (!c) return [];
+        const ex = Array.isArray(c.extra_contacts) ? c.extra_contacts.map((k) => [k?.name, k?.phone]) : [];
+        const seen = new Set();
+        return [[c.contact_person_1, c.phone_1], [c.contact_person_2, c.phone_2], ...ex].filter(([, ph]) => {
+            const d = String(ph || "").replace(/\D/g, "").slice(-9);
+            if (d.length < 9 || seen.has(d)) return false;
+            seen.add(d); return true;
+        });
+    }
+    // закрили картку перевізника (могли додати телефони) — оновлюємо його в списку без перезавантаження
+    document.addEventListener("fura-carrier-popup-closed", async (e) => {
+        const id = e.detail?.id;
+        if (!id) return;
+        const { data: c } = await sbClient.from("carriers").select("id, name, edrpou, phone_1, phone_2, contact_person_1, contact_person_2, region_ukr, city, destinations, logo_url, trailer_type, volume, tonnage, fleet_params, profile_url, extra_contacts").eq("id", id).maybeSingle();
+        if (!c) return;
+        let hit = false;
+        [...ROWS, ...SHOWN].forEach((x) => { if (x.c?.id === c.id || (x.k && x.k === keyCode(c.edrpou))) { x.c = c; hit = true; } });
+        if (hit) { render(); if (OPEN) openDrawer(OPEN); }
+    });
     function render() {
         $("#fcFound").textContent = `Знайдено ${SHOWN.length}`;
         $("#fcTFound").textContent = `Знайдено ${SHOWN.length}`;
@@ -432,7 +453,7 @@ const FC = (() => {
         const t = x.t, c = x.c, f = x.f;
         const name = c?.name || t.carrier || "—";
         const same = ROWS.filter((y) => y.k && y.k === x.k && y.t.tractor !== t.tractor);
-        const phones = c ? [[c.contact_person_1, c.phone_1], [c.contact_person_2, c.phone_2]].filter(([, ph]) => String(ph || "").replace(/\D/g, "").length >= 9) : [];
+        const phones = phonesOf(c);
         const fleet = String(c?.fleet_params || "").split("\n").map((l) => l.trim()).filter(Boolean);
         $("#fcDrawer").innerHTML = `
             <div class="fd-head"><button type="button" class="fd-x" data-close title="Закрити (Esc)">✕</button>
