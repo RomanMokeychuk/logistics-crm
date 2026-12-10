@@ -144,6 +144,7 @@
                 if (idx >= 0) appended++; else added++;
             }
             try { window.parent?.furaNbReload?.(); window.furaNbReload?.(); } catch (e3) { /* інша сторінка */ }
+            try { window.furaNbCard?.refresh?.(); window.parent?.furaNbCard?.refresh?.(); } catch (e4) { /* інша сторінка */ } // панель «Вже в Блокноті» біля картки
             SEL = new Set();
             ov.querySelector("#nbaNote").value = "";
             ov.querySelector("#nbaPrice").value = "";

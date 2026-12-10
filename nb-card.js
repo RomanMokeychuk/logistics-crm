@@ -10,7 +10,7 @@
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[c]);
     const dmy = (v) => { const d = v ? new Date(v) : null; return d && !isNaN(d) ? d.toLocaleDateString("uk-UA", { day: "2-digit", month: "2-digit", year: "2-digit" }) : ""; };
     const ST = { "Актуальне": "ok", "Прорахунок": "calc", "Чекаю відповідь": "wait", "Закрито": "closed", "Відмова": "no" };
-    let seq = 0, me = null;
+    let seq = 0, me = null, LAST = null;
 
     const css = document.createElement("style");
     css.textContent = `
@@ -68,6 +68,7 @@
 
     async function render(item) {
         const my = ++seq;
+        LAST = item;
         remove();
         const code = String(item?.edrpou || "").replace(/\D/g, "");
         if (!item?.id && !code) return;
@@ -75,7 +76,7 @@
             if (!me) me = (await client.auth.getUser())?.data?.user?.id || null;
             const sel = "id, user_id, direction, addresses, cargo, truck, status, carriers, updated_at, created_at";
             const qs = [];
-            if (item.id) qs.push(client.from("my_requests").select(sel).contains("carriers", JSON.stringify([{ id: item.id }])).limit(50));
+            if (item.id) [...new Set([item.id, String(item.id), Number(item.id)])].filter((v) => v === v && v !== "").forEach((v) => qs.push(client.from("my_requests").select(sel).contains("carriers", JSON.stringify([{ id: v }])).limit(50)));
             if (code) {
                 const bare = code.replace(/^0+/, "");
                 [...new Set([code, bare, bare.padStart(8, "0")])].forEach((v) => qs.push(client.from("my_requests").select(sel).contains("carriers", JSON.stringify([{ edrpou: v }])).limit(50)));
@@ -83,7 +84,7 @@
             const res = await Promise.all(qs);
             if (my !== seq) return;
             const map = new Map();
-            res.forEach((r) => (r.data || []).forEach((x) => map.set(x.id, x)));
+            res.forEach((r) => { if (r.error) console.warn("nb-card:", r.error.message); (r.data || []).forEach((x) => map.set(x.id, x)); });
             const rows = [...map.values()].sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
             if (!rows.length) return;
             const norm = (v) => String(v || "").replace(/\D/g, "").replace(/^0+/, "");
@@ -114,5 +115,7 @@
             requestAnimationFrame(place);
         } catch (e) { console.warn("nb-card:", e); }
     }
-    window.furaNbCard = { render };
+    // додали перевізника в Блокнот кнопкою «У Блокнот» — оновити панель, не перевідкриваючи картку
+    function refresh() { if (LAST && document.querySelector("#carrierCardOverlay.active")) render(LAST); }
+    window.furaNbCard = { render, refresh };
 })();
