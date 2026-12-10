@@ -84,13 +84,13 @@ const FC = (() => {
         if (!error) FAV = new Set((data || []).map((r) => keyCode(r.edrpou)));
         const n = $("#fcFavN"); if (n) n.textContent = FAV.size ? `(${FAV.size})` : "";
     }
-    const heart = (x) => x.k ? `<button type="button" class="fc-heart${FAV.has(x.k) ? " on" : ""}" data-fav="${esc(x.k)}" data-favname="${esc(x.c?.name || x.t.carrier || "")}" title="${FAV.has(x.k) ? "Прибрати з обраних" : "Стежити за машинами цього перевізника"}">${FAV.has(x.k) ? "❤️" : "🤍"}</button>` : "";
+    const heart = (x) => x.k ? `<button type="button" class="fc-heart${FAV.has(x.k) ? " on" : ""}" data-fav="${esc(x.k)}" data-favname="${esc(x.c?.name || x.t.carrier || "")}" title="${FAV.has(x.k) ? "Прибрати з обраних" : "В обрані — стежити за машинами цього перевізника"}">${FAV.has(x.k) ? "❤️" : "♡"}</button>` : "";
     async function toggleFav(k, name) {
         const on = FAV.has(k);
         const r = on ? await sbClient.from("fav_carriers").delete().eq("edrpou", k) : await sbClient.from("fav_carriers").insert({ edrpou: k, name: name || null });
         if (r.error) return alert("Не вдалося: " + r.error.message + (/relation|does not exist|schema cache/.test(r.error.message) ? "\nСпершу виконайте favorites.sql у Supabase." : ""));
         on ? FAV.delete(k) : FAV.add(k);
-        document.querySelectorAll(`[data-fav="${CSS.escape(k)}"]`).forEach((b) => { b.classList.toggle("on", !on); b.textContent = on ? "🤍" : "❤️"; b.title = on ? "Стежити за машинами цього перевізника" : "Прибрати з обраних"; });
+        document.querySelectorAll(`[data-fav="${CSS.escape(k)}"]`).forEach((b) => { b.classList.toggle("on", !on); b.textContent = on ? "♡" : "❤️"; b.title = on ? "Стежити за машинами цього перевізника" : "Прибрати з обраних"; });
         const n = $("#fcFavN"); if (n) n.textContent = FAV.size ? `(${FAV.size})` : "";
     }
     document.addEventListener("click", (e) => {
