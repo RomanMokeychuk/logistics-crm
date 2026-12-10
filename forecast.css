@@ -309,3 +309,8 @@ body.fc-drawer-open .fc-colf { display: none; }
 .fc-heart { color: #c0392b; font-size: 20px; font-weight: 700; width: 24px; text-align: center; padding: 0; }
 .fc-heart:not(.on) { opacity: .75; }
 .fc-heart:not(.on):hover { opacity: 1; }
+.fc-rel { color: #7a5b17; }
+.fc-rel a { color: #1d5fa8; font-weight: 600; }
+.fd-rel { padding: 8px 0; border-top: 1px dashed #e5dcc8; }
+.fd-rel:first-of-type { border-top: 0; }
+.fd-rel-n { font-weight: 700; margin-bottom: 4px; }

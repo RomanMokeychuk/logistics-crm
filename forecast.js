@@ -50,7 +50,7 @@ const FC = (() => {
     const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     const PAGE = 200;
 
-    let L = null, ROWS = [], SHOWN = [], LIMIT = PAGE, SYNC = null, OPEN = null, HIST = new Map(), MS_T = 0, FAV = new Set();
+    let L = null, ROWS = [], SHOWN = [], LIMIT = PAGE, SYNC = null, OPEN = null, HIST = new Map(), MS_T = 0, FAV = new Set(), GROUP = new Map();
     const FIELDS = ["fExit", "fCp", "fDest", "fReg", "fCity", "fBackFrom", "fBackTo", "fArrFrom", "fArrTo", "fBody", "fLoad", "fProb", "fState", "fUa", "fFura", "fPhone", "fOwn", "fFav", "fFresh", "fCheck", "fQ", "fSort"];
     const SAVED_KEY = "fura_radar_filters";
     const LAST_KEY = "fura_radar_last";
@@ -129,12 +129,20 @@ const FC = (() => {
                 return r.data || [];
             }),
             inChunks(forms, 150, async (part) => (await sbClient.from("carriers")
-                .select("id, name, edrpou, phone_1, phone_2, contact_person_1, contact_person_2, region_ukr, city, destinations, logo_url, trailer_type, volume, tonnage, fleet_params, profile_url, extra_contacts")
+                .select("id, name, edrpou, phone_1, phone_2, contact_person_1, contact_person_2, region_ukr, city, destinations, logo_url, trailer_type, volume, tonnage, fleet_params, profile_url, extra_contacts, group_id")
                 .in("edrpou", part)).data || []),
         ]);
         const R = new Map();
         routes.forEach((r) => { const k = keyCode(r.edrpou); (R.get(k) || R.set(k, []).get(k)).push(r); });
         const C = new Map(carriers.map((c) => [keyCode(c.edrpou), c]));
+        // пов'язані компанії (той самий власник: ТОВ + ФОП…) — carriers.group_id
+        const gids = [...new Set(carriers.map((c) => c.group_id).filter(Boolean))];
+        GROUP = new Map();
+        await inChunks(gids, 150, async (part) => {
+            const { data } = await sbClient.from("carriers").select("id, name, edrpou, group_id, phone_1, phone_2, contact_person_1, contact_person_2, extra_contacts").in("group_id", part);
+            (data || []).forEach((m) => (GROUP.get(m.group_id) || GROUP.set(m.group_id, []).get(m.group_id)).push(m));
+            return [];
+        });
         await geoP;
 
         ROWS = trucks.map((t) => {
@@ -428,9 +436,13 @@ const FC = (() => {
             <div class="fc-c c-contact"><div class="fc-cname">${heart(x)}${ava(name, c?.logo_url)}${link}</div>
                 ${!c ? (x.k ? `<span class="fc-probe">🔍 пробити — немає в FURA</span>` : `<span class="fc-probe">🔍 пробити — перевізник невідомий (немає ЄДРПОУ)</span>`) : !phones.length ? `<span class="fc-probe">🔍 пробити — немає телефону</span>` : ""}
                 ${phones.map(([n, ph]) => `<small class="fc-phl">${n ? `<span>${esc(n)}:</span>` : ""}${phIco(ph)}</small>`).join("")}
+                ${(() => { const rel = relOf(c); return rel.length ? `<small class="fc-rel">🔗 пов'язані: ${rel.slice(0, 3).map(relLink).join(", ")}${rel.length > 3 ? ` +${rel.length - 3}` : ""}${!phones.length && rel.some((m) => phonesOf(m).length) ? " · <b>там є телефон</b>" : ""}</small>` : ""; })()}
                 ${c?.region_ukr ? `<small>🏠 ${esc(c.region_ukr)}</small>` : ""}</div>
         </div>`;
     }
+    // пов'язані компанії цього перевізника (без нього самого)
+    const relOf = (c) => (c?.group_id ? (GROUP.get(c.group_id) || []).filter((m) => m.id !== c.id) : []);
+    const relLink = (m) => window.furaCarrierPopup?.link ? window.furaCarrierPopup.link(m.name || m.edrpou, { id: m.id, code: m.edrpou, name: m.name }) : esc(m.name || m.edrpou);
     // усі телефони перевізника: 1-й, 2-й і додаткові (extra_contacts)
     function phonesOf(c) {
         if (!c) return [];
@@ -446,7 +458,7 @@ const FC = (() => {
     document.addEventListener("fura-carrier-popup-closed", async (e) => {
         const id = e.detail?.id;
         if (!id) return;
-        const { data: c } = await sbClient.from("carriers").select("id, name, edrpou, phone_1, phone_2, contact_person_1, contact_person_2, region_ukr, city, destinations, logo_url, trailer_type, volume, tonnage, fleet_params, profile_url, extra_contacts").eq("id", id).maybeSingle();
+        const { data: c } = await sbClient.from("carriers").select("id, name, edrpou, phone_1, phone_2, contact_person_1, contact_person_2, region_ukr, city, destinations, logo_url, trailer_type, volume, tonnage, fleet_params, profile_url, extra_contacts, group_id").eq("id", id).maybeSingle();
         if (!c) return;
         let hit = false;
         [...ROWS, ...SHOWN].forEach((x) => { if (x.c?.id === c.id || (x.k && x.k === keyCode(c.edrpou))) { x.c = c; hit = true; } });
@@ -527,6 +539,10 @@ const FC = (() => {
                     <section><h4>Контактна особа</h4>
                         ${phones.length ? phones.map(([n, ph]) => `<div class="fd-ph"><i class="bx bx-user"></i><div><b>${esc(n || "—")}</b><span class="fc-phl">${phIco(ph)}</span></div></div>`).join("") : `<small>Телефонів немає</small>`}
                     </section>
+                    ${(() => { const rel = relOf(c); return rel.length ? `<section><h4>🔗 Пов'язані компанії (${rel.length})</h4>
+                        <small>Той самий власник — можна дзвонити за будь-яким номером</small>
+                        ${rel.map((m) => { const ph = phonesOf(m); return `<div class="fd-rel"><div class="fd-rel-n">${relLink(m)}${m.edrpou ? ` <small>ЄДРПОУ ${esc(m.edrpou)}</small>` : ""}</div>${ph.map(([n, p]) => `<div class="fd-ph"><i class="bx bx-user"></i><div><b>${esc(n || "—")}</b><span class="fc-phl">${phIco(p)}</span></div></div>`).join("") || `<small>телефонів немає</small>`}</div>`; }).join("")}
+                    </section>` : ""; })()}
                     <section><h4>Техніка перевізника</h4>
                         ${kv("Тип причепу", chips(c?.trailer_type))}
                         ${kv("Об'єм", chips(c?.volume))}
