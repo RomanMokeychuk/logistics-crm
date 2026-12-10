@@ -1686,7 +1686,11 @@ async function actionCompose(body: Any, me: Any) {
     if (size > 15 * 1024 * 1024) return fail(400, "Вкладення завеликі (разом до 15 МБ)");
     const sig = signatureOf(body.signature);
     const reply = body.in_reply_to ? { "In-Reply-To": clip(body.in_reply_to, 300), References: clip(body.in_reply_to, 300) } : undefined;
-    const r = await smtpSend(box, { to, cc, bcc, subject, text: text + sig.text, html: htmlOf(text) + sig.html, attachments: [...attachments, ...sig.atts], headers: reply });
+    // історія листування (відповідь / пересилання) — під підписом, як в Outlook
+    const q = clip(body.quote, 30000).trim();
+    const qText = q ? "\n\n" + q : "";
+    const qHtml = q ? `<div style="border-top:1px solid #e1e1e1;margin-top:18px;padding-top:10px;font-family:Arial,sans-serif;font-size:13px;line-height:1.45;color:#444">${esc(q).replace(/^(-{3,}[^\n]*-{3,})$/m, "<span style=\"color:#888\">$1</span>").replace(/^(Від|Дата|Кому|Копія|Тема):/gm, "<b>$1:</b>").replace(/\n/g, "<br>")}</div>` : "";
+    const r = await smtpSend(box, { to, cc, bcc, subject, text: text + sig.text + qText, html: htmlOf(text) + sig.html + qHtml, attachments: [...attachments, ...sig.atts], headers: reply });
     if (r.error) return fail(502, r.error);
     console.log("compose:", me?.email, "→", to.join(","), cc.length ? "cc " + cc.join(",") : "", subject);
     return ok({ to, cc, bcc });
