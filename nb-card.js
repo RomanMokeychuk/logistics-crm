@@ -63,7 +63,12 @@
             Object.assign(o, { focus: id, q: "", period: "", scroll: 0, status: [], dir: [], truck: [], has: [], region: [], city: [], side: "any" });
             localStorage.setItem("fura_nb_state", JSON.stringify(o));
         } catch (_) { /* без пам'яті */ }
-        location.href = "notebook.html";
+        // картка може бути у вікні поверх іншої сторінки (Радар, Черга) — переходимо всією сторінкою, без питання «Закрити?»
+        let w = window;
+        try { if (window.top !== window && window.top.location.origin === location.origin) w = window.top; } catch (_) { w = window; }
+        try { w.document.dispatchEvent(new Event("pointerdown")); document.dispatchEvent(new Event("pointerdown")); } catch (_) { /* */ }
+        if (w !== window) { try { w.postMessage({ type: "fura-cpop-close" }, location.origin); } catch (_) { /* */ } }
+        setTimeout(() => { w.location.href = "notebook.html"; }, 60);
     }
 
     async function render(item) {
