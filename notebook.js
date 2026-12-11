@@ -68,6 +68,7 @@ const NB = (() => {
 
     let ROWS = [];
     let me = null;
+    const NB_EMBED = new URLSearchParams(location.search).get("embed") === "1";
     const st = { fav: false, sugFor: "", focus: "", q: "", status: new Set(), dir: new Set(), truck: new Set(), has: new Set(), region: new Set(), city: new Set(), side: "any", period: "", sort: "upd", shown: PAGE };
     const dt = (v) => (v ? new Date(v).toLocaleString("uk-UA", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
     const keyC = (c) => [c.id || "", c.name || "", c.edrpou || ""].join("|");
@@ -447,6 +448,8 @@ const NB = (() => {
         else list.sort((a, b) => t(b) - t(a) || tie(a, b));
         // ❤️ постійні запити — завжди вгорі
         list.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+        // відкрито з картки перевізника («Вже в Блокноті») — потрібний запис першим
+        if (NB_EMBED && st.focus) { const i = list.findIndex((r) => r.id === st.focus); if (i > 0) list.unshift(...list.splice(i, 1)); }
         return list;
     }
     // випадаючий список з галочками — можна обрати кілька
