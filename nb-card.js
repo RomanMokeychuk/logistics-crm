@@ -17,7 +17,7 @@
     .nbc { position: fixed; z-index: 1001; width: 320px; max-height: calc(100vh - 40px); overflow: auto; background: #fffaf0; border: 1px solid #ecd9a8; border-radius: 16px; box-shadow: 0 18px 50px rgba(15,23,42,.22); font-size: 13px; color: #1f2937; }
     .nbc-h { position: sticky; top: 0; background: linear-gradient(180deg,#fbe7b5,#f7dc9a); padding: 12px 14px; font-weight: 700; display: flex; gap: 8px; align-items: center; border-bottom: 1px solid #ecd9a8; }
     .nbc-h small { font-weight: 500; color: #7a5b17; margin-left: auto; }
-    .nbc-it { display: block; padding: 10px 14px; border-bottom: 1px dashed #ecd9a8; color: inherit; text-decoration: none; }
+    .nbc-it { display: block; cursor: pointer; padding: 10px 14px; border-bottom: 1px dashed #ecd9a8; color: inherit; text-decoration: none; }
     .nbc-it:hover { background: #fff3d6; }
     .nbc-top { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 3px; }
     .nbc-st { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: #eef2f7; color: #475569; }
@@ -29,6 +29,13 @@
     .nbc-price { color: #b7791f; font-weight: 800; margin-top: 3px; }
     .nbc-note { color: #475569; font-size: 12px; margin-top: 2px; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     .nbc-who { font-size: 11px; color: #94a3b8; margin-top: 3px; }
+    .nbc-pop { position: fixed; inset: 0; z-index: 3000; background: rgba(15,23,42,.45); display: flex; align-items: center; justify-content: center; padding: 24px; }
+    .nbc-pop-box { width: min(1400px, 100%); height: 100%; background: #faf7f0; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 24px 70px rgba(0,0,0,.35); }
+    .nbc-pop-h { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: linear-gradient(180deg,#fbe7b5,#f7dc9a); border-bottom: 1px solid #ecd9a8; }
+    .nbc-pop-new { margin-left: auto; font-size: 13px; color: #7a5b17; }
+    .nbc-pop-x { border: 0; background: #fff; border-radius: 8px; width: 32px; height: 32px; cursor: pointer; font-size: 16px; }
+    .nbc-pop iframe { flex: 1; width: 100%; border: 0; background: #faf7f0; }
+    @media (max-width: 760px) { .nbc-pop { padding: 0; } .nbc-pop-box { border-radius: 0; } }
     .nbc-in { margin: 0 0 12px; position: static; width: auto; max-height: none; box-shadow: none; }
     `;
     document.head.appendChild(css);
@@ -57,18 +64,23 @@
     new MutationObserver(() => { if (!document.querySelector("#carrierCardOverlay.active")) remove(); })
         .observe(document.getElementById("carrierCardOverlay") || document.body, { attributes: true, attributeFilter: ["class"] });
 
+    // Відкрити запис Блокнота тут же — вікном поверх картки (без переходу зі сторінки й без питання «Закрити?»)
     function openInNotebook(id) {
         try {
             const o = JSON.parse(localStorage.getItem("fura_nb_state") || "{}") || {};
-            Object.assign(o, { focus: id, q: "", period: "", scroll: 0, status: [], dir: [], truck: [], has: [], region: [], city: [], side: "any" });
+            Object.assign(o, { focus: id, q: "", period: "", scroll: 0, status: [], dir: [], truck: [], has: [], region: [], city: [], side: "any", fav: false });
             localStorage.setItem("fura_nb_state", JSON.stringify(o));
         } catch (_) { /* без пам'яті */ }
-        // картка може бути у вікні поверх іншої сторінки (Радар, Черга) — переходимо всією сторінкою, без питання «Закрити?»
-        let w = window;
-        try { if (window.top !== window && window.top.location.origin === location.origin) w = window.top; } catch (_) { w = window; }
-        try { w.document.dispatchEvent(new Event("pointerdown")); document.dispatchEvent(new Event("pointerdown")); } catch (_) { /* */ }
-        if (w !== window) { try { w.postMessage({ type: "fura-cpop-close" }, location.origin); } catch (_) { /* */ } }
-        setTimeout(() => { w.location.href = "notebook.html"; }, 60);
+        document.getElementById("nbPop")?.remove();
+        const pop = document.createElement("div");
+        pop.id = "nbPop";
+        pop.className = "nbc-pop";
+        pop.innerHTML = `<div class="nbc-pop-box"><div class="nbc-pop-h"><b>📒 Блокнот</b><a href="notebook.html" target="_blank" rel="noopener" class="nbc-pop-new">відкрити окремо ↗</a><button type="button" class="nbc-pop-x" title="Закрити (Esc)">✕</button></div><iframe src="notebook.html?embed=1&t=${Date.now()}"></iframe></div>`;
+        const close = () => { pop.remove(); removeEventListener("keydown", onKey, true); if (LAST) render(LAST); };
+        const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+        pop.querySelector(".nbc-pop-x").addEventListener("click", close);
+        addEventListener("keydown", onKey, true);
+        document.body.appendChild(pop);
     }
 
     async function render(item) {
@@ -100,14 +112,14 @@
                 rows.map((r) => {
                     const c = (r.carriers || []).find((k) => (item.id && k.id === item.id) || (code && norm(k.edrpou) === norm(code))) || {};
                     const mine = r.user_id === me;
-                    return `<a class="nbc-it" href="notebook.html" data-nb="${esc(r.id)}" data-mine="${mine ? 1 : ""}" title="${mine ? "Відкрити цей запит у Блокноті" : "Запис колеги"}">
+                    return `<div class="nbc-it" role="button" tabindex="0" data-nb="${esc(r.id)}" data-mine="${mine ? 1 : ""}" title="${mine ? "Відкрити цей запит у Блокноті" : "Запис колеги"}">
                         <div class="nbc-top"><span class="nbc-st ${ST[r.status] || ""}">${esc(r.status || "без статусу")}</span>${r.truck ? `<span class="nbc-st">${esc(r.truck)}</span>` : ""}<span class="nbc-d">${dmy(c.at || c.added || r.updated_at)}</span></div>
                         <div class="nbc-addr">${esc(r.addresses || r.direction || "запит")}</div>
                         ${r.cargo ? `<div class="nbc-cargo">📦 ${esc(r.cargo)}</div>` : ""}
                         ${c.price ? `<div class="nbc-price">${esc(c.price)}</div>` : ""}
                         ${c.note ? `<div class="nbc-note">${esc(c.note)}</div>` : ""}
                         ${mine ? "" : `<div class="nbc-who">👤 запис колеги</div>`}
-                    </a>`;
+                    </div>`;
                 }).join("");
             box.addEventListener("click", (e) => {
                 const a = e.target.closest("[data-nb]");
