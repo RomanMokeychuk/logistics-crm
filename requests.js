@@ -827,7 +827,10 @@ function byDept(list) {
         // (свої «авто» запити бачить тут лише людина самого контейнерного відділу)
         if (cont) return isCont || (mine && team.has(me));
         // в авто-режимі — запити авто-відділу + контейнерні, куди мене додали
-        return !isCont || mine;
+        // + контейнерні, де працює хтось з авто-відділу (Sales або Логіст) — це спільний запит обох відділів
+        const people = [...sales, String(r.logistician_id ?? ""), ...ids(r.logistician_ids)].filter(Boolean);
+        const withAuto = people.some((id) => !team.has(id));
+        return !isCont || mine || withAuto;
     });
 }
 
