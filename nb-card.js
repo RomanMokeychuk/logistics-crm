@@ -75,12 +75,21 @@
         const pop = document.createElement("div");
         pop.id = "nbPop";
         pop.className = "nbc-pop";
-        pop.innerHTML = `<div class="nbc-pop-box"><div class="nbc-pop-h"><b>📒 Блокнот</b><a href="notebook.html" target="_blank" rel="noopener" class="nbc-pop-new">відкрити окремо ↗</a><button type="button" class="nbc-pop-x" title="Закрити (Esc)">✕</button></div><iframe src="notebook.html?embed=1&t=${Date.now()}"></iframe></div>`;
+        pop.innerHTML = `<div class="nbc-pop-box"><div class="nbc-pop-h"><b>📒 Блокнот</b><a href="notebook.html" target="_blank" rel="noopener" class="nbc-pop-new">відкрити окремо ↗</a><button type="button" class="nbc-pop-x" title="Закрити (Esc)">✕</button></div><iframe src="notebook.html?embed=1&hlid=${encodeURIComponent(LAST?.id ?? "")}&hlcode=${encodeURIComponent(String(LAST?.edrpou || ""))}&t=${Date.now()}"></iframe></div>`;
         const close = () => { pop.remove(); removeEventListener("keydown", onKey, true); if (LAST) render(LAST); };
         const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
         pop.querySelector(".nbc-pop-x").addEventListener("click", close);
         addEventListener("keydown", onKey, true);
         document.body.appendChild(pop);
+        // прокрутити до підсвіченого перевізника, щойно Блокнот намалюється
+        const fr = pop.querySelector("iframe");
+        fr.addEventListener("load", () => {
+            let n = 0;
+            const t = setInterval(() => {
+                const el = fr.contentDocument?.querySelector(".nb-hl");
+                if (el || ++n > 40) { clearInterval(t); el?.scrollIntoView({ block: "center", behavior: "smooth" }); }
+            }, 150);
+        });
     }
 
     async function render(item) {

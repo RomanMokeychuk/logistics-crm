@@ -424,3 +424,5 @@ textarea.nb-pop-note { resize: vertical; border-color: #f1ead9; background: #fbf
 .nb-heart { border: 0; background: transparent; cursor: pointer; font-size: 15px; line-height: 1; padding: 0 2px; transition: transform .12s; }
 .nb-heart:hover { transform: scale(1.2); }
 .nb-favchip.active { background: #fde2e4; border-color: #f4a7b0; color: #9f1239; }
+/* перевізник, з картки якого відкрили Блокнот */
+.nb-carrier.nb-hl { outline: 3px solid #d4a017; outline-offset: 2px; box-shadow: 0 0 0 6px rgba(212,160,23,.18); }

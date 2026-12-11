@@ -69,6 +69,8 @@ const NB = (() => {
     let ROWS = [];
     let me = null;
     const NB_EMBED = new URLSearchParams(location.search).get("embed") === "1";
+    // перевізник, з картки якого відкрили Блокнот, — підсвічуємо
+    const NB_HL = (() => { const u = new URLSearchParams(location.search); const id = u.get("hlid") || "", code = (u.get("hlcode") || "").replace(/\D/g, "").replace(/^0+/, ""); return id || code ? { id, code } : null; })();
     const st = { fav: false, sugFor: "", focus: "", q: "", status: new Set(), dir: new Set(), truck: new Set(), has: new Set(), region: new Set(), city: new Set(), side: "any", period: "", sort: "upd", shown: PAGE };
     const dt = (v) => (v ? new Date(v).toLocaleString("uk-UA", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
     const keyC = (c) => [c.id || "", c.name || "", c.edrpou || ""].join("|");
@@ -302,8 +304,8 @@ const NB = (() => {
         const ids = [...new Set(cs.map((c) => c.id).filter(Boolean))];
         const map = new Map();
         for (let i = 0; i < ids.length; i += 300) {
-            const { data } = await sbClient.from("carriers").select("id, edrpou, profile_url, region_ukr, city, logo_url").in("id", ids.slice(i, i + 300));
-            (data || []).forEach((c) => map.set(String(c.id), { lardi: c.profile_url || "", edrpou: c.edrpou || "", region: c.region_ukr || "", city: c.city || "", logo: c.logo_url || "" }));
+            const { data } = await sbClient.from("carriers").select("id, name, edrpou, profile_url, region_ukr, city, logo_url").in("id", ids.slice(i, i + 300));
+            (data || []).forEach((c) => map.set(String(c.id), { name: c.name || "", lardi: c.profile_url || "", edrpou: c.edrpou || "", region: c.region_ukr || "", city: c.city || "", logo: c.logo_url || "" }));
         }
         // скільки угод уже було з цим перевізником у FURA
         const deals = new Map();
@@ -533,12 +535,16 @@ const NB = (() => {
         try { sessionStorage.setItem(ANS_KEY, JSON.stringify(all)); } catch (_) { /* */ }
         location.href = `requests.html?open=${encodeURIComponent(reqId)}&answer=1`;
     }
+    // назва записалась як заголовок поля («Найменування», «Назва»…) — беремо справжню з реєстру
+    const BAD_NAME = /^(найменування|назва|перевізник|компанія|name)\s*:?$/i;
+    const nameOf = (c) => { const n = String(c.name || "").trim(); return (!n || BAD_NAME.test(n)) && c.id && LINKS.get(String(c.id))?.name ? LINKS.get(String(c.id)).name : n; };
     function carrierHtml(c, i, r) {
-        const name = esc(c.name || "Перевізник");
+        const name = esc(nameOf(c) || "Перевізник");
+        const hl = NB_EMBED && NB_HL && ((NB_HL.id && String(c.id) === NB_HL.id) || (NB_HL.code && String(c.edrpou || LINKS.get(String(c.id))?.edrpou || "").replace(/\D/g, "").replace(/^0+/, "") === NB_HL.code));
         const reg = regionOf(c);
         const nameEl = `<div class="nb-cnrow">${nbAvatar(c.name, c.id && LINKS.get(String(c.id))?.logo)}<span class="nb-cname">${c.id ? '<i class="bx bxs-check-circle nb-infura" title="Є у FURA"></i> ' : ""}${name}</span>${cpBtn(c.name, "Копіювати назву")}</div>`;
         const on = r && ansSel(r.id).has(ansKey(c));
-        return `<div class="nb-carrier${on ? " nb-ans-on" : ""}" data-ci="${i}" title="Натисніть, щоб відкрити">
+        return `<div class="nb-carrier${on ? " nb-ans-on" : ""}${hl ? " nb-hl" : ""}" data-ci="${i}" title="Натисніть, щоб відкрити">
             ${nameEl}
             ${r ? `<button type="button" class="nb-ansbtn${on ? " on" : ""}" data-ans="${esc(ansKey(c))}" title="${on ? "Прибрати з відповіді" : "Додати в «Дати відповідь» (ціна, перевізник)"}">${on ? "✓ у відповіді" : "＋ у відповідь"}</button>` : ""}
             ${c.edrpou ? `<button type="button" class="nb-code" data-copy="${esc(c.edrpou)}" title="Копіювати">${esc(c.edrpou)} <i class="bx bx-copy"></i></button>` : ""}
