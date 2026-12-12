@@ -1109,7 +1109,7 @@ async function enrichTick(limit: number) {
         .or(`lardi_checked_at.is.null,lardi_checked_at.lt.${week}`)
         .order("lardi_checked_at", { ascending: true, nullsFirst: true }).order("id").limit(limit);
     if (error) return { error: error.message };
-    let done = 0, found = 0, updated = 0;
+    let done = 0, found = 0, updated = 0, stopped = "";
     const started = Date.now();
     for (const c of list || []) {
         if (Date.now() - started > 120000) break; // не довше 2 хв за раз
@@ -1119,12 +1119,17 @@ async function enrichTick(limit: number) {
             if (r.data?.applied !== undefined || r.data?.found !== false) found += r.data?.found === false ? 0 : 1;
             if ((r.data?.applied || 0) > 0) updated++;
         } catch (e) {
-            if (e instanceof LardiError && e.status === 429) break; // Lardi просить паузу — продовжимо наступного разу
+            if (e instanceof LardiError && e.status === 429) { stopped = "429: Lardi обмежив запити (ліміт ключа)"; break; } // продовжимо наступного разу
+            if (e instanceof LardiError && e.status === 403) { stopped = "403: " + e.message; break; }
             await db.from("carriers").update({ lardi_checked_at: new Date().toISOString() }).eq("id", c.id);
         }
         await sleep(1200);
     }
     const { count: left } = await db.from("carriers").select("id", { count: "exact", head: true }).is("lardi_checked_at", null);
+    // журнал обходу бота — для звіту «скільки пробито / скільки запитів до Lardi»
+    try {
+        await db.from("lardi_runs").insert({ trigger: "bot", started_by: "🤖 бот", finished_at: new Date().toISOString(), found, saved: updated, requests: requestCount, error: stopped || null, details: { done } });
+    } catch { /* */ }
     return { ok: true, done, found, updated, left_unchecked: left ?? null };
 }
 
@@ -1224,7 +1229,19 @@ Deno.serve(async (req) => {
             case "enrich_status": {
                 const q = (f: (x: Any) => Any) => f(db.from("carriers").select("id", { count: "exact", head: true }));
                 const [all, checked, found] = await Promise.all([q((x) => x), q((x) => x.not("lardi_checked_at", "is", null)), q((x) => x.eq("lardi_found", true))]);
-                return json(200, { all: all.count, checked: checked.count, found: found.count });
+                // за сьогодні (з 00:00 за Києвом): запити до Lardi і робота бота
+                const kyiv = new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Kyiv" }));
+                const off = kyiv.getTime() - Date.now();
+                const day0 = new Date(new Date(kyiv.getFullYear(), kyiv.getMonth(), kyiv.getDate()).getTime() - off).toISOString();
+                const { data: runs } = await db.from("lardi_runs").select("trigger, requests, found, saved, error, details, started_at").gte("started_at", day0).limit(2000);
+                const sum = (f: (r: Any) => number) => (runs || []).reduce((a: number, r: Any) => a + (f(r) || 0), 0);
+                const bot = (runs || []).filter((r: Any) => r.trigger === "bot");
+                const errs = (runs || []).filter((r: Any) => r.error).sort((a: Any, b: Any) => String(b.started_at).localeCompare(String(a.started_at)));
+                return json(200, {
+                    all: all.count, checked: checked.count, found: found.count,
+                    today: { requests: sum((r) => r.requests), bot_checked: bot.reduce((a: number, r: Any) => a + (Number(r.details?.done) || 0), 0), bot_updated: sum((r) => r.trigger === "bot" ? r.saved : 0), runs: (runs || []).length },
+                    last_error: errs[0] ? { at: errs[0].started_at, error: String(errs[0].error).slice(0, 200) } : null,
+                });
             }
             case "probe": { // перевірка ключа: який пакет і чи відкриті контакти (без самих даних)
                 const packet = await lardiGet("/users/finance/packet/current").catch(() => null);

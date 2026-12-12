@@ -1064,6 +1064,26 @@ const LD = (() => {
             const s = await call({ action: "status" });
             BOSS = !!s?.boss;
             $("#ldDirsBtn").hidden = !BOSS;
+            // 📊 бот і ліміти: скільки перевізників пробито, скільки запитів до Lardi сьогодні
+            const bb = $("#ldBotBtn");
+            if (bb) {
+                bb.hidden = !BOSS;
+                bb.onclick = async () => {
+                    const a = $("#ldAlert");
+                    a.classList.remove("hidden");
+                    a.textContent = "Рахую…";
+                    try {
+                        const r = await call({ action: "enrich_status" });
+                        const n = (v) => Number(v || 0).toLocaleString("uk-UA");
+                        const t = r.today || {};
+                        const left = Math.max(0, (r.all || 0) - (r.checked || 0));
+                        a.innerHTML = `<b>Перевізники в FURA:</b> ${n(r.all)} · перевірено в Lardi: <b>${n(r.checked)}</b> · знайдено на Lardi: ${n(r.found)} · ще не перевірено: ${n(left)}`
+                            + `<br><b>Сьогодні:</b> запитів до Lardi — <b>${n(t.requests)}</b> · 🤖 бот перевірив: <b>${n(t.bot_checked)}</b>, оновив: ${n(t.bot_updated)}`
+                            + (r.last_error ? `<br><span style="color:#b91c1c">Остання зупинка: ${new Date(r.last_error.at).toLocaleString("uk-UA", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} — ${String(r.last_error.error).replace(/[<>&]/g, "")}</span>` : "")
+                            + `<br><small>Точного ліміту Lardi не повідомляє. Якщо ліміт вичерпано — Lardi відповідає «429», бот зупиняється й продовжує наступного разу; ваш денний ліміт бот не займає (працює вночі).</small>`;
+                    } catch (e) { a.textContent = "Не вдалося: " + e.message; }
+                };
+            }
             // перевірка ключа: пакет Lardi і чи відкрите «Розширене API» (контакти перевізників)
             const pb = $("#ldProbeBtn");
             if (pb) {
