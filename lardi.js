@@ -1064,6 +1064,22 @@ const LD = (() => {
             const s = await call({ action: "status" });
             BOSS = !!s?.boss;
             $("#ldDirsBtn").hidden = !BOSS;
+            // перевірка ключа: пакет Lardi і чи відкрите «Розширене API» (контакти перевізників)
+            const pb = $("#ldProbeBtn");
+            if (pb) {
+                pb.hidden = !BOSS;
+                pb.onclick = async () => {
+                    const a = $("#ldAlert");
+                    a.classList.remove("hidden");
+                    a.textContent = "Перевіряю ключ Lardi…";
+                    try {
+                        const r = await call({ action: "probe" });
+                        const st = (c) => (c === 200 ? "✅ відкрито" : c === 403 ? "⛔ закрито (403)" : c === 401 ? "⛔ ключ не прийнято (401)" : c === 429 ? "⏳ ліміт, спробуйте пізніше" : c ? `код ${c}` : "—");
+                        const pk = r.packet && (r.packet.name || r.packet.dateTo) ? `${r.packet.name || "пакет"}${r.packet.dateTo ? ` (до ${r.packet.dateTo})` : ""}` : "немає активного пакета або метод закритий";
+                        a.innerHTML = `<b>Ключ Lardi:</b> пакет — ${pk}<br>Пошук компаній: ${st(r.search)}<br>Дані компанії: ${st(r.user)}<br><b>Розширені дані (контакти, телефони): ${st(r.extended)}</b>${r.test_ref ? "" : "<br>(немає перевізника з профілем Lardi для перевірки)"}`;
+                    } catch (e) { a.textContent = "Не вдалося перевірити: " + e.message; }
+                };
+            }
             if (s && !s.key) {
                 const a = $("#ldAlert");
                 a.textContent = "Не задано ключ Lardi API (секрет LARDI_API_KEY у функції fura-lardi).";

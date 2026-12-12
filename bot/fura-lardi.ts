@@ -871,6 +871,13 @@ async function carrierEnrich(body: Any, row: Any = null) {
             await sleep(300);
         }
     }
+    // Розширене API («Advanced API Access»): контакти фірми — контактна особа, телефони, e-mail; плюс відкриті дані користувача
+    for (const path of [`/users/extended/${ref}`, `/users/user/${ref}`]) {
+        const r = await lardiGet(path).catch(() => null);
+        tried[path.replace(String(ref), "{ref}")] = !!r;
+        if (r && typeof r === "object") parts.push(r);
+        await sleep(300);
+    }
     const pairs = parts.flatMap((p) => walk(p));
 
     const isUrl = (v: string) => /^(https?:)?\/\/|^\/[a-z]/i.test(v) && /\.(png|jpe?g|webp|gif)|avatar|logo|photo|image|img/i.test(v);
@@ -895,7 +902,7 @@ async function carrierEnrich(body: Any, row: Any = null) {
             if (Array.isArray(o)) return o.forEach((x) => visit(x, parent));
             const nm = String(o.face ?? o.contactName ?? o.name ?? "").trim() || parent;
             for (const [k, v] of Object.entries(o)) {
-                if (/phone|tel|mobile/i.test(k) && (typeof v === "string" || typeof v === "number")) contacts.push({ name: nm, phone: String(v) });
+                if ((/phone|tel|mobile/i.test(k) || (k === "number" && /^\+?[\d()\s-]{9,}$/.test(String(v)))) && (typeof v === "string" || typeof v === "number")) contacts.push({ name: nm, phone: String(v) });
                 else if (v && typeof v === "object") visit(v, nm);
             }
         };
@@ -1213,6 +1220,24 @@ Deno.serve(async (req) => {
                 const q = (f: (x: Any) => Any) => f(db.from("carriers").select("id", { count: "exact", head: true }));
                 const [all, checked, found] = await Promise.all([q((x) => x), q((x) => x.not("lardi_checked_at", "is", null)), q((x) => x.eq("lardi_found", true))]);
                 return json(200, { all: all.count, checked: checked.count, found: found.count });
+            }
+            case "probe": { // перевірка ключа: який пакет і чи відкриті контакти (без самих даних)
+                const packet = await lardiGet("/users/finance/packet/current").catch(() => null);
+                const probeOne = async (path: string) => {
+                    const res = await fetch(`${API}${path}${path.includes("?") ? "&" : "?"}language=uk`, { headers: { Authorization: KEY, Accept: "application/json" } });
+                    return res.status;
+                };
+                // беремо будь-якого перевізника з відомим профілем Lardi
+                const { data: one } = await db.from("carriers").select("lardi_ref").not("lardi_ref", "is", null).limit(1).maybeSingle();
+                const ref = one?.lardi_ref;
+                const out: Any = { packet: packet?.currentPacket || packet || null, test_ref: !!ref };
+                if (ref) {
+                    out.user = await probeOne(`/users/user/${ref}`);
+                    await sleep(400);
+                    out.extended = await probeOne(`/users/extended/${ref}`);
+                }
+                out.search = await probeOne(`/users/search?query=lardi&queryLimit=1`);
+                return json(200, out);
             }
             case "status":
                 return json(200, { key: !!KEY, cron: !!CRON_SECRET, boss: isBoss(me), pageSize: PAGE_SIZE, maxPages: MAX_PAGES });
