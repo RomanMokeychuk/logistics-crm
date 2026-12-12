@@ -1068,6 +1068,11 @@ async function carrierEnrich(body: Any, row: Any = null) {
             if (list.length && "extra_contacts" in c) upd.extra_contacts = [...(Array.isArray(upd.extra_contacts) ? upd.extra_contacts : extras), ...list];
         }
         if (!Object.keys(upd).length) return { status: 200, data: { applied: 0 } };
+        // автоматичний обхід (бот): позначаємо, що і коли додав бот — видно в картці й у звіті
+        if (body.bot) {
+            const labels = changes.filter((ch) => want.has(ch.field)).map((ch) => ch.label);
+            if (labels.length && "bot_updated_at" in c) { upd.bot_updated_at = new Date().toISOString(); upd.bot_fields = labels; }
+        }
         const { error } = await db.from("carriers").update(upd).eq("id", c.id);
         if (error) return { status: 500, data: { error: error.message } };
         const real = Object.keys(upd).filter((k) => !/^lardi_/.test(k));
@@ -1109,7 +1114,7 @@ async function enrichTick(limit: number) {
     for (const c of list || []) {
         if (Date.now() - started > 120000) break; // не довше 2 хв за раз
         try {
-            const r = await carrierEnrich({ apply: true }, c);
+            const r = await carrierEnrich({ apply: true, bot: true }, c);
             done++;
             if (r.data?.applied !== undefined || r.data?.found !== false) found += r.data?.found === false ? 0 : 1;
             if ((r.data?.applied || 0) > 0) updated++;

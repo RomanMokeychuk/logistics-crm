@@ -91,7 +91,7 @@
         if (!body || !item) return;
         const my = ++seq;
         body.querySelector("#carrierGroup")?.remove();
-        body.querySelectorAll(".cg-chk").forEach((x) => x.remove());
+        body.querySelectorAll(".cg-chk, .cg-bot").forEach((x) => x.remove());
         const box = document.createElement("div");
         box.id = "carrierGroup";
         box.className = "cg";
@@ -100,8 +100,17 @@
         if (head) head.after(box);
         else body.prepend(box);
         // ✓ хто і коли пробивав цього перевізника (Lardi / редагування) — свіже з бази
-        sbClient.from("carriers").select("checked_at, checked_by, checked_how, profile_url").eq("id", item.id).maybeSingle().then(({ data: ck }) => { // eslint-disable-line no-undef
-            if (my !== seq || !ck?.checked_at || !(ck.profile_url || ck.checked_how === "nolardi")) return; // без посилання на Lardi — не «пробито» (крім «нема на Lardi»)
+        sbClient.from("carriers").select("*").eq("id", item.id).maybeSingle().then(({ data: ck }) => { // eslint-disable-line no-undef
+            if (my !== seq || !ck) return;
+            // 🤖 що додав бот (автоматичний обхід Lardi API) — окремим рядком, щоб було видно, що це не людина
+            if (ck.bot_updated_at) {
+                const b = document.createElement("div");
+                b.className = "cg-bot";
+                const f = Array.isArray(ck.bot_fields) ? ck.bot_fields.join(", ") : "";
+                b.innerHTML = `🤖 Бот FURA (Lardi API) додав${f ? `: <b>${esc(f)}</b>` : ""} · ${esc(new Date(ck.bot_updated_at).toLocaleString("uk-UA", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }))}`;
+                box.before(b);
+            }
+            if (!ck.checked_at || !(ck.profile_url || ck.checked_how === "nolardi")) return; // без посилання на Lardi — не «пробито» (крім «нема на Lardi»)
             const el = document.createElement("div");
             el.className = "cg-chk";
             el.innerHTML = `✓ ${ck.checked_how === "lardi" ? "Пробито через Lardi" : ck.checked_how === "nolardi" ? "🚫 Шукали — нема на Lardi" : "Відредаговано"}: <b>${esc(ck.checked_by || "—")}</b> · ${esc(new Date(ck.checked_at).toLocaleString("uk-UA", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }))}`;
@@ -175,6 +184,7 @@
 
     const css = document.createElement("style");
     css.textContent = `
+    .cg-bot { margin: 0 0 8px; padding: 6px 12px; border-radius: 10px; background: #eef4ff; border: 1px solid #c7d7fe; color: #1e3a8a; font-size: 13px; }
     .cg-chk { margin: 0 0 8px; padding: 6px 12px; border-radius: 10px; background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; font-size: 13px; }
     .cg { margin: 0 0 14px; padding: 10px 14px; border: 1px solid #ece7dc; border-radius: 14px; background: #fffdf8; }
     .cg-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; }

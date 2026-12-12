@@ -84,7 +84,7 @@
     }
 
     const PERIODS = [["today", "Сьогодні"], ["yday", "Вчора"], ["7", "7 днів"], ["30", "30 днів"], ["all", "Усе"]];
-    const ACT = { add: ["Додав", "add"], edit: ["Відредагував", "edit"], lardi: ["Пробив Lardi", "lardi"] };
+    const ACT = { add: ["Додав", "add"], edit: ["Відредагував", "edit"], lardi: ["Пробив Lardi", "lardi"], bot: ["🤖 Бот: Lardi API", "lardi"] };
     const S = { per: "today", who: "", act: "", rows: [] };
     let ov = null;
 
@@ -120,7 +120,7 @@
         for (const r of S.rows) {
             const k = who(r);
             const m = sum.get(k) || sum.set(k, { add: new Set(), edit: new Set(), lardi: new Set(), all: new Set() }).get(k);
-            (m[r.action] || m.edit).add(r.carrier_id);
+            (m[r.action === "bot" ? "lardi" : r.action] || m.edit).add(r.carrier_id);
             m.all.add(r.carrier_id);
         }
         const people = [...sum.entries()].sort((a, b) => b[1].all.size - a[1].all.size);
@@ -129,7 +129,7 @@
             ${people.map(([k, m]) => `<tr class="${k === ME ? "me" : ""}"><td>${k === ME ? "👤 " : ""}${esc(k)}</td>${cell(k, "add", m.add.size)}${cell(k, "edit", m.edit.size)}${cell(k, "lardi", m.lardi.size)}${cell(k, "", m.all.size)}</tr>`).join("")}</tbody></table>`
             : `<div class="sa-act-empty">За цей період ніхто нічого не додавав і не редагував.</div>`;
         // список: обрана людина / дія, або всі останні дії
-        let list = S.rows.filter((r) => (!S.who || who(r) === S.who) && (!S.act || r.action === S.act));
+        let list = S.rows.filter((r) => (!S.who || who(r) === S.who) && (!S.act || (r.action === "bot" ? "lardi" : r.action) === S.act));
         // один рядок на перевізника + дію (останній раз)
         const seen = new Set();
         list = list.filter((r) => { const k = r.carrier_id + "|" + r.action + "|" + who(r); if (seen.has(k)) return false; seen.add(k); return true; });
