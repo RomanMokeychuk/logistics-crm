@@ -1,0 +1,1366 @@
+/* ===================== Сторінка "Запити" ===================== */
+
+/* Сортування по кліку на заголовок */
+.requests-table .sortable {
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    user-select: none;
+}
+
+.requests-table .sortable.sorted {
+    color: #2563eb;
+}
+
+.requests-table .sort-icon {
+    font-size: 16px;
+}
+
+/* Іконка фільтра, коли по колонці щось відфільтровано */
+.requests-table .filter-icon.filter-active {
+    background: #10b981;
+    color: #ffffff;
+}
+
+/* "Скинути фільтри" біля лічильника під таблицею */
+.reset-filters-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: 10px;
+    color: #ef4444;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.reset-filters-link:hover {
+    text-decoration: underline;
+}
+
+/* Клітинки */
+.requests-table .cell-num {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.requests-table .cell-client {
+    min-width: 180px;
+    max-width: 280px;
+    white-space: normal;
+    word-break: break-word;
+}
+
+.client-cargo {
+    font-size: 12px;
+    color: #64748b;
+    margin-top: 2px;
+}
+
+.requests-table .cell-location {
+    min-width: 150px;
+    max-width: 240px;
+    white-space: normal;
+}
+
+.location-address {
+    font-size: 12px;
+    color: #475569;
+    margin-top: 3px;
+    word-break: break-word;
+}
+
+/* Колонки "Звідки" / "Куди" — рівно по ширині назви країни */
+.requests-table .cell-country {
+    width: 1%;
+    white-space: nowrap;
+}
+
+.requests-table .cell-date {
+    white-space: nowrap;
+    color: #334155;
+}
+
+/* Sales / Logistician — синім, як посилання на людину */
+.requests-table .cell-person {
+    white-space: nowrap;
+    color: #2563eb;
+    font-weight: 500;
+}
+
+.requests-table .cell-actions {
+    white-space: nowrap;
+}
+
+.requests-table .btn-icon-edit {
+    color: #475569;
+    font-size: 18px;
+}
+
+.requests-table .btn-icon-edit:hover {
+    background-color: #eff6ff;
+    color: #2563eb;
+}
+
+.requests-table .empty-row {
+    text-align: center;
+    color: #94a3b8;
+    padding: 20px;
+}
+
+/* Плашки статусів — кольори з палітри CRM */
+.status-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: 6px;
+    white-space: nowrap;
+    border: 1px solid transparent;
+}
+
+.status-request {
+    background: #f1f5f9;
+    color: #475569;
+    border-color: #e2e8f0;
+}
+
+.status-quote {
+    background: #fef3c7;
+    color: #9a6b1a;
+    border-color: #fde68a;
+}
+
+.status-offer {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border-color: #bfdbfe;
+}
+
+.status-progress {
+    background: #ede9fe;
+    color: #6d28d9;
+    border-color: #ddd6fe;
+}
+
+.status-confirmed {
+    background: #dcfce7;
+    color: #15803d;
+    border-color: #bbf7d0;
+}
+
+.status-rejected {
+    background: #fee2e2;
+    color: #b91c1c;
+    border-color: #fecaca;
+}
+
+/* ===================== "Світлофор" запитів ===================== */
+
+/* Кольорова смужка зліва + легкий фон рядка:
+   червоний — прострочено/відмова, зелений — є прорахунок, золотий — підтверджено */
+.requests-table tbody tr.rq-c-fresh td:first-child { box-shadow: inset 4px 0 0 #cbd5e1; }
+.requests-table tbody tr.rq-c-red { background-color: #fef2f2; }
+.requests-table tbody tr.rq-c-red:hover { background-color: #fee2e2; }
+.requests-table tbody tr.rq-c-red td:first-child { box-shadow: inset 4px 0 0 #ef4444; }
+.requests-table tbody tr.rq-c-green { background-color: #f0fdf4; }
+.requests-table tbody tr.rq-c-green:hover { background-color: #dcfce7; }
+.requests-table tbody tr.rq-c-green td:first-child { box-shadow: inset 4px 0 0 #10b981; }
+.requests-table tbody tr.rq-c-gold { background-color: #fdf6e3; }
+.requests-table tbody tr.rq-c-gold:hover { background-color: #f9ebc4; }
+.requests-table tbody tr.rq-c-gold td:first-child { box-shadow: inset 4px 0 0 #d9a944; }
+
+/* Кнопка «Архів» у шапці */
+.rq-archive-btn { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; color: #4b5563; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.rq-archive-btn:hover { border-color: #d9a944; color: #1f2937; }
+.rq-archive-btn em { font-style: normal; font-size: 12px; background: #fee2e2; color: #b91c1c; border-radius: 999px; padding: 1px 7px; }
+.rq-archive-btn.on { background: #1f2937; color: #fff; border-color: #1f2937; }
+body.rq-archive-mode #openRequestModalBtn { display: none; }
+
+/* Плашка "new" перед назвою клієнта */
+.new-badge {
+    display: inline-block;
+    background: #3b82f6;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    padding: 4px 7px;
+    border-radius: 6px;
+    margin-right: 8px;
+    vertical-align: middle;
+    box-shadow: 0 1px 3px rgba(59, 130, 246, 0.4);
+}
+
+/* Таймер під датою запиту */
+.req-timer {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 3px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.req-timer i {
+    font-size: 14px;
+}
+
+.req-timer-new {
+    color: #9a6b1a;
+}
+
+.req-timer-overdue {
+    color: #dc2626;
+}
+
+.req-timer-answered {
+    color: #15803d;
+}
+
+/* Лічильник + легенда під таблицею */
+#requestsCountBar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.req-legend {
+    margin-left: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.dot-fresh {
+    background: #cbd5e1;
+}
+.dot-red {
+    background: #ef4444;
+}
+.dot-green {
+    background: #10b981;
+}
+.dot-gold {
+    background: #d9a944;
+}
+
+.dot-overdue {
+    background: #ef4444;
+}
+
+.dot-answered {
+    background: #10b981;
+}
+
+/* ===================== Картка запиту ===================== */
+
+.request-card-icon {
+    width: 84px;
+    height: 84px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #2563eb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 40px;
+}
+
+.request-card-created {
+    font-size: 13px;
+    color: #64748b;
+}
+
+.request-card-person {
+    color: #2563eb;
+    font-weight: 600;
+}
+
+/* ===================== Відповідь логіста ===================== */
+
+/* Кнопка "$" у рядку таблиці */
+.requests-table .btn-icon-answer {
+    color: #10b981;
+    font-size: 19px;
+}
+
+.requests-table .btn-icon-answer:hover {
+    background-color: #dcfce7;
+    color: #15803d;
+}
+
+/* Блок у картці запиту */
+.answer-section {
+    margin-bottom: 16px;
+    border: 1px solid #bbf7d0;
+}
+
+.answer-section-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: #dcfce7;
+    color: #166534;
+}
+
+.answer-section-title > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.btn-answer {
+    background: #10b981;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.btn-answer:hover {
+    background: #059669;
+}
+
+.offer-row {
+    display: grid;
+    grid-template-columns: 32px 150px 170px 1fr;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 18px;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 14px;
+}
+
+.offer-num {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-weight: 700;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.offer-price {
+    font-size: 18px;
+    font-weight: 700;
+    color: #0f172a;
+    white-space: nowrap;
+}
+
+.offer-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: #334155;
+    font-weight: 500;
+}
+
+.offer-comment {
+    color: #475569;
+    word-break: break-word;
+}
+
+.offer-muted {
+    color: #94a3b8;
+    font-weight: 400;
+}
+
+.answer-notes {
+    padding: 12px 18px 16px;
+    font-size: 14px;
+    color: #1e293b;
+}
+
+.answer-notes-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #64748b;
+    margin-bottom: 4px;
+}
+
+/* Форма відповіді */
+.answer-modal-subtitle {
+    margin-top: 2px;
+    font-size: 13px;
+    color: #64748b;
+}
+
+.answer-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.answer-option {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 12px 14px;
+    background: #f8fafc;
+}
+
+.answer-option-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1d4ed8;
+    margin-bottom: 8px;
+}
+
+/* Ряд 1: ціна | коли буде авто; ряд 2: коментар на всю ширину */
+.answer-option-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.7fr;
+    gap: 10px 14px;
+}
+
+.answer-option-grid .answer-comment {
+    grid-column: 1 / -1;
+}
+
+.answer-option .date-label-row label {
+    white-space: nowrap;
+}
+
+.date-toggles {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* Атрибут hidden має перемагати display:flex у полях дати */
+.answer-option [hidden] {
+    display: none !important;
+}
+
+.answer-option .form-group input,
+.answer-option .form-group select {
+    background: #ffffff;
+    min-width: 0;
+}
+
+.price-input {
+    display: flex;
+    gap: 4px;
+}
+
+.price-input input {
+    flex: 1;
+    min-width: 0;
+}
+
+.price-input select {
+    width: 76px;
+    padding-left: 6px;
+    padding-right: 4px;
+}
+
+/* Плаваюча дата авто */
+.flexible-date-box {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 12px;
+    border: 1px dashed #93c5fd;
+    border-radius: 8px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.flexible-date-box[hidden] {
+    display: none;
+}
+
+.flexible-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.answer-status-hint {
+    margin-top: 12px;
+    font-size: 13px;
+    color: #15803d;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.answer-status-hint:empty {
+    display: none;
+}
+
+@media (max-width: 700px) {
+    .answer-option-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .offer-row {
+        grid-template-columns: 32px 1fr;
+    }
+
+    .offer-date,
+    .offer-comment {
+        grid-column: 2;
+    }
+}
+
+/* ===================== Форма запиту ===================== */
+
+.request-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.request-form-grid .span-2 {
+    grid-column: span 2;
+}
+
+.request-form-grid textarea {
+    resize: vertical;
+    font-family: inherit;
+}
+
+/* Заголовок розділу у формі */
+.form-section-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 13px;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.form-section-title i {
+    color: #2563eb;
+    font-size: 16px;
+}
+
+/* Замитнення / Погран перехід / Розмитнення — в один ряд */
+.customs-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+}
+
+/* Бажана дата: одна дата або період */
+.date-label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.form-group .date-range-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 500;
+    color: #2563eb;
+    cursor: pointer;
+}
+
+.date-range-toggle input {
+    accent-color: #2563eb;
+    cursor: pointer;
+}
+
+.date-inputs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.date-inputs input {
+    flex: 1;
+    min-width: 0;
+}
+
+.date-dash {
+    color: #94a3b8;
+}
+
+@media (max-width: 700px) {
+    .request-form-grid,
+    .customs-row {
+        grid-template-columns: 1fr;
+    }
+
+    .request-form-grid .span-2 {
+        grid-column: span 1;
+    }
+}
+
+/* ===================== Кілька логістів ===================== */
+
+.logist-hint {
+    font-weight: 500;
+    color: #94a3b8;
+}
+
+.logist-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.form-group .logist-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 999px;
+    background: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.15s ease;
+}
+
+.form-group .logist-chip input {
+    width: 15px;
+    height: 15px;
+    padding: 0;
+    accent-color: #2563eb;
+    cursor: pointer;
+}
+
+.form-group .logist-chip:has(input:checked) {
+    border-color: #2563eb;
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+.logist-empty {
+    font-size: 13px;
+    color: #94a3b8;
+}
+
+/* Відповідь кожного логіста в картці */
+.answer-block {
+    border-top: 1px solid #e2e8f0;
+}
+
+.answer-block:first-of-type {
+    border-top: none;
+}
+
+.answer-block-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 18px 0;
+}
+
+.answer-logist {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.answer-time {
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+.chosen-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: #dcfce7;
+    color: #15803d;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.answer-chosen {
+    background: #f0fdf4;
+}
+
+.btn-choose {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 5px 12px;
+    border: 1px solid #10b981;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #15803d;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-choose:hover {
+    background: #10b981;
+    color: #ffffff;
+}
+
+/* ===================== Тип запиту ===================== */
+
+.type-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: 999px;
+    white-space: nowrap;
+    border: 1px solid transparent;
+}
+
+.type-calc {
+    background: #fbf5e8;
+    color: #9a6b1a;
+    border-color: #efdcb0;
+}
+
+.type-search {
+    background: #ecfeff;
+    color: #0e7490;
+    border-color: #a5f3fc;
+}
+
+.type-load {
+    background: #eef2ff;
+    color: #4338ca;
+    border-color: #c7d2fe;
+}
+
+.card-type {
+    margin-top: 6px;
+}
+
+/* Три кнопки у формі */
+.type-picker {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.form-group .type-option {
+    flex: 1;
+    min-width: 140px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 2px solid #e2e8f0;
+    background: #ffffff;
+    color: #475569;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.type-option input {
+    display: none;
+}
+
+.form-group .type-option:has(input:checked) {
+    border-color: currentColor;
+}
+
+.form-group .type-option.type-calc:has(input:checked) {
+    background: #fbf5e8;
+    color: #9a6b1a;
+}
+
+.form-group .type-option.type-search:has(input:checked) {
+    background: #ecfeff;
+    color: #0e7490;
+}
+
+.form-group .type-option.type-load:has(input:checked) {
+    background: #eef2ff;
+    color: #4338ca;
+}
+
+/* ===================== Клієнт = Лід (пошук у формі запиту) ===================== */
+
+.client-field {
+    position: relative;
+}
+
+.client-suggest {
+    position: absolute;
+    top: 68px;
+    left: 0;
+    right: 0;
+    z-index: 30;
+    max-height: 320px;
+    overflow-y: auto;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+    padding: 4px;
+}
+
+.client-option {
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.client-option:hover,
+.client-option.active {
+    background: #eff6ff;
+}
+
+.client-option-main {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: #0f172a;
+}
+
+.client-option-main .status-badge {
+    padding: 1px 7px;
+    font-size: 11px;
+}
+
+.client-option-sub {
+    font-size: 12px;
+    color: #64748b;
+    margin-top: 1px;
+}
+
+.client-create {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #15803d;
+    font-weight: 600;
+    font-size: 14px;
+    border-top: 1px solid #f1f5f9;
+    margin-top: 2px;
+}
+
+.client-lead-info {
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.client-lead-info:empty {
+    display: none;
+}
+
+.client-lead-info.ok {
+    color: #15803d;
+}
+
+.client-lead-info.warn {
+    color: #9a6b1a;
+}
+
+.client-lead-info .status-badge {
+    padding: 1px 7px;
+    font-size: 11px;
+}
+
+/* Блок "Клієнт" у картці запиту */
+.lead-in-request {
+    margin-bottom: 16px;
+    border: 1px solid #bfdbfe;
+}
+
+.lead-in-request-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: #eff6ff;
+    color: #1e3a8a;
+}
+
+.lead-in-request-title > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.lead-in-request-title .btn-answer {
+    background: #2563eb;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.lead-in-request-title .btn-answer:hover {
+    background: #1d4ed8;
+}
+
+.lead-in-request-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+}
+
+.lead-in-request-history {
+    padding: 8px 18px 12px;
+    border-top: 1px solid #f1f5f9;
+    font-size: 13px;
+    color: #334155;
+}
+
+.lead-in-request-history div {
+    padding: 3px 0;
+}
+
+.lead-in-request-history span {
+    color: #94a3b8;
+    font-size: 12px;
+    margin-right: 6px;
+}
+
+@media (max-width: 700px) {
+    .lead-in-request-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ---------- Пакування, температура, авто, як вантажити, митниця ---------- */
+.pack-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.pack-row {
+    display: grid;
+    grid-template-columns: 1fr 90px auto 36px;
+    gap: 8px;
+    align-items: center;
+}
+
+.pack-unit {
+    font-size: 13px;
+    color: #64748b;
+}
+
+.pack-del {
+    width: 36px;
+    height: 36px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #fff;
+    color: #94a3b8;
+    font-size: 18px;
+    cursor: pointer;
+}
+
+.pack-del:hover {
+    color: #dc2626;
+    border-color: #fecaca;
+    background: #fef2f2;
+}
+
+.pack-add {
+    align-self: flex-start;
+    margin-top: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 12px;
+    border: 1px dashed #93c5fd;
+    border-radius: 8px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.temp-inputs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    background: #ecfeff;
+    border: 1px solid #a5f3fc;
+    border-radius: 10px;
+    color: #0e7490;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.temp-inputs input {
+    width: 110px;
+}
+
+.trucks-inputs {
+    display: grid;
+    grid-template-columns: 90px 1fr;
+    gap: 8px;
+}
+
+.loading-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.form-group .loading-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 999px;
+    background: #fff;
+    font-size: 13px;
+    font-weight: 500;
+    color: #334155;
+    cursor: pointer;
+    user-select: none;
+}
+
+.loading-chip input {
+    accent-color: #2563eb;
+    margin: 0;
+}
+
+.form-group .loading-chip:has(input:checked) {
+    border-color: #2563eb;
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+.customs-inputs {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 8px;
+}
+
+.customs-inputs :disabled {
+    background: #f1f5f9;
+    color: #94a3b8;
+}
+
+@media (max-width: 700px) {
+    .customs-inputs,
+    .trucks-inputs {
+        grid-template-columns: 1fr;
+    }
+    .pack-row {
+        grid-template-columns: 1fr 70px auto 36px;
+    }
+}
+
+/* Сховані поля (Статус для нового запиту, температура не для РЕФ) */
+.request-form-grid [hidden] {
+    display: none !important;
+}
+
+/* Кілька логістів у таблиці — один під одним */
+.requests-table .cell-logists {
+    white-space: normal;
+}
+.requests-table .cell-logists .logist-line {
+    white-space: nowrap;
+    line-height: 1.35;
+}
+.requests-table .cell-logists .logist-line + .logist-line {
+    margin-top: 2px;
+}
+
+/* Тип транспорту — кілька типів */
+.transport-more {
+    padding: 5px 10px;
+    border: 1px dashed #93c5fd;
+    border-radius: 999px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* Додаткові точки маршруту */
+.extra-points { display: flex; flex-direction: column; gap: 10px; }
+.extra-points:empty { display: none; }
+.extra-point { border-left: 3px solid #bfdbfe; padding-left: 10px; }
+.extra-point-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: 12px; font-weight: 600; color: #64748b; }
+.extra-point-head .pack-del { width: 28px; height: 28px; font-size: 16px; }
+.extra-points-group .pack-add { margin-top: 0; }
+.extra-point-card { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #e2e8f0; }
+
+/* Переписка по запиту */
+.req-chat-list { max-height: 320px; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; background: #f8fafc; }
+.req-chat-empty { color: #94a3b8; font-size: 13px; text-align: center; padding: 10px 4px; }
+.req-msg { max-width: 78%; align-self: flex-start; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px 12px 12px 4px; padding: 8px 12px; }
+.req-msg.mine { align-self: flex-end; background: #fbf5e8; border-color: #efdcb0; border-radius: 12px 12px 4px 12px; }
+.req-msg-head { display: flex; gap: 10px; align-items: baseline; justify-content: space-between; font-size: 12px; color: #334155; margin-bottom: 3px; }
+.req-msg-head span { color: #94a3b8; font-size: 11px; white-space: nowrap; }
+.req-msg-text { font-size: 14px; color: #0f172a; white-space: pre-wrap; word-break: break-word; line-height: 1.4; }
+.req-chat-form { display: flex; gap: 8px; padding: 10px 14px 14px; border-top: 1px solid #e2e8f0; align-items: flex-end; }
+.req-chat-form textarea { flex: 1; resize: none; border: 1px solid #e2e8f0; border-radius: 10px; padding: 9px 12px; font: inherit; font-size: 14px; min-height: 40px; outline: none; }
+.req-chat-form textarea:focus { border-color: #c9973a; box-shadow: 0 0 0 3px rgba(201, 151, 58,.12); }
+.req-chat-send { border: none; background: #c9973a; color: #fff; border-radius: 10px; padding: 0 14px; height: 40px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.req-chat-send:disabled { opacity: .6; cursor: default; }
+.req-chat-send:hover:not(:disabled) { background: #a8781f; }
+.req-chat-hint { display: flex; align-items: center; gap: 6px; padding: 8px 14px; font-size: 12.5px; color: #7c3aed; background: #f5f3ff; border-bottom: 1px solid #ede9fe; }
+
+/* Вибір конкретного варіанту ціни */
+.offer-row { grid-template-columns: 32px 150px 170px 1fr auto; }
+.offer-action { display: flex; justify-content: flex-end; }
+.offer-action .btn-choose { margin-left: 0; }
+.offer-row.offer-chosen { background: #ecfdf5; box-shadow: inset 3px 0 0 #10b981; }
+.offer-row.offer-chosen .offer-price { color: #047857; }
+.offer-row.offer-dim { opacity: .45; }
+@media (max-width: 700px) {
+    .offer-row { grid-template-columns: 32px 1fr; }
+    .offer-action { grid-column: 2; justify-content: flex-start; }
+}
+
+/* «Повторити запит» у шапці картки — спокійніша за «Редагувати» */
+.btn-card-edit.btn-card-repeat {
+    background: #fff;
+    color: #13203f;
+    border: 1px solid #d5dbe5;
+    margin-right: 6px;
+}
+
+.btn-card-edit.btn-card-repeat:hover {
+    background: #f1f5fe;
+    border-color: #1d5bd8;
+}
+
+/* Перевізник у варіанті ціни */
+.answer-carrier { grid-column: 1 / -1; }
+.label-hint { font-weight: 400; color: #94a3b8; }
+.ans-carrier-box { position: relative; }
+.ans-carrier-list { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 30; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; box-shadow: 0 10px 30px rgba(15,23,42,.15); max-height: 260px; overflow-y: auto; }
+.ans-carrier-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 8px 12px; border: none; background: none; text-align: left; font: inherit; font-size: 14px; cursor: pointer; }
+.ans-carrier-item:hover { background: #f1f5f9; }
+.ans-carrier-item span { font-size: 12px; color: #64748b; }
+.ans-carrier-none { padding: 10px 12px; font-size: 13px; color: #94a3b8; }
+.offer-carrier { margin-top: 2px; font-size: 13px; color: #334155; font-weight: 600; }
+.offer-carrier i { color: #c9973a; }
+.ans-carrier-box input.ans-carrier { width: 100%; box-sizing: border-box; }
+.offer-carrier a { color: inherit; text-decoration: none; }
+.offer-carrier a:hover { color: #2563eb; text-decoration: underline; }
+.offer-carrier a .bx-link-external { color: #2563eb; font-size: 14px; vertical-align: -1px; }
+
+/* Картка перевізника / швидке додавання — поверх інших вікон */
+.rq-carrier-overlay { z-index: 12000; }
+.rq-carrier-modal { max-width: 620px; width: 100%; }
+.rq-carrier-body { padding: 4px 24px 20px; display: flex; flex-direction: column; gap: 12px; }
+.rq-carrier-title { font-size: 20px; font-weight: 700; color: #0f172a; }
+.rq-carrier-sub { color: #64748b; font-size: 13px; margin-top: -6px; }
+.rq-stars { color: #f59e0b; letter-spacing: 2px; }
+.rq-carrier-body .form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
+.rq-carrier-body a.btn-secondary { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.ans-carrier-add { display: flex; align-items: center; gap: 6px; width: 100%; padding: 10px 12px; border: none; border-top: 1px solid #f1f5f9; background: #eff6ff; color: #1d4ed8; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; text-align: left; }
+.ans-carrier-add:hover { background: #dbeafe; }
+.btn-match { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; margin-right: 8px; border-radius: 8px; background: #fff; border: 1px solid #c7d2fe; color: #3730a3; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.btn-match:hover { background: #eef2ff; }
+
+/* ---------- Відмова з причиною ---------- */
+.btn-refuse { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #fecaca; background: #fff; color: #b91c1c;
+    border-radius: 8px; padding: 4px 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.btn-refuse:hover { background: #fef2f2; }
+.refusal-note { margin-top: 8px; padding: 8px 12px; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; color: #7f1d1d; font-size: 14px; }
+.refusal-note span { display: block; margin-top: 2px; font-size: 12px; color: #9b5c5c; }
+.refusal-short { margin-top: 4px; font-size: 12px; color: #9b1c1c; white-space: nowrap; }
+.refusal-modal { max-width: 460px; }
+.refusal-sub { margin: 0 0 12px; color: var(--f-muted, #6b7280); font-size: 14px; }
+.refusal-reasons { display: grid; gap: 8px; margin-bottom: 14px; }
+.refusal-reason { display: flex; align-items: center; gap: 10px; border: 1px solid var(--f-line, #e4e8ef); border-radius: 10px; padding: 10px 12px; cursor: pointer; font-size: 15px; }
+.refusal-reason:has(input:checked) { border-color: #f87171; background: #fef2f2; }
+.refusal-reason input { width: 18px; height: 18px; margin: 0; }
+.btn-danger { background: #dc2626; color: #fff; border: none; }
+.btn-danger:hover { background: #b91c1c; }
+
+/* ---------- Скасувати / відхилити / прибрати ціну ---------- */
+.offer-action { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; }
+.offer-mini { border: 1px solid var(--f-line, #e4e8ef); background: #fff; color: #374151; border-radius: 8px; padding: 3px 8px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.offer-mini:hover { background: #f3f4f6; }
+.offer-mini-bad { color: #b91c1c; border-color: #fecaca; }
+.offer-mini-bad:hover { background: #fef2f2; }
+.offer-rejected .offer-price { text-decoration: line-through; color: #9ca3af; }
+.offer-rejected { opacity: 0.75; }
+.offer-rej-badge { font-size: 12px; font-weight: 600; color: #b91c1c; background: #fef2f2; border-radius: 6px; padding: 2px 6px; white-space: nowrap; }
+
+/* Вкладення в переписці по запиту */
+.req-chat-form { align-items: flex-end; }
+.req-chat-clip { flex: none; width: 40px; height: 40px; border: 1px solid #e2e8f0; border-radius: 10px; display: grid; place-items: center; cursor: pointer; color: #64748b; background: #fff; font-size: 20px; }
+.req-chat-clip:hover { border-color: #c9973a; color: #c9973a; }
+.req-chat-att { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px 0; border-top: 1px solid #e2e8f0; }
+.req-chat-att[hidden] { display: none; }
+.req-chat-att + .req-chat-form { border-top: 0; }
+.req-att { display: flex; align-items: center; gap: 6px; max-width: 240px; background: #fbf5e8; border: 1px solid #efdcb0; border-radius: 10px; padding: 4px 6px 4px 4px; font-size: 12px; }
+.req-att img { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; }
+.req-att > i { font-size: 22px; color: #7a5414; padding: 0 4px; }
+.req-att span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.req-att button { border: 0; background: none; cursor: pointer; color: #7a5414; font-size: 16px; padding: 0; display: grid; place-items: center; }
+.req-msg-files { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+.req-msg-img img { display: block; max-width: 240px; max-height: 200px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f1f5f9; min-width: 60px; min-height: 40px; object-fit: cover; }
+.req-msg-doc { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 8px; background: #f1f5f9; color: #1d4ed8; font-size: 13px; text-decoration: none; }
+.req-msg-doc span { color: #94a3b8; font-size: 11px; }
+.req-msg-noimg { font-size: 12px; color: #94a3b8; }
+.req-chat-drop { outline: 2px dashed #c9973a; outline-offset: -4px; }
+
+/* Запит, який щойно відкривали — видно в списку */
+.requests-table tr.req-last > td:first-child { box-shadow: inset 4px 0 0 var(--f-blue, #1d5bd8); }
+.requests-table tr.req-last { outline: 2px solid rgba(120, 134, 134, .35); outline-offset: -2px; }
+.requests-table tr.req-flash { animation: req-flash 1.6s ease-out; }
+@keyframes req-flash { 0%, 30% { background: rgba(120, 134, 134, .16); } 100% { background: inherit; } }
+
+/* ===== Картка запиту: «Деталі запиту» одним блоком + «Відповідальні» окремо ===== */
+#requestCardBody .rq-details, #requestCardBody .rq-people { margin-top: 16px; }
+.rq-grid { display: grid; grid-template-columns: 1fr 1fr; }
+.rq-grid .rq-group { min-width: 0; padding-bottom: 6px; }
+.rq-grid .rq-group + .rq-group { border-left: 1px solid var(--d-line-soft, #eef1f5); }
+.rq-sub { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #a0763a; padding: 14px 18px 6px; }
+.rq-sub + .card-row { border-top: 0; }
+.rq-group .card-block-text { padding: 4px 18px 10px; }
+.rq-people-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.rq-people-grid .card-row { display: flex !important; flex-direction: column; gap: 4px; border-top: 0; padding: 12px 18px; min-width: 0; }
+.rq-people-grid .card-row + .card-row { border-left: 1px solid var(--d-line-soft, #eef1f5); }
+.rq-people-grid .card-row-label { font-size: 12px; }
+@media (max-width: 900px) {
+    .rq-grid { grid-template-columns: 1fr; }
+    .rq-grid .rq-group + .rq-group { border-left: 0; }
+    .rq-people-grid { grid-template-columns: 1fr 1fr; }
+    .rq-people-grid .card-row + .card-row { border-left: 0; }
+}
+
+/* ===== Картка запиту: розділи згортаються кліком по заголовку ===== */
+#requestCardBody .rc-coll > .rc-head { cursor: pointer; user-select: none; position: relative; padding-right: 48px !important; }
+#requestCardBody .rc-coll > .rc-head::after {
+    content: ""; position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+    width: 24px; height: 24px; border-radius: 50%;
+    background: rgba(15, 23, 42, .05) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / 12px no-repeat;
+    transition: transform .2s ease, background-color .2s ease;
+}
+#requestCardBody .rc-coll > .rc-head:hover::after { background-color: rgba(15, 23, 42, .1); }
+#requestCardBody .rc-coll.rc-collapsed > .rc-head::after { transform: translateY(-50%) rotate(-90deg); }
+#requestCardBody .rc-coll.rc-collapsed > :not(.rc-head) { display: none !important; }
+#requestCardBody .rc-coll.rc-collapsed > .rc-head { border-bottom: 0 !important; margin-bottom: 0 !important; }
+#requestCardBody .rc-coll.rc-collapsed > .rc-head .card-section-title { border-bottom: 0 !important; }
+#requestCardBody .rc-coll.rc-collapsed { box-shadow: none; }
+.rc-coll-all[hidden] { display: none !important; }
+@media (max-width: 700px) { #rcCollAll { display: none !important; } }
+
+/* ===== Картка запиту — компактніше ===== */
+#requestCardBody .card-header-block { padding: 14px 18px; }
+#requestCardBody > .card-section + .card-section, #requestCardBody > * + .card-section, #requestCardBody .rq-details, #requestCardBody .rq-people { margin-top: 10px !important; }
+#requestCardBody .card-section-title { padding: 9px 14px; font-size: 14px; min-height: 0; }
+#requestCardBody .card-row { padding: 6px 14px; font-size: 13.5px; grid-template-columns: 130px 1fr; min-height: 0; }
+#requestCardBody .card-row-label { font-size: 13px; }
+#requestCardBody .card-block-text { padding: 6px 14px 8px; font-size: 13.5px; }
+#requestCardBody .location-address { font-size: 12.5px; margin-top: 2px; }
+#requestCardBody .badge-country, #requestCardBody .badge { padding: 1px 7px; font-size: 11px; }
+.rq-sub { padding: 9px 14px 3px; font-size: 11px; }
+.rq-group .card-block-text { padding: 3px 14px 8px; }
+.rq-people-grid .card-row { padding: 8px 14px; gap: 2px; }
+#requestCardBody .rc-coll > .rc-head { padding-right: 44px !important; }
+#requestCardBody .rc-coll > .rc-head::after { width: 22px; height: 22px; right: 12px; }
+#routeMapBox { margin-top: 10px !important; }
+#requestCardBody .route-section { margin-bottom: 0; }
+
+/* ===== «Текст перевізнику» ===== */
+.rq-details > .card-section-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rq-carrier-text { padding: 5px 12px !important; font-size: 12.5px !important; }
+.ctx-ov { position: fixed; inset: 0; z-index: 2147483000; background: rgba(17, 24, 39, .45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.ctx-ov[hidden] { display: none; }
+.ctx-card { width: min(520px, 100%); background: #fff; border-radius: 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, .3); padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; color: #111827; }
+.ctx-head { display: flex; align-items: center; justify-content: space-between; }
+.ctx-head b { font-size: 17px; }
+.ctx-x { border: 0; background: none; font-size: 26px; line-height: 1; color: #9ca3af; cursor: pointer; }
+.ctx-text { width: 100%; box-sizing: border-box; border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 12px; font: 15px/1.45 inherit; font-family: inherit; resize: vertical; }
+.ctx-text:focus { outline: none; border-color: #d9a944; box-shadow: 0 0 0 3px rgba(217, 169, 68, .18); }
+.ctx-note { font-size: 12px; color: #6b7280; }
+.ctx-acts { display: flex; align-items: center; gap: 12px; }
+.ctx-go { border: 0; border-radius: 10px; height: 40px; padding: 0 18px; font: 600 14px inherit; font-family: inherit; color: #fff; background: #c9973a; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.ctx-go:hover { background: #a8781f; }
+.ctx-link { border: 0; background: none; color: #a8781f; text-decoration: underline; cursor: pointer; font: inherit; font-size: 13px; margin-left: auto; }
+@media (max-width: 600px) { .ctx-ov { align-items: flex-end; padding: 0; } .ctx-card { border-radius: 16px 16px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom)); } .ctx-go { flex: 1; justify-content: center; } }
+
+/* ===== Шапка «Запити»: заголовок, пошук і кнопка в один рядок ===== */
+.rq-topbar { flex-wrap: nowrap; gap: 20px; margin-bottom: 12px !important; }
+.rq-topbar h1 { margin: 0 !important; flex: none; font-size: 26px; line-height: 1.1; }
+.rq-head-search { flex: 1; min-width: 0; max-width: 720px; margin: 0 auto; }
+.rq-head-search .search-input { width: 100%; margin: 0; height: 44px; box-sizing: border-box; }
+.rq-topbar #openRequestModalBtn { flex: none; white-space: nowrap; }
+@media (max-width: 700px) {
+    .rq-topbar { flex-wrap: wrap; gap: 10px; }
+    .rq-head-search { order: 3; flex-basis: 100%; max-width: none; }
+}
+
+.rq-title-acts { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.rq-bc-btn { background: #f5f3ff !important; border-color: #ddd6fe !important; color: #6d28d9 !important; }
+
+/* Підказка в заголовку блоку — видно навіть у згорнутому */
+.rq-sec-info { display: inline-block; vertical-align: middle; margin-left: 8px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; color: #6b7280; background: #f3f4f6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 520px; text-transform: none; letter-spacing: 0; }
+.rq-sec-info b { font-weight: 700; color: inherit; }
+.rq-info-wait { background: #fef3c7; color: #92400e; }
+.rq-info-new { background: #dcfce7; color: #166534; }
+.rq-info-ok { background: #fdf6e3; color: #8f6a1f; border: 1px solid #ecd9a8; }
+.rq-info-bad { background: #fee2e2; color: #b42318; }
+.rq-info-msg { background: #fee2e2; color: #b42318; font-weight: 600; animation: rqInfoPulse 1.6s ease-in-out 3; }
+@keyframes rqInfoPulse { 50% { box-shadow: 0 0 0 4px rgba(239, 68, 68, .18); } }
+@media (max-width: 900px) { .rq-sec-info { max-width: 100%; white-space: normal; } }
+.req-no { display: inline-block; font-weight: 700; color: #92400e; background: #fef3c7; border-radius: 6px; padding: 1px 6px; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.req-no-big { font-size: 0.8em; vertical-align: middle; margin-right: 4px; }
+
+/* Звідки / Куди: під кодом країни — місто / село / область */
+.requests-table .cell-place { margin-top: 3px; font-size: 12px; line-height: 1.25; color: #334155; white-space: normal; max-width: 190px; min-width: 70px; }
+.requests-table .cell-place-more { display: inline-block; margin-top: 2px; font-size: 11px; font-weight: 700; color: #8a6a12; background: #fff4d6; border-radius: 6px; padding: 0 5px; }
+button.btn-match { margin-left: 0; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; }

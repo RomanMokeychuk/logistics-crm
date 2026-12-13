@@ -1,0 +1,72 @@
+/* FURA — «↩ Зворотні» (return-hints.js) */
+.rh-btn { position: relative; }
+.rh-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 4px; border-radius: 999px; background: #f97316; color: #fff; font-size: 12px; font-weight: 800; }
+.rh-badge[hidden] { display: none; }
+.rh-modal { max-width: 920px; }
+.rh-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: var(--f-muted, #6b7280); }
+.rh-warn { background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; border-radius: 10px; padding: 8px 12px; font-size: 13px; }
+.rh-warn[hidden] { display: none; }
+.rh-card { border: 1px solid var(--f-line, #e4e8ef); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; background: #fff; }
+.rh-card .qm-c-head { display: flex; align-items: center; gap: 8px; }
+.rh-card .qm-score { margin-left: auto; }
+.rh-card .qm-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rh-reqs { display: flex; flex-direction: column; gap: 4px; }
+.rh-req { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 6px 8px; border-radius: 8px; background: #f7f9fc; cursor: pointer; }
+.rh-req input { width: 16px; height: 16px; margin: 0; flex: 0 0 auto; }
+.rh-req span:nth-child(2) { flex: 1 1 auto; min-width: 0; }
+.rh-req small { color: var(--f-muted, #6b7280); }
+.rh-rs { font-weight: 700; color: #1d5bd8; font-size: 12px; }
+.rh-td summary { cursor: pointer; font-size: 13px; color: #1d5bd8; }
+.rh-text { width: 100%; box-sizing: border-box; margin-top: 6px; border: 1px solid var(--f-line, #e4e8ef); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 13px; resize: vertical; }
+.rh-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rh-acts .btn { padding: 6px 12px; font-size: 13px; }
+.rh-acts .qm-whyd { margin-left: auto; font-size: 12px; }
+.rh-acts .qm-whyd summary { cursor: pointer; color: var(--f-muted, #6b7280); }
+.rh-done { font-size: 13px; font-weight: 600; color: #146c3a; }
+.rh-done[hidden] { display: none; }
+.rh-card.sent { background: #f3fbf6; border-color: #b7e4c7; }
+.rh-card.sent .rh-go { opacity: 0.55; }
+.rh-card.skipped { display: none; }
+@media (max-width: 640px) {
+    .rh-acts .qm-whyd { margin-left: 0; width: 100%; }
+    .rh-req { align-items: flex-start; }
+}
+
+/* Месенджер і налаштування тексту (як у «Написати перевізникам») */
+.rh-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 10px 0 4px; font-size: 13px; }
+.rh-msgr { display: inline-flex; border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; }
+.rh-msgr button { border: 0; background: #fff; padding: 6px 12px; cursor: pointer; font: inherit; color: #374151; display: inline-flex; align-items: center; gap: 4px; }
+.rh-msgr button + button { border-left: 1px solid #e5e7eb; }
+.rh-msgr button.on { background: #1d5bd8; color: #fff; }
+.rh-msgr button[data-rh-msgr="viber"].on { background: #7360f2; }
+.rh-msgr button[data-rh-msgr="whatsapp"].on { background: #25d366; }
+.rh-msgr button[data-rh-msgr="telegram"].on { background: #229ed9; }
+.rh-opt { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; }
+.rh-o-price, .rh-o-sign { border: 1px solid #e5e7eb; border-radius: 8px; padding: 6px 10px; font: inherit; }
+.rh-o-price { width: 160px; }
+.rh-o-sign { flex: 1 1 240px; min-width: 200px; }
+.rh-o-note { flex-basis: 100%; color: #15803d; font-size: 12px; }
+.rh-go .bx { font-size: 16px; vertical-align: -3px; }
+.rh-opts [hidden] { display: none !important; }
+
+/* Вибір запиту */
+.rh-sel { flex: 1 1 320px; max-width: 560px; font: inherit; font-size: 14px; padding: 9px 10px; border: 1px solid var(--f-border, #d6dbe3); border-radius: 10px; background: #fff; color: #0f172a; }
+.rh-bar { flex-wrap: wrap; }
+.rh-bar .rh-status { flex: 1 1 200px; }
+
+/* Вибір кількох запитів */
+.rh-pick { position: relative; flex: 1 1 340px; max-width: 620px; }
+.rh-pick-s { list-style: none; cursor: pointer; padding: 9px 34px 9px 12px; border: 1px solid #d6dbe3; border-radius: 10px; background: #fff; color: #0f172a; font-size: 14px; font-weight: 600; position: relative; }
+.rh-pick-s::-webkit-details-marker { display: none; }
+.rh-pick-s::after { content: "▾"; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #64748b; }
+.rh-pick[open] .rh-pick-s { border-color: #c9a23a; }
+.rh-pick-box { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 6px); background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 16px 40px rgba(15,23,42,.18); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.rh-pick-acts { display: flex; gap: 10px; align-items: center; }
+.rh-pick-q { flex: 1; font: inherit; font-size: 13px; padding: 7px 10px; border: 1px solid #d6dbe3; border-radius: 8px; }
+.rh-lnk { border: 0; background: none; color: #1d4ed8; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; padding: 4px 2px; }
+.rh-pick-list { max-height: 46vh; overflow: auto; display: flex; flex-direction: column; }
+.rh-pick-i { display: flex; gap: 8px; align-items: flex-start; padding: 7px 6px; border-radius: 8px; font-size: 13px; color: #0f172a; cursor: pointer; }
+.rh-pick-i:hover { background: #fffaf0; }
+.rh-pick-i input { margin-top: 2px; width: 16px; height: 16px; flex: none; }
+.rh-pick-t { color: #64748b; font-size: 11px; background: #f1f5f9; border-radius: 6px; padding: 1px 6px; }
+.rh-pick-go { align-self: flex-end; }

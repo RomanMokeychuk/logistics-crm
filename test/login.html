@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="uk">
+    <head>
+        <script src="config.js?v=12131800"></script>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Вхід — FURA</title>
+        <link rel="icon" href="favicon.ico?v=3" sizes="any" />
+        <link rel="icon" href="logo.svg?v=3" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3" />
+        <link rel="manifest" href="manifest.webmanifest" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="FURA" />
+        <link rel="stylesheet" href="style.css?v=202612071615" />
+        <link
+            href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css"
+            rel="stylesheet" />
+        <style>
+            body {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                height: 100vh;
+                background: #f8fafc;
+            }
+            .auth-card {
+                background: #ffffff;
+                padding: 32px;
+                border-radius: 16px;
+                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+                width: 100%;
+                max-width: 400px;
+                border: 1px solid #e2e8f0;
+            }
+            .auth-card h2 {
+                margin-bottom: 20px;
+                font-size: 22px;
+                color: #0f172a;
+                text-align: center;
+            }
+            .auth-card form {
+                display: flex;
+                flex-direction: column;
+                gap: 14px;
+            }
+            .error-message {
+                color: #ef4444;
+                font-size: 13px;
+                margin-top: 10px;
+                text-align: center;
+            }
+        </style>
+        <script>/* Новий вхід — очищаємо локальну пам'ять FURA */try{indexedDB.deleteDatabase("fura-cache");sessionStorage.removeItem("fura_sb");sessionStorage.removeItem("fura_me");}catch(e){}</script>
+    </head>
+    <body>
+        <div class="auth-card">
+            <div
+                class="logo"
+                style="
+                    justify-content: center;
+                    margin-bottom: 16px;
+                    font-size: 22px;
+                    font-weight: bold;
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                ">
+                <img
+                    id="brandImg"
+                    src="logo.svg"
+                    alt=""
+                    width="28"
+                    height="28"
+                    style="border-radius: 7px" />
+                <span id="brandName">FURA</span>
+            </div>
+            <h2>Вхід у FURA</h2>
+            <form id="loginForm" method="post" action="home.html" autocomplete="on">
+                <div class="form-group">
+                    <label>Email</label>
+                    <input
+                        type="email"
+                        id="authEmail"
+                        name="username"
+                        autocomplete="username"
+                        inputmode="email"
+                        autocapitalize="off"
+                        autocorrect="off"
+                        spellcheck="false"
+                        required
+                        placeholder="example@mail.com" />
+                </div>
+                <div class="form-group">
+                    <label>Пароль</label>
+                    <input
+                        type="password"
+                        id="authPassword"
+                        name="password"
+                        autocomplete="current-password"
+                        required
+                        placeholder="••••••••" />
+                </div>
+                <button
+                    type="submit"
+                    id="loginBtn"
+                    class="btn btn-primary"
+                    style="
+                        width: 100%;
+                        justify-content: center;
+                        margin-top: 10px;
+                    ">
+                    Увійти
+                </button>
+            </form>
+            <div id="authError" class="error-message"></div>
+
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script>
+            const SUPABASE_URL = "https://prbfscwmemshwigiftha.supabase.co";
+            const SUPABASE_KEY =
+                "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InByYmZzY3dtZW1zaHdpZ2lmdGhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA0MjA4MzEsImV4cCI6MjEwNTk5NjgzMX0.3o4STZHL9hpamTCNofPemPTDWyWfR3xOK6TZnUXlWyE";
+            const sbClient = window.supabase.createClient(
+                SUPABASE_URL,
+                SUPABASE_KEY,
+            );
+
+            const loginForm = document.getElementById("loginForm");
+            const authEmail = document.getElementById("authEmail");
+            const authPassword = document.getElementById("authPassword");
+            const authError = document.getElementById("authError");
+
+            loginForm.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                authError.textContent = "";
+
+                const { data, error } = await sbClient.auth.signInWithPassword({
+                    email: authEmail.value,
+                    password: authPassword.value,
+                });
+
+                if (error) {
+                    authError.textContent = "Не вдалося увійти: " + (/invalid/i.test(error.message) ? "неправильний e-mail або пароль" : error.message);
+                } else {
+                    // Щойно ввели пароль — PIN зараз не питаємо
+                    try {
+                        sessionStorage.setItem("fura_unlocked", "1");
+                        sessionStorage.setItem("fura_tick", String(Date.now()));
+                    } catch (_) {}
+                    // Підказуємо браузеру/телефону зберегти логін і пароль (Chrome / Android; iPhone пропонує сам)
+                    try {
+                        if (window.PasswordCredential && navigator.credentials) {
+                            await navigator.credentials.store(new PasswordCredential({ id: authEmail.value, password: authPassword.value, name: authEmail.value }));
+                        }
+                    } catch (_) {}
+                    window.location.href = "home.html";
+                }
+            });
+        </script>
+    </body>
+</html>

@@ -1,0 +1,220 @@
+/* ================================================================= *
+ * FURA — АВТОПІДБІР у картці запиту (над «Ставками перевізників»)    *
+ * Видно: режим, цільову ставку (і з чого порахована), хвилі, хто     *
+ * отримав запит, журнал рішень. Кнопки: Запустити / Зупинити /       *
+ * Змінити цільову / «Хто отримає запит» / Підтвердити ставку вручну. *
+ * Усе робить функція fura-dispatch. Таблиці — dispatch.sql.          *
+ * ================================================================= */
+
+(function () {
+    const client = typeof sbClient !== "undefined" ? sbClient : null;
+    if (!client) return;
+
+    const STATUS = {
+        scheduled: ["⏳ Запланований", "warn"],
+        running: ["⚡ Розсилає ставки", "info"],
+        waiting: ["🕓 Хвилі закінчились — чекаємо / рішення логіста", "warn"],
+        booked: ["✅ Перевізника підтверджено", "ok"],
+        done: ["✔️ Завершено", "ok"],
+        stopped: ["⏹ Зупинено", "muted"],
+        failed: ["⚠️ Помилка", "bad"],
+    };
+    const SOURCE = { manual: "своя цільова з картки", fura: "логісти + Lardi, як у блоці «Цільова ставка»", history: "медіана наших угод", lardi: "медіана Lardi", client_price: "ціна клієнта − мін. маржа" };
+    const EV_ICON = { start: "▶️", wave: "🌊", ask: "📨", bid: "💶", confirm: "✅", skip: "⏭", stop: "⏹", notify: "🔔", error: "⚠️" };
+
+    let request = null;
+    let run = null;
+    let channel = null;
+
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[c]);
+    const box = () => document.getElementById("dispatchBox");
+    const time = (iso) => (iso ? new Date(iso).toLocaleString("uk-UA", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
+
+    async function api(body) {
+        const { data, error } = await client.functions.invoke("fura-dispatch", { body });
+        if (error) {
+            let m = "Сервер не відповів. Перевірте, чи розгорнута функція fura-dispatch.";
+            try {
+                const j = await error.context?.json();
+                if (j?.error) m = j.error;
+            } catch (_) {}
+            throw new Error(m);
+        }
+        return data;
+    }
+    function flash(text, bad) {
+        const el = box()?.querySelector(".dp-msg");
+        if (!el) return;
+        el.textContent = text;
+        el.className = `dp-msg${bad ? " bad" : ""}`;
+        clearTimeout(flash.t);
+        flash.t = setTimeout(() => (el.textContent = ""), bad ? 7000 : 3000);
+    }
+    async function busy(btn, fn) {
+        if (btn) btn.disabled = true;
+        try {
+            await fn();
+        } catch (e) {
+            flash(e.message, true);
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    }
+
+    function targetHtml(r) {
+        if (!r.target_price) return `<b>не визначено</b> <span class="dp-hint">— машину не бронюємо автоматично, лише збираємо ставки. Вкажіть цільову, щоб увімкнути автопідтвердження.</span>`;
+        const d = r.target_details || {};
+        const bits = [];
+        if (d.history?.median) bits.push(`угоди: ${d.history.deals} шт., ${d.history.min}–${d.history.max} ${d.history.currency}`);
+        if (d.lardi?.median) bits.push(`Lardi: ${d.lardi.offers} заявок, медіана ${d.lardi.median} ${d.lardi.currency}`);
+        if (d.client_cap) bits.push(`стеля: ${d.client_cap.client_price} − ${d.client_cap.min_margin} маржа`);
+        if (d.lo && d.hi) bits.push(`ринок ${d.lo}–${d.hi}`);
+        return `<b>${esc(r.target_price)} ${esc(r.target_currency)}</b> <span class="dp-hint">(${esc(SOURCE[r.target_source] || r.target_source || "")}${bits.length ? ": " + esc(bits.join("; ")) : ""})</span>`;
+    }
+
+    async function load() {
+        if (!request) return;
+        const el = box();
+        if (!el) return;
+        const [{ data: r, error }, { data: ev }, { data: bids }] = await Promise.all([
+            client.from("dispatch_runs").select("*").eq("request_id", request.id).maybeSingle(),
+            client.from("dispatch_events").select("*").eq("request_id", request.id).order("at", { ascending: false }).limit(60),
+            client.from("carrier_bids").select("id, carrier_name, status, price, currency, load_date, source, won_at, lost_at, wave").eq("request_id", request.id),
+        ]);
+        if (error) {
+            el.querySelector(".dp-body").innerHTML = `<div class="dp-hint">Автопідбір ще не встановлено (виконайте dispatch.sql).</div>`;
+            return;
+        }
+        run = r;
+        const priced = (bids || []).filter((b) => b.status === "bid" && Number(b.price) > 0 && !b.won_at).sort((a, b) => a.price - b.price);
+        const won = (bids || []).find((b) => b.won_at);
+        const active = r && ["scheduled", "running", "waiting"].includes(r.status);
+        const [label, cls] = r ? STATUS[r.status] || [r.status, ""] : ["Не запущено", "muted"];
+
+        el.querySelector(".dp-body").innerHTML = `
+            <div class="dp-row">
+                <span class="dp-status dp-${cls}">${label}</span>
+                ${r ? `<span class="dp-hint">${r.mode === "book" ? "режим: пошук і бронювання машини" : "режим: збір ставок для ціни"} · хвиля ${r.wave || 0} · запитано ${r.asked_count || 0}${r.next_at && active ? ` · наступний крок о ${time(r.next_at).slice(-5)}` : ""}</span>` : `<span class="dp-hint">Система сама розішле запит перевіреним перевізникам хвилями й підтвердить ставку ≤ цільової («Пошук авто»).</span>`}
+            </div>
+            ${r ? `<div class="dp-row">Цільова ставка: ${targetHtml(r)}</div>` : ""}
+            ${r?.reason ? `<div class="dp-row dp-hint">${esc(r.reason)}</div>` : ""}
+            ${won ? `<div class="dp-won">✅ <b>${esc(won.carrier_name)}</b> — ${esc(won.price)} ${esc(won.currency)}${won.load_date ? `, подача ${esc(String(won.load_date).slice(0, 10).split("-").reverse().join("."))}` : ""}${r?.deal_id ? ` · <a href="deals.html?open=${encodeURIComponent(r.deal_id)}">угода →</a>` : ""}</div>` : ""}
+            ${!won && priced.length ? `<div class="dp-bids"><div class="dp-sub">Ставки — підтвердити вручну:</div>${priced
+                .slice(0, 6)
+                .map((b) => `<div class="dp-bid"><span>${esc(b.carrier_name)} — <b>${esc(b.price)} ${esc(b.currency)}</b>${b.source === "telegram" ? ` <span class="dp-tag" title="Агент вичитав з повідомлення — перевірте">з тексту</span>` : ""}</span>
+                    <button type="button" class="btn-answer" data-confirm="${b.id}"><i class='bx bx-check'></i> Підтвердити</button></div>`)
+                .join("")}</div>` : ""}
+            <div class="dp-actions">
+                ${!r || ["stopped", "done", "failed", "waiting"].includes(r.status) ? `<button type="button" class="btn-answer" data-act="start"><i class='bx bx-play'></i> ${r ? "Запустити знову" : "Запустити зараз"}</button>` : ""}
+                ${active ? `<button type="button" class="btn-answer" data-act="stop"><i class='bx bx-stop'></i> Зупинити</button>` : ""}
+                ${r && r.status !== "booked" ? `<button type="button" class="btn-answer" data-act="target"><i class='bx bx-target-lock'></i> Цільова ставка</button>` : ""}
+                <button type="button" class="btn-answer" data-act="preview"><i class='bx bx-list-ol'></i> Хто отримає запит</button>
+            </div>
+            <div class="dp-preview"></div>
+            ${(ev || []).length ? `<details class="dp-log"><summary>Журнал (${ev.length})</summary>${ev
+                .map((e) => `<div class="dp-ev"><span>${EV_ICON[e.type] || "•"}</span><span class="dp-ev-t">${time(e.at)}</span><span>${esc(e.text)}${e.data?.reasons?.length ? `<span class="dp-hint"> — ${esc(e.data.reasons.join(", "))}</span>` : ""}</span></div>`)
+                .join("")}</details>` : ""}`;
+    }
+
+    async function preview(btn) {
+        const p = box().querySelector(".dp-preview");
+        p.innerHTML = `<div class="dp-hint">Рахую…</div>`;
+        const d = await api({ action: "preview", request_id: request.id });
+        p.innerHTML = `
+            <div class="dp-sub">Цільова: ${d.target?.price ? `<b>${esc(d.target.price)} ${esc(d.target.currency)}</b> (${esc(SOURCE[d.target.source] || "")})` : "не визначено"} · перевірених перевізників: <b>${d.qualified}</b></div>
+            <table class="dp-table"><tbody>${d.pool
+                .slice(0, 25)
+                .map((c, i) => `<tr class="${c.qualified ? "" : "off"}"><td>${c.qualified ? i + 1 : "—"}</td><td><b>${esc(c.name)}</b><div class="dp-hint">${esc(c.qualified ? c.reasons.join(", ") || "—" : c.why_not)}</div></td><td>${c.qualified ? c.score : ""}</td></tr>`)
+                .join("")}</tbody></table>
+            <div class="dp-hint">Позначити «Довірений» / «Не писати автоматично» — на сторінці «Автопідбір».</div>`;
+    }
+
+    function sectionHtml() {
+        return `
+        <div class="card-section dp-section" id="dispatchBox">
+            <div class="card-section-title"><span><i class='bx bx-bolt-circle'></i> Автопідбір перевізника</span></div>
+            <div class="dp-body"><div class="dp-hint">Завантаження…</div></div>
+            <div class="dp-msg" role="status" aria-live="polite"></div>
+        </div>`;
+    }
+
+    function mount(r) {
+        request = r;
+        const el = box();
+        if (!el) return;
+        el.addEventListener("click", (e) => {
+            const b = e.target.closest("[data-act],[data-confirm]");
+            if (!b) return;
+            if (b.dataset.confirm) {
+                if (!confirm("Підтвердити цю ставку? Перевізнику прийде «Рейс ваш», іншим — «рейс закрито», створиться угода.")) return;
+                return busy(b, async () => {
+                    await api({ action: "confirm", bid_id: b.dataset.confirm });
+                    flash("Перевізника підтверджено");
+                    load();
+                });
+            }
+            const act = b.dataset.act;
+            if (act === "preview") return busy(b, () => preview(b));
+            if (act === "start")
+                return busy(b, async () => {
+                    await api({ action: "start", request_id: request.id });
+                    flash("Автопідбір запущено");
+                    load();
+                });
+            if (act === "stop")
+                return busy(b, async () => {
+                    await api({ action: "stop", request_id: request.id });
+                    flash("Зупинено");
+                    load();
+                });
+            if (act === "target") {
+                const v = prompt(`Цільова ставка перевізнику (${run?.target_currency || "EUR"}). Порожньо — прибрати (тоді без автопідтвердження):`, run?.target_price || "");
+                if (v === null) return;
+                return busy(b, async () => {
+                    await api({ action: "target", request_id: request.id, target_price: v, target_currency: run?.target_currency || "EUR" });
+                    flash("Цільову ставку збережено");
+                    load();
+                });
+            }
+        });
+        load();
+        channel = client
+            .channel(`dispatch-${r.id}`)
+            .on("postgres_changes", { event: "*", schema: "public", table: "dispatch_runs", filter: `request_id=eq.${r.id}` }, () => load())
+            .on("postgres_changes", { event: "INSERT", schema: "public", table: "dispatch_events", filter: `request_id=eq.${r.id}` }, () => load())
+            .subscribe();
+    }
+
+    function unmount() {
+        request = null;
+        run = null;
+        if (channel) client.removeChannel(channel);
+        channel = null;
+    }
+
+    // Стилі — тут же
+    if (!document.getElementById("dp-style")) {
+        const st = document.createElement("style");
+        st.id = "dp-style";
+        st.textContent = `
+            .dp-section .card-section-title i{color:#c8a14a}
+            .dp-row{margin:4px 0;font-size:14px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+            .dp-hint{font-size:12px;color:#6b7280}
+            .dp-status{font-weight:700;font-size:13px;padding:2px 9px;border-radius:9px;background:#f1f5f9}
+            .dp-info{background:#e0ecff;color:#0b4fb3}.dp-ok{background:#dcfce7;color:#166534}.dp-warn{background:#fef3c7;color:#92400e}
+            .dp-bad{background:#fee2e2;color:#b91c1c}.dp-muted{background:#f1f5f9;color:#475569}
+            .dp-won{margin:8px 0;padding:8px 10px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;font-size:14px}
+            .dp-bids{margin:8px 0;display:grid;gap:4px}.dp-sub{font-size:12px;font-weight:700;color:#475569;margin:6px 0 2px}
+            .dp-bid{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+            .dp-tag{font-size:11px;background:#fef3c7;color:#92400e;border-radius:6px;padding:0 6px}
+            .dp-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+            .dp-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:4px}.dp-table td{padding:4px 6px;border-bottom:1px solid #eef1f5;vertical-align:top}
+            .dp-table tr.off{opacity:.55}
+            .dp-log{margin-top:8px;font-size:13px}.dp-log summary{cursor:pointer;color:#1d5bd8;font-weight:600}
+            .dp-ev{display:grid;grid-template-columns:20px 92px 1fr;gap:6px;padding:3px 0;border-bottom:1px dashed #eef1f5}.dp-ev-t{color:#6b7280;font-size:12px}
+            .dp-msg{font-size:13px;color:#166534;min-height:16px}.dp-msg.bad{color:#b91c1c}`;
+        document.head.appendChild(st);
+    }
+
+    window.furaDispatch = { sectionHtml, mount, unmount };
+})();

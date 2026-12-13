@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="uk">
+    <head>
+        <script src="config.js?v=12131800"></script>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>FURA — Запити</title>
+        <style>
+            body {
+                visibility: hidden;
+            }
+        </style>
+        <link rel="icon" href="favicon.ico?v=3" sizes="any" />
+        <link rel="icon" href="logo.svg?v=3" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3" />
+        <link rel="manifest" href="manifest.webmanifest" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="FURA" />
+        <link rel="preconnect" href="https://prbfscwmemshwigiftha.supabase.co" crossorigin />
+        <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+        <link rel="preconnect" href="https://unpkg.com" crossorigin />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
+        <link rel="stylesheet" href="style.css?v=202612071615" />
+        <link rel="stylesheet" href="requests.css?v=202612040930" />
+        <link
+            href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css"
+            rel="stylesheet" />
+            <link rel="stylesheet" href="furik-reply.css?v=202611302205" />
+            <link rel="stylesheet" href="bids.css?v=202611302205" />
+            <link rel="stylesheet" href="request-match.css?v=202612040930" />
+            <link rel="stylesheet" href="return-hints.css?v=202612040905" />
+        <link rel="stylesheet" href="theme.css?v=202611302205" />
+        <link rel="stylesheet" href="design.css?v=202612030315" />
+    </head>
+    <body>
+        <aside class="sidebar">
+            <a href="home.html" class="logo" title="Головна сторінка">
+                <img
+                    src="logo.svg"
+                    alt=""
+                    width="28"
+                    height="28"
+                    style="border-radius: 7px" />
+                <span>FURA</span>
+            </a>
+            <nav class="menu">
+                <a href="reports.html"><i class="bx bx-bar-chart-alt-2"></i> Підсумки</a>
+                <a href="leads.html"><i class="bx bx-briefcase-alt-2"></i> Ліди</a>
+                <a href="requests.html" class="active"><i class="bx bx-list-ul"></i> Запити</a>
+                <a href="deals.html"><i class="bx bx-file"></i> Угоди</a>
+                <a href="carriers.html"><i class="bx bx-group"></i> Перевізники</a>
+                <a href="trips.html"><i class="bx bx-map-alt"></i> Рейси</a>
+                <a href="#" onclick="openShlyahModal(); return false;"><i class="bx bx-search-alt"></i> Шлях</a>
+                <a href="staff.html"><i class="bx bx-id-card"></i> Співробітники</a>
+            </nav>
+        </aside>
+        <script>/* FURA: меню з пам'яті вкладки — одразу, без «блимання» (shell.js потім оновить його) */try{var a=document.querySelector("aside.sidebar"),h=sessionStorage.getItem("fura_sb");if(a&&h&&innerWidth>900){a.innerHTML=h;a.classList.add("fura-sidebar");var p=(location.pathname.split("/").pop()||"home.html").toLowerCase();if(p.indexOf(".")<0)p+=".html";a.querySelectorAll(".fura-nav-item.active").forEach(function(x){x.classList.remove("active")});var l=a.querySelector('.fura-nav-item[href="'+p+'"]');if(l)l.classList.add("active");var n=a.querySelector(".fura-nav");if(n)n.scrollTop=+sessionStorage.getItem("fura_nav_scroll")||0}}catch(e){}</script>
+
+        <button
+            type="button"
+            id="sidebarToggleBtn"
+            class="sidebar-toggle-btn"
+            onclick="toggleSidebar()"
+            title="Сховати/показати бічну панель">
+            <i class="bx bx-chevron-left"></i>
+        </button>
+
+        <main class="main-content">
+            <header class="top-bar rq-topbar">
+                <h1>Запити</h1>
+                <div class="rq-head-search">
+                    <input
+                        type="text"
+                        id="requestsSearch"
+                        class="search-input"
+                        placeholder="🔍 Пошук" />
+                </div>
+                <span class="fura-view" id="reqView" title="Як показувати запити">
+                    <button type="button" data-view="rows" title="Рядками (таблиця)"><i class="bx bx-list-ul"></i></button>
+                    <button type="button" data-view="tiles" title="Квадратиками (картки)"><i class="bx bx-grid-alt"></i></button>
+                </span>
+                <button class="btn btn-primary" id="openRequestModalBtn">
+                    <i class="bx bx-plus"></i> Додати запит
+                </button>
+                <button
+                    class="btn btn-secondary"
+                    onclick="logout()"
+                    title="Вийти">
+                    <i class="bx bx-log-out"></i> Вийти
+                </button>
+            </header>
+
+
+            <section class="table-card" id="tableScrollArea">
+                <table class="requests-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 64px; text-align: center">№</th>
+                            <th>
+                                <span
+                                    class="th-label sortable"
+                                    data-sort="client"
+                                    >КЛІЄНТ <i class="bx sort-icon"></i
+                                ></span>
+                            </th>
+                            <th>
+                                <span
+                                    class="th-label sortable"
+                                    data-sort="request_type"
+                                    >ТИП <i class="bx sort-icon"></i
+                                ></span>
+                            </th>
+                            <th>
+                                <span
+                                    class="th-label sortable"
+                                    data-sort="load_country"
+                                    >ЗВІДКИ <i class="bx sort-icon"></i
+                                ></span>
+                            </th>
+                            <th>
+                                <span
+                                    class="th-label sortable"
+                                    data-sort="unload_country"
+                                    >КУДИ <i class="bx sort-icon"></i
+                                ></span>
+                            </th>
+                            <th>
+                                <span
+                                    class="th-label sortable"
+                                    data-sort="status"
+                                    >СТАТУС <i class="bx sort-icon"></i
+                                ></span>
+                            </th>
+                            <th>
+                                <span
+                                    class="th-label sortable"
+                                    data-sort="desired_date"
+                                    >БАЖАНА ДАТА <i class="bx sort-icon"></i
+                                ></span>
+                            </th>
+                            <th>
+                                <span
+                                    class="th-label sortable"
+                                    data-sort="sales"
+                                    >SALES <i class="bx sort-icon"></i
+                                ></span>
+                            </th>
+                            <th>
+                                <span
+                                    class="th-label sortable"
+                                    data-sort="logistician"
+                                    >LOGISTICIAN <i class="bx sort-icon"></i
+                                ></span>
+                            </th>
+                            <th>
+                                <span
+                                    class="th-label sortable"
+                                    data-sort="created_at"
+                                    >ДАТА СТВОРЕННЯ <i class="bx sort-icon"></i
+                                ></span>
+                            </th>
+                            <th>ДІЇ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="requestsTableBody">
+                        <!-- Дані завантажуються через JS -->
+                    </tbody>
+                </table>
+            </section>
+
+            <div id="requestsCountBar" class="carriers-count-bar"></div>
+
+            <button
+                type="button"
+                id="scrollTopBtn"
+                class="scroll-top-btn"
+                title="Повернутись наверх">
+                <i class="bx bx-chevron-up"></i>
+            </button>
+        </main>
+
+        <!-- Модальне вікно додавання/редагування запиту -->
+        <div class="modal-overlay" id="requestModalOverlay">
+            <div class="modal" style="max-width: 760px">
+                <div class="modal-header">
+                    <h2 id="requestModalTitle">Додати запит</h2>
+                    <button
+                        type="button"
+                        class="close-btn"
+                        id="closeRequestModalBtn">
+                        &times;
+                    </button>
+                </div>
+                <form id="requestForm">
+                    <input type="hidden" id="requestId" value="" />
+                    <div class="modal-body request-form-grid">
+                        <!-- Клієнт і вантаж -->
+                        <div class="form-group span-2">
+                            <label>Клієнт *</label>
+                            <input
+                                type="text"
+                                id="req_client"
+                                required
+                                placeholder="наприклад: ТОВ МЕД ОК" />
+                        </div>
+
+                        <div class="form-group span-2">
+                            <label>Тип запиту *</label>
+                            <div class="type-picker" id="req_type_picker">
+                                <!-- Варіанти генеруються через JS -->
+                            </div>
+                        </div>
+
+                        <div class="form-group span-2">
+                            <label>Вантаж</label>
+                            <input
+                                type="text"
+                                id="req_cargo"
+                                placeholder="наприклад: медичне обладнання на палетах, 33 пал." />
+                        </div>
+
+                        <div class="form-group span-2">
+                            <label>Тип транспорту <span class="logist-hint">— можна кілька</span></label>
+                            <input type="hidden" id="req_transport_type" />
+                            <div class="loading-chips" id="req_transport_picker"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Вага</label>
+                            <input
+                                type="text"
+                                id="req_weight"
+                                placeholder="наприклад: 20 т" />
+                        </div>
+
+                        <!-- Температура (з'являється для РЕФ) -->
+                        <div class="form-group span-2" id="reqTempGroup" hidden>
+                            <label>Температурний режим, °C</label>
+                            <div class="temp-inputs">
+                                <span>від</span>
+                                <input type="number" step="0.5" id="req_temp_from" placeholder="-20" />
+                                <span>до</span>
+                                <input type="number" step="0.5" id="req_temp_to" placeholder="+5" />
+                                <span class="temp-unit">°C</span>
+                            </div>
+                        </div>
+
+                        <!-- Пакування: кілька рядків -->
+                        <div class="form-group span-2">
+                            <label>Пакування</label>
+                            <div id="req_pack_rows" class="pack-rows"></div>
+                            <button type="button" class="pack-add" id="reqPackAddBtn">
+                                <i class="bx bx-plus"></i> Додати ще пакування
+                            </button>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Кількість авто</label>
+                            <div class="trucks-inputs">
+                                <input type="number" min="1" step="1" id="req_trucks_count" placeholder="1" />
+                                <select id="req_trucks_period">
+                                    <option value="">Разово</option>
+                                    <option value="на день">на день</option>
+                                    <option value="на тиждень">на тиждень</option>
+                                    <option value="на місяць">на місяць</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Як можуть вантажити</label>
+                            <div class="loading-chips" id="req_loading_types"></div>
+                        </div>
+
+                        <!-- Відвантаження -->
+                        <div class="form-section-title span-2">
+                            <i class="bx bx-upload"></i> Відвантаження
+                        </div>
+
+                        <div class="form-group">
+                            <label>Країна відвантаження</label>
+                            <select id="req_load_country">
+                                <!-- Варіанти генеруються через JS -->
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Місто / адреса завантаження</label>
+                            <input
+                                type="text"
+                                id="req_load_address"
+                                placeholder="наприклад: Луцьк, вул. Рівненська 76" />
+                        </div>
+
+                        <div class="form-group span-2 extra-points-group">
+                            <div id="req_extra_loads" class="extra-points"></div>
+                            <button type="button" class="pack-add" data-xadd="loads">
+                                <i class="bx bx-plus"></i> Ще точка завантаження
+                            </button>
+                        </div>
+
+                        <!-- Розвантаження -->
+                        <div class="form-section-title span-2">
+                            <i class="bx bx-download"></i> Розвантаження
+                        </div>
+
+                        <div class="form-group">
+                            <label>Країна розвантаження</label>
+                            <select id="req_unload_country">
+                                <!-- Варіанти генеруються через JS -->
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Місто / адреса розвантаження</label>
+                            <input
+                                type="text"
+                                id="req_unload_address"
+                                placeholder="наприклад: Варшава, ul. Przemysłowa 12" />
+                        </div>
+
+                        <div class="form-group span-2 extra-points-group">
+                            <div id="req_extra_unloads" class="extra-points"></div>
+                            <button type="button" class="pack-add" data-xadd="unloads">
+                                <i class="bx bx-plus"></i> Ще точка розвантаження
+                            </button>
+                        </div>
+
+                        <!-- Митниця та кордон -->
+                        <div class="form-section-title span-2">
+                            <i class="bx bx-shield-quarter"></i> Митниця та
+                            кордон
+                        </div>
+
+                        <!-- Замитнення: країна + місто або "по місцю" -->
+                        <div class="form-group span-2 customs-place">
+                            <div class="date-label-row">
+                                <label>Замитнення</label>
+                                <label class="date-range-toggle">
+                                    <input type="checkbox" id="req_customs_export_here" />
+                                    по місцю завантаження
+                                </label>
+                            </div>
+                            <div class="customs-inputs">
+                                <select id="req_customs_export_country"></select>
+                                <input type="text" id="req_customs_export" placeholder="Місто / село / індекс митниці" />
+                            </div>
+                        </div>
+
+                        <div class="form-group span-2 extra-points-group">
+                            <div id="req_extra_customs_export" class="extra-points"></div>
+                            <button type="button" class="pack-add" data-xadd="customs_export">
+                                <i class="bx bx-plus"></i> Ще замитнення
+                            </button>
+                        </div>
+
+                        <div class="form-group span-2">
+                            <label>Погран перехід</label>
+                            <input
+                                type="text"
+                                id="req_border_crossing"
+                                list="borderCrossingsList"
+                                placeholder="Оберіть або введіть..." />
+                        </div>
+
+                        <!-- Розмитнення: країна + місто або "по місцю" -->
+                        <div class="form-group span-2 customs-place">
+                            <div class="date-label-row">
+                                <label>Розмитнення</label>
+                                <label class="date-range-toggle">
+                                    <input type="checkbox" id="req_customs_import_here" />
+                                    по місцю розвантаження
+                                </label>
+                            </div>
+                            <div class="customs-inputs">
+                                <select id="req_customs_import_country"></select>
+                                <input type="text" id="req_customs_import" placeholder="Місто / село / індекс митниці" />
+                            </div>
+                        </div>
+
+                        <div class="form-group span-2 extra-points-group">
+                            <div id="req_extra_customs_import" class="extra-points"></div>
+                            <button type="button" class="pack-add" data-xadd="customs_import">
+                                <i class="bx bx-plus"></i> Ще розмитнення
+                            </button>
+                        </div>
+
+                        <!-- Дата, статус, відповідальні -->
+                        <div class="form-section-title span-2">
+                            <i class="bx bx-calendar"></i> Дата та відповідальні
+                        </div>
+
+                        <div class="form-group">
+                            <div class="date-label-row">
+                                <label for="req_desired_date"
+                                    >Бажана дата</label
+                                >
+                                <label class="date-range-toggle">
+                                    <input
+                                        type="checkbox"
+                                        id="req_date_range" />
+                                    період
+                                </label>
+                            </div>
+                            <div class="date-inputs">
+                                <input type="date" id="req_desired_date" />
+                                <span class="date-dash" id="dateRangeDash"
+                                    >—</span
+                                >
+                                <input type="date" id="req_desired_date_to" />
+                            </div>
+                        </div>
+
+                        <div class="form-group" id="reqStatusGroup">
+                            <label>Статус</label>
+                            <select id="req_status">
+                                <!-- Варіанти генеруються через JS -->
+                            </select>
+                        </div>
+
+                        <div class="form-group" id="reqRefusalGroup" hidden>
+                            <label>Причина відмови</label>
+                            <select id="req_refusal_reason">
+                                <!-- Варіанти генеруються через JS -->
+                            </select>
+                        </div>
+
+                        <div class="form-group span-2">
+                            <label>Sales</label>
+                            <select id="req_sales">
+                                <!-- Список співробітників генерується через JS -->
+                            </select>
+                        </div>
+
+                        <div class="form-group span-2">
+                            <div class="date-label-row">
+                                <label
+                                    >Логісти
+                                    <span class="logist-hint"
+                                        >— кому надіслати (можна кілька)</span
+                                    ></label
+                                >
+                                <label class="date-range-toggle">
+                                    <input
+                                        type="checkbox"
+                                        id="req_logist_all" />
+                                    всім
+                                </label>
+                            </div>
+                            <div class="logist-picker" id="req_logisticians">
+                                <!-- Галочки з логістами генеруються через JS -->
+                            </div>
+                        </div>
+
+                        <div class="form-group span-2">
+                            <label>Нотатки</label>
+                            <textarea
+                                id="req_notes"
+                                rows="3"
+                                placeholder="Додаткова інформація по запиту..."></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Підказки для полів (можна обрати або ввести своє) -->
+                    <datalist id="transportTypesList"></datalist>
+                    <datalist id="borderCrossingsList"></datalist>
+
+                    <div class="modal-footer">
+                        <button
+                            type="button"
+                            class="btn btn-secondary"
+                            id="cancelRequestBtn">
+                            Відміна
+                        </button>
+                        <button type="submit" class="btn btn-primary">
+                            Зберегти
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Випадаюче вікно фільтра по колонці (стилі — зі style.css) -->
+        <div
+            class="column-filter-dropdown"
+            id="columnFilterDropdown"
+            style="display: none"
+            onclick="event.stopPropagation()">
+            <div class="column-filter-header-info">
+                <a id="selectAllLink">Вибрати всі (0)</a>
+                <a id="clearAllLink">Очистити</a>
+            </div>
+            <div class="column-filter-search-box">
+                <i class="bx bx-search search-icon-inside"></i>
+                <input
+                    type="text"
+                    id="columnFilterSearch"
+                    class="column-filter-search"
+                    placeholder="Пошук..." />
+            </div>
+            <div class="column-filter-options" id="columnFilterOptions"></div>
+            <div class="filter-count-text" id="filterShownCount"></div>
+            <div class="column-filter-footer" style="margin-top: 8px">
+                <button
+                    type="button"
+                    class="btn-cancel-custom"
+                    id="cancelColumnFilterBtn">
+                    Скасувати
+                </button>
+                <button
+                    type="button"
+                    class="btn-ok-custom"
+                    id="applyColumnFilterBtn">
+                    Застосувати
+                </button>
+            </div>
+        </div>
+
+        <!-- Картка запиту (відкривається кліком по рядку в таблиці) -->
+        <div class="modal-overlay" id="requestCardOverlay">
+            <div class="modal carrier-card-modal">
+                <div class="carrier-card-topbar">
+                    <h2>Інформація про запит</h2>
+                    <div class="carrier-card-actions">
+                        <button
+                            type="button"
+                            class="btn-card-edit btn-card-repeat"
+                            id="repeatFromRequestCardBtn"
+                            title="Новий запит з тими самими даними — залишиться змінити дату">
+                            <i class="bx bx-copy"></i> Повторити запит
+                        </button>
+                        <button
+                            type="button"
+                            class="btn-card-edit"
+                            id="editFromRequestCardBtn">
+                            <i class="bx bx-edit"></i> Редагувати
+                        </button>
+                        <button
+                            type="button"
+                            class="close-btn"
+                            id="closeRequestCardBtn">
+                            &times;
+                        </button>
+                    </div>
+                </div>
+                <div id="requestCardBody"></div>
+            </div>
+        </div>
+
+        <!-- Відповідь логіста: 3 варіанти ціни + нотатки -->
+        <div class="modal-overlay" id="answerModalOverlay">
+            <div class="modal" style="max-width: 760px">
+                <div class="modal-header">
+                    <div>
+                        <h2>Відповідь логіста</h2>
+                        <div
+                            class="answer-modal-subtitle"
+                            id="answerModalSubtitle"></div>
+                    </div>
+                    <button
+                        type="button"
+                        class="close-btn"
+                        id="closeAnswerModalBtn">
+                        &times;
+                    </button>
+                </div>
+                <form id="answerForm">
+                    <input type="hidden" id="answerRequestId" value="" />
+
+                    <div class="tr-answer-hint" id="answerTargetHint"></div>
+
+                    <!-- Варіанти ціни генеруються через JS -->
+                    <div class="answer-options" id="answerOptions"></div>
+
+                    <div class="form-group" style="margin-top: 14px">
+                        <label>Нотатки логіста</label>
+                        <textarea
+                            id="ans_notes"
+                            rows="4"
+                            style="resize: vertical; font-family: inherit"
+                            placeholder="наприклад: ціна дійсна до п'ятниці, можна дешевше якщо гнучка дата..."></textarea>
+                    </div>
+
+                    <div class="answer-status-hint" id="answerStatusHint"></div>
+
+                    <div class="modal-footer">
+                        <button
+                            type="button"
+                            class="btn btn-secondary"
+                            id="cancelAnswerBtn">
+                            Відміна
+                        </button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bx bx-check"></i> Зберегти відповідь
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Модальне вікно "Шлях" — перевірка транспортних засобів -->
+        <div class="modal-overlay" id="shlyahModalOverlay">
+            <div
+                class="modal"
+                style="max-width: 480px; padding: 0; overflow: hidden">
+                <div
+                    class="modal-header"
+                    style="padding: 16px 20px; margin-bottom: 0">
+                    <h2 style="font-size: 16px">Шлях — перевірка ТЗ</h2>
+                    <div style="display: flex; align-items: center; gap: 4px">
+                        <button
+                            type="button"
+                            class="btn-icon"
+                            id="shlyahBackBtn"
+                            title="Новий пошук (повернутись до форми)">
+                            <i class="bx bx-left-arrow-alt"></i>
+                        </button>
+                        <button
+                            type="button"
+                            class="close-btn"
+                            id="closeShlyahModalBtn">
+                            &times;
+                        </button>
+                    </div>
+                </div>
+                <iframe
+                    id="shlyahIframe"
+                    src="about:blank"
+                    style="
+                        width: 100%;
+                        height: 520px;
+                        border: none;
+                        display: block;
+                    "
+                    title="Перевірка транспортних засобів"></iframe>
+                <div
+                    style="padding: 10px 20px; font-size: 12px; color: #64748b">
+                    Якщо сторінка не завантажилась —
+                    <a
+                        href="https://shlyah.dsbt.gov.ua/lc.html"
+                        target="_blank"
+                        rel="noopener"
+                        >відкрити в новій вкладці</a
+                    >.
+                </div>
+            </div>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="carrier-search.js?v=12101030"></script>
+        <script src="co-sales.js?v=202612030300"></script>
+        <script src="requests.js?v=12110955"></script>
+        <script src="request-match.js?v=12091721"></script>
+        <script src="return-hints.js?v=12091614"></script>
+        <script src="target-rate.js?v=12101030"></script>
+        <script src="dispatch.js?v=202611302205"></script>
+        <!-- bids.js (ставки перевізників) тимчасово вимкнено -->
+        <script src="portal-admin.js?v=202611302205"></script>
+        <!-- furik-reply.js («Фурик підкаже» в картці запиту) тимчасово вимкнено -->
+        <script src="address-suggest.js?v=12101030"></script>
+        <script src="route-map.js?v=202611302205"></script>
+        <script src="broadcast.js?v=202611302205"></script>
+        <script src="shell.js?v=12091531"></script>
+        <script src="notify.js?v=12090811"></script>
+        <script src="lock.js?v=202611302205"></script>
+    </body>
+</html>

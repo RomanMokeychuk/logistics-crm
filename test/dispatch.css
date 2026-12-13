@@ -1,0 +1,21 @@
+/* FURA — сторінка «Автопідбір» */
+.dsp-page [hidden] { display: none !important; }
+.dsp-on, .dsp-off { font-weight: 700; padding: 6px 12px; border-radius: 10px; }
+.dsp-on { background: #dcfce7; color: #166534; }
+.dsp-off { background: #fee2e2; color: #b91c1c; }
+.dsp-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.dsp-table th, .dsp-table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--f-line, #e4e8ef); vertical-align: top; }
+.dsp-table th { font-size: 12px; color: var(--f-muted, #6b7280); font-weight: 600; }
+#dspFilter { height: 32px; border: 1px solid var(--f-line, #e4e8ef); border-radius: 8px; padding: 0 8px; }
+.dsp-search { width: 100%; height: 36px; border: 1px solid var(--f-line, #e4e8ef); border-radius: 10px; padding: 0 12px; margin: 6px 0 10px; }
+.dsp-carriers { display: grid; gap: 6px; max-height: 520px; overflow-y: auto; }
+.dsp-c { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; border: 1px solid var(--f-line, #e4e8ef); border-left: 4px solid #cbd5e1; border-radius: 10px; padding: 8px 10px; }
+.dsp-c.in { border-left-color: #16a34a; }
+.dsp-c-act { display: flex; gap: 12px; font-size: 13px; }
+.dsp-c-act label { display: inline-flex; gap: 4px; align-items: center; cursor: pointer; }
+.rop-settings input[type="checkbox"] { width: 18px; height: 18px; }
+@media (max-width: 900px) { .dsp-table { display: block; overflow-x: auto; } }
+.dsp-page .rop-input input[name="wave_sizes"], .dsp-page .rop-input input[name="wave_wait_min"] { width: 120px; }
+.dsp-tg { font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 10px; background: #f1f5f9; color: #475569; }
+.dsp-tg.ok { background: #e0ecff; color: #0b4fb3; }
+.dsp-tg.bad { background: #fef3c7; color: #92400e; }

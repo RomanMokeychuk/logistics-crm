@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="uk">
+    <head>
+        <script src="config.js?v=12131800"></script>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>FURA — Клієнти</title>
+        <style>
+            body {
+                visibility: hidden;
+            }
+        </style>
+        <link rel="icon" href="favicon.ico?v=3" sizes="any" />
+        <link rel="icon" href="logo.svg?v=3" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3" />
+        <link rel="manifest" href="manifest.webmanifest" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="FURA" />
+        <link rel="preconnect" href="https://prbfscwmemshwigiftha.supabase.co" crossorigin />
+        <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+        <link rel="preconnect" href="https://unpkg.com" crossorigin />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
+        <link rel="stylesheet" href="style.css?v=202612071615" />
+        <link rel="stylesheet" href="requests.css?v=202612040930" />
+        <link rel="stylesheet" href="deals.css?v=202611302205" />
+        <link rel="stylesheet" href="leads.css?v=202611302205" />
+        <link rel="stylesheet" href="clients.css?v=202611302205" />
+        <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" />
+        <link rel="stylesheet" href="theme.css?v=202611302205" />
+        <link rel="stylesheet" href="design.css?v=202612030315" />
+    </head>
+    <body>
+        <aside class="sidebar"></aside>
+        <script>/* FURA: меню з пам'яті вкладки — одразу, без «блимання» (shell.js потім оновить його) */try{var a=document.querySelector("aside.sidebar"),h=sessionStorage.getItem("fura_sb");if(a&&h&&innerWidth>900){a.innerHTML=h;a.classList.add("fura-sidebar");var p=(location.pathname.split("/").pop()||"home.html").toLowerCase();if(p.indexOf(".")<0)p+=".html";a.querySelectorAll(".fura-nav-item.active").forEach(function(x){x.classList.remove("active")});var l=a.querySelector('.fura-nav-item[href="'+p+'"]');if(l)l.classList.add("active");var n=a.querySelector(".fura-nav");if(n)n.scrollTop=+sessionStorage.getItem("fura_nav_scroll")||0}}catch(e){}</script>
+
+        <button type="button" id="sidebarToggleBtn" class="sidebar-toggle-btn" onclick="toggleSidebar()" title="Сховати/показати бічну панель">
+            <i class="bx bx-chevron-left"></i>
+        </button>
+
+        <main class="main-content">
+            <div id="clientsListView" class="deals-list-view">
+            <header class="top-bar fura-onebar">
+                <h1>Клієнти</h1>
+                <div class="filters-bar lead-filters">
+                    <input type="text" id="clientsSearch" class="search-input" placeholder="🔍 Пошук: назва, ЄДРПОУ, контакт, телефон, пошта, адреса, вантаж..." />
+                    <select id="clientsTradeFilter" class="lead-select">
+                        <option value="">Імпорт / експорт</option>
+                        <option value="Експорт">Експорт</option>
+                        <option value="Імпорт">Імпорт</option>
+                        <option value="По Україні">По Україні</option>
+                    </select>
+                    <select id="clientsSalesFilter" class="lead-select"></select>
+                </div>
+                <button class="btn btn-secondary bc-open-btn" type="button" onclick="window.furaBroadcast &amp;&amp; furaBroadcast.open({ kind: 'clients' })" title="Написати клієнтам у Viber по черзі (з вашого Viber)"><i class="bx bxl-viber"></i> Написати у Viber</button>
+                <button class="btn btn-primary" id="newClientBtn"><i class="bx bx-plus"></i> Новий клієнт</button>
+            </header>
+
+
+            <section class="table-card" id="tableScrollArea">
+                <table class="requests-table clients-table">
+                    <thead>
+                        <tr>
+                            <th>Клієнт / код</th>
+                            <th>Менеджер</th>
+                            <th>Контакти</th>
+                            <th>Напрямок</th>
+                            <th>Що возить / виробляє</th>
+                            <th>Угоди</th>
+                            <th style="width: 60px"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="clientsTableBody"></tbody>
+                </table>
+            </section>
+            <div id="clientsCountBar" class="carriers-count-bar"></div>
+            </div>
+            <div id="clientDetailView" class="deal-view" hidden></div>
+        </main>
+
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="address-suggest.js?v=12101030"></script>
+        <script src="co-sales.js?v=202612030300"></script>
+        <script src="clients.js?v=12101030"></script>
+        <script src="portal-admin.js?v=202611302205"></script>
+        <script src="table-tools.js?v=202611302205"></script>
+        <script>
+            // Фільтри по колонках і вигляд «рядками / квадратиками» (table-tools.js)
+            document.addEventListener("DOMContentLoaded", () => {
+                const t = document.querySelector("#tableScrollArea table");
+                furaColFilters(t, { cols: [0, 1, 2, 3, 4, 5] });
+                furaViewToggle(document.querySelector(".top-bar"), document.getElementById("tableScrollArea"), "fura_clients_view", { before: document.getElementById("newClientBtn"), titleCol: 0 });
+            });
+        </script>
+        <script src="comms-card.js?v=202611302205"></script>
+        <script src="broadcast.js?v=202611302205"></script>
+        <script src="shell.js?v=12091531"></script>
+        <script src="notify.js?v=12090811"></script>
+        <script src="lock.js?v=202611302205"></script>
+    </body>
+</html>

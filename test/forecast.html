@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="uk">
+    <head>
+        <script src="config.js?v=12131800"></script>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>FURA — Радар</title>
+        <style>
+            body {
+                visibility: hidden;
+            }
+        </style>
+        <link rel="icon" href="favicon.ico?v=3" sizes="any" />
+        <link rel="icon" href="logo.svg?v=3" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3" />
+        <link rel="manifest" href="manifest.webmanifest" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="FURA" />
+        <link rel="preconnect" href="https://prbfscwmemshwigiftha.supabase.co" crossorigin />
+        <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+        <link rel="preconnect" href="https://unpkg.com" crossorigin />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
+        <link rel="stylesheet" href="style.css?v=202612071615" />
+        <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" />
+        <link rel="stylesheet" href="theme.css?v=202611302205" />
+        <link rel="stylesheet" href="forecast.css?v=12101730" />
+        <link rel="stylesheet" href="design.css?v=202612030315" />
+    </head>
+    <body>
+        <aside class="sidebar"></aside>
+
+        <script>/* FURA: меню з пам'яті вкладки — одразу, без «блимання» (shell.js потім оновить його) */try{var a=document.querySelector("aside.sidebar"),h=sessionStorage.getItem("fura_sb");if(a&&h&&innerWidth>900){a.innerHTML=h;a.classList.add("fura-sidebar");var p=(location.pathname.split("/").pop()||"home.html").toLowerCase();if(p.indexOf(".")<0)p+=".html";a.querySelectorAll(".fura-nav-item.active").forEach(function(x){x.classList.remove("active")});var l=a.querySelector('.fura-nav-item[href="'+p+'"]');if(l)l.classList.add("active");var n=a.querySelector(".fura-nav");if(n)n.scrollTop=+sessionStorage.getItem("fura_nav_scroll")||0}}catch(e){}</script>
+
+        <button type="button" id="sidebarToggleBtn" class="sidebar-toggle-btn" onclick="toggleSidebar()" title="Сховати/показати бічну панель">
+            <i class="bx bx-chevron-left"></i>
+        </button>
+
+        <main class="main-content fc-page">
+            <div class="fc-top">
+                <div class="fc-title"><h1>Радар</h1><span class="fc-dev"><i class="bx bx-code-alt"></i> чернетка · бачите лише ви</span></div>
+                <div class="fc-saved-tabs" id="fcTabs"></div>
+            </div>
+            <div class="fc-search-wrap">
+                <section class="fc-form" id="fcForm">
+                    <div class="fc-form-head"><i class="bx bxs-truck"></i> Пошук машин, що виїжджають з України: куди їдуть і коли повернуться</div>
+                    <div class="fc-two">
+                        <div>
+                            <div class="fc-lbl">Звідки (виїзд з України)</div>
+                            <div class="fc-row"><select id="fExit"><option value="">Будь-який кордон</option></select><details class="fc-ms" id="fCp"><summary>Усі пункти пропуску</summary><div class="fc-ms-pop"><input type="search" class="fc-ms-q" placeholder="Пошук…" /><div class="fc-ms-list"></div><div class="fc-ms-foot"><button type="button" data-ms-all>усі</button><button type="button" data-ms-none>жодного</button><button type="button" class="fc-ms-ok" data-ms-ok>Готово</button></div></div></details></div>
+                        </div>
+                        <div>
+                            <div class="fc-lbl">Куди (ймовірна країна розвантаження → регіон / квадрат)</div>
+                            <div class="fc-row"><details class="fc-ms" id="fDest"><summary>Будь-яка країна</summary><div class="fc-ms-pop"><input type="search" class="fc-ms-q" placeholder="Пошук…" /><div class="fc-ms-list"></div><div class="fc-ms-foot"><button type="button" data-ms-all>усі</button><button type="button" data-ms-none>жодного</button><button type="button" class="fc-ms-ok" data-ms-ok>Готово</button></div></div></details><details class="fc-ms" id="fReg"><summary>Усі регіони</summary><div class="fc-ms-pop"><input type="search" class="fc-ms-q" placeholder="Воєводство, регіон, квадрат, місто…" /><div class="fc-ms-list"></div><div class="fc-ms-foot"><button type="button" data-ms-all>усі</button><button type="button" data-ms-none>жодного</button><button type="button" class="fc-ms-ok" data-ms-ok>Готово</button></div></div></details></div>
+                        </div>
+                    </div>
+                    <div class="fc-lbl">Параметри</div>
+                    <div class="fc-two">
+                        <div><div class="fc-lbl2">📤 Експорт — машина вільна в Україні</div>
+                        <div class="fc-row fc-on"><label class="fc-in">з<input type="date" id="fBackFrom" /></label><label class="fc-in">по<input type="date" id="fBackTo" /></label></div></div>
+                        <div><div class="fc-lbl2">📥 Імпорт — машина вільна там</div>
+                        <div class="fc-row fc-on"><label class="fc-in">з<input type="date" id="fArrFrom" /></label><label class="fc-in">по<input type="date" id="fArrTo" /></label></div></div>
+                        <div class="fc-row">
+                            <details class="fc-ms" id="fBody"><summary>Тип кузова — усі</summary><div class="fc-ms-pop"><input type="search" class="fc-ms-q" placeholder="Пошук…" /><div class="fc-ms-list"></div><div class="fc-ms-foot"><button type="button" data-ms-all>усі</button><button type="button" data-ms-none>жодного</button><button type="button" class="fc-ms-ok" data-ms-ok>Готово</button></div></div></details>
+                            <select id="fLoad"><option value="loaded">З вантажем</option><option value="empty">Порожні</option><option value="">Усі</option></select>
+                        </div>
+                        <div class="fc-row">
+                            <select id="fProb"><option value="0">Імовірність — будь-яка</option><option value="0.3">від 30%</option><option value="0.5">від 50%</option><option value="0.7">від 70%</option></select>
+                            <select id="fState"><option value="">У черзі й проїхали</option><option value="queue">Лише в черзі</option><option value="passed">Лише проїхали кордон</option></select>
+                        </div>
+                    </div>
+                    <div class="fc-two fc-more">
+                        <div class="fc-box">
+                            <div class="fc-lbl">Показувати лише</div>
+                            <label class="fc-chk"><input type="checkbox" id="fUa" checked /> українські перевізники</label>
+                            <label class="fc-chk"><input type="checkbox" id="fFura" /> є в FURA</label>
+                            <label class="fc-chk"><input type="checkbox" id="fPhone" /> з телефоном</label>
+                            <label class="fc-chk"><input type="checkbox" id="fOwn" /> ця машина вже так їздила</label>
+                            <label class="fc-chk"><input type="checkbox" id="fFav" /> ❤️ лише обрані перевізники <span id="fcFavN"></span></label>
+                            <label class="fc-chk"><input type="checkbox" id="fFresh" checked /> без тих, хто вже мав повернутись</label>
+                            <label class="fc-chk"><input type="checkbox" id="fCheck" /> лише ті, кого треба пробити (немає в FURA або без телефону)</label>
+                        </div>
+                        <div class="fc-box">
+                            <div class="fc-lbl">Місто або індекс</div>
+                            <input id="fCity" placeholder="Напр. Стамбул, Łódź, 76-200" />
+                            <div class="fc-lbl" style="margin-top:10px">Перевізник / номер</div>
+                            <input id="fQ" placeholder="Назва, ЄДРПОУ, номер тягача чи причепа" />
+                            <div class="fc-lbl" style="margin-top:10px">Сортування</div>
+                            <select id="fSort"><option value="back">Раніше вільний в Україні</option><option value="prob">Вища імовірність</option><option value="entry">Раніше в'їзд на кордон</option></select>
+                        </div>
+                    </div>
+                    <div class="fc-actions">
+                        <button type="button" class="fc-btn ghost" id="fcReset"><i class="bx bx-reset"></i> Скинути</button>
+                        <span class="fc-found" id="fcFound"></span>
+                        <button type="button" class="fc-btn ghost" id="fcSave"><i class="bx bx-heart"></i> Зберегти фільтр</button>
+                        <button type="button" class="fc-btn" id="fcGo"><i class="bx bx-search"></i> Знайти</button>
+                    </div>
+                </section>
+                <aside class="fc-side">
+                    <div class="fc-side-head"><i class="bx bxs-heart"></i> Мої фільтри</div>
+                    <div class="fc-side-list" id="fcSaved"></div>
+                    <div class="fc-side-note" id="fcSync"></div>
+                </aside>
+            </div>
+            <div class="fc-tbar"><span id="fcTFound"></span><button type="button" class="fc-btn ghost" id="fcResetAll"><i class="bx bx-reset"></i> Скинути фільтри</button></div>
+            <div class="fc-table">
+                <div class="fc-thead fc-thead2"><span>Країни</span><span>Інформація</span><span>Звідки / Куди</span><span>Контакти</span></div>
+<div class="fc-thead"><span>Країни <button type="button" class="fc-fbtn" data-colf="0" title="Фільтр по стовпчику"><i class="bx bx-filter-alt"></i></button></span><span>Кордон <button type="button" class="fc-fbtn" data-colf="1" title="Фільтр по стовпчику"><i class="bx bx-filter-alt"></i></button></span><span>Транспорт <button type="button" class="fc-fbtn" data-colf="2" title="Фільтр по стовпчику"><i class="bx bx-filter-alt"></i></button></span><span>Звідки <button type="button" class="fc-fbtn" data-colf="3" title="Фільтр по стовпчику"><i class="bx bx-filter-alt"></i></button></span><span>Куди (імовірність) <button type="button" class="fc-fbtn" data-colf="4" title="Фільтр по стовпчику"><i class="bx bx-filter-alt"></i></button></span><span>Машина <button type="button" class="fc-fbtn" data-colf="5" title="Фільтр по стовпчику"><i class="bx bx-filter-alt"></i></button></span><span>Прогноз <button type="button" class="fc-fbtn" data-colf="6" title="Фільтр по стовпчику"><i class="bx bx-filter-alt"></i></button></span><span>Контакти <button type="button" class="fc-fbtn" data-colf="7" title="Фільтр по стовпчику"><i class="bx bx-filter-alt"></i></button></span></div>
+                                <div id="fcRows"><div class="fc-empty">Завантаження «Черги» та митних даних…</div></div>
+            </div>
+            <aside class="fc-drawer" id="fcDrawer"></aside>
+            <div class="fc-cpop" id="fcCPop" hidden>
+                <input type="search" id="fcCPopQ" placeholder="Пошук у стовпчику…" />
+                <button type="button" data-sort="asc"><i class="bx bx-sort-a-z"></i> <span>Від меншого до більшого</span></button>
+                <button type="button" data-sort="desc"><i class="bx bx-sort-z-a"></i> <span>Від більшого до меншого</span></button>
+                <button type="button" data-sort="clear" class="muted"><i class="bx bx-x"></i> Скинути цей стовпчик</button>
+            </div>
+            <div class="fc-note">Прогноз орієнтовний. Куди — за митними даними перевізника (куди і через який кордон він возив експорт, цей тягач окремо), а якщо їх немає — за напрямками з його картки. Дати — днями, з запасом: дорога ≈ 500 км на добу (+2 дні відпочинку після кожних 6 діб), кожен кордон поза ЄС +1 день, митниця у вихідні не працює; там — розмитнення й розвантаження 2 дні, завантаження 2 дні; назад — дорога, 1 день перетин кордону, 1 день до митниці, 2 дні розмитнення й розвантаження. Натисніть на рядок — розклад по етапах.</div>
+        </main>
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="forecast.js?v=12101730"></script>
+        <script src="request-match.js?v=12091721"></script>
+        <script src="shell.js?v=12091531"></script>
+        <script src="notify.js?v=12091531"></script>
+        <script src="lock.js?v=202611302205"></script>
+    </body>
+</html>
