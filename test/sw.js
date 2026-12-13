@@ -1,4 +1,25 @@
-/* FURA — фоновий помічник браузера: лише сповіщення (нічого не кешує, сторінки завжди свіжі) */
+/* FURA — фоновий помічник браузера: сповіщення + кеш файлів із версією (?v=…).
+ * Сторінки (HTML) і дані завжди свіжі з мережі; кешуються лише JS/CSS/картинки з номером версії —
+ * при оновленні номер змінюється, і береться новий файл. */
+const STATIC = "fura-static-v1";
+self.addEventListener("fetch", (e) => {
+    const req = e.request;
+    if (req.method !== "GET") return;
+    const u = new URL(req.url);
+    if (u.origin !== self.location.origin || !u.searchParams.has("v") || !/\.(js|css|png|svg|ico|webp|jpg)$/i.test(u.pathname)) return;
+    e.respondWith((async () => {
+        const cache = await caches.open(STATIC);
+        const hit = await cache.match(req);
+        if (hit) return hit;
+        const res = await fetch(req);
+        if (res.ok) {
+            // старі версії того самого файлу — прибираємо
+            for (const k of await cache.keys()) if (new URL(k.url).pathname === u.pathname) await cache.delete(k);
+            await cache.put(req, res.clone());
+        }
+        return res;
+    })());
+});
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 

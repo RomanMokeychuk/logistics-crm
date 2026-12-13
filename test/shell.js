@@ -831,4 +831,6 @@
         document.body.appendChild(b);
     };
     if (document.body) add(); else document.addEventListener("DOMContentLoaded", add);
+    // кеш файлів (sw.js) — лише в тестовій копії, поки перевіряємо
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
