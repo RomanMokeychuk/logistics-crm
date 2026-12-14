@@ -189,3 +189,9 @@ tr:hover .ld-block, .ld-block:focus { opacity: .9; }
 .ld-owner { display: flex; align-items: flex-start; gap: 10px; }
 .ld-ava { flex: 0 0 34px; width: 34px; height: 34px; border-radius: 10px; object-fit: cover; background: #f4efe4; border: 1px solid rgba(214, 168, 72, .3); }
 .ld-ava-t { display: inline-flex; align-items: center; justify-content: center; font: 700 12px/1 inherit; color: hsl(var(--h, 40) 45% 30%); background: hsl(var(--h, 40) 55% 92%); border-color: hsl(var(--h, 40) 40% 80%); letter-spacing: .02em; }
+
+/* Перемикач «Вантажі / Авто» — одна сторінка «Ларді» в меню (загальний план, 14.12) */
+.ld-switch { display: inline-flex; gap: 2px; padding: 3px; margin-left: 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.06); vertical-align: middle; }
+.ld-sw { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; color: inherit; text-decoration: none; opacity: 0.75; }
+.ld-sw:hover { opacity: 1; }
+.ld-sw.on { background: var(--f-card, #fff); opacity: 1; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }

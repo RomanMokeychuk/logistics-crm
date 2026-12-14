@@ -168,40 +168,47 @@
         }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
     })();
 
+    // Меню за ролями (загальний план, 14.12): 4 блоки + Система; кожна роль бачить лише своє.
+    // Керівник, адмін і розробник бачать усе. Нічого не видалено — сторінки відкриваються як раніше.
+    const BOSS = ["head", "admin", "dev"];
     const MENU = [
         {
             group: "Робота",
             items: [
-                { href: "home.html", icon: "bx-home-alt", label: "Головна" },
-                { href: "reports.html", icon: "bx-bar-chart-alt-2", label: "Підсумки" },
-                { href: "rop.html", icon: "bx-crown", label: "РОП", only: ["head", "admin"] },
-                { href: "dispatch.html", icon: "bx-bolt-circle", label: "Автопідбір", only: ["head", "admin", "logist"] },
+                { href: "home.html", icon: "bx-home-alt", label: "Мої справи" },
                 { href: "requests.html", icon: "bx-list-ul", label: "Запити" },
-                { href: "notebook.html", icon: "bx-notepad", label: "Блокнот" },
+                { href: "notebook.html", icon: "bx-notepad", label: "Блокнот", only: ["logist", ...BOSS] },
                 { href: "deals.html", icon: "bx-file", label: "Угоди" },
+                { href: "mail.html", icon: "bx-mail-send", label: "Пошта" },
+                { href: "dispatch.html", icon: "bx-bolt-circle", label: "Автопідбір", only: BOSS },
                 // Контейнерний відділ — у розробці: бачить лише роль «Розробник» (ставить адмін у «Співробітниках»)
                 { href: "containers.html", icon: "bx-cube", label: "Контейнери", only: ["dev", "cont"] },
-                { href: "echerha.html", svg: "cherga", label: "Черга" },
-                // «Радар» — прогноз, куди їдуть машини з Черги і коли повернуться (у розробці: лише «Розробник»)
-                { href: "forecast.html", icon: "bx-radar", label: "Радар", only: ["dev"] },
-                {
-                    icon: "bx-line-chart", label: "Ларді", key: "lardi",
-                    children: [
-                        { href: "lardi.html", icon: "bx-package", label: "Вантажі" },
-                        { href: "lardi-trucks.html", icon: "bxs-truck", label: "Авто" },
-                    ],
-                },
-                { href: "mail.html", icon: "bx-mail-send", label: "Пошта" },
                 // { href: "sales-agent.html", icon: "bx-envelope", label: "AI-продажі" },  // сховано з меню до підключення (аудит, 13.12)
-                // { href: "comms.html", icon: "bx-chat", label: "Переписка", only: ["head", "admin"] }, // поки канали не підключено — лише керівнику; потім прибрати only  // сховано з меню до підключення (аудит, 13.12)
+                // { href: "comms.html", icon: "bx-chat", label: "Переписка", only: ["head", "admin"] }, // сховано з меню до підключення (аудит, 13.12)
             ],
         },
         {
-            group: "Довідники",
+            group: "База",
             items: [
-                { href: "clients.html", icon: "bx-buildings", label: "Клієнти", only: ["sales", "head", "admin"] },
-                { href: "leads.html", icon: "bx-briefcase-alt-2", label: "Ліди", only: ["sales", "head", "admin"] },
-                { href: "carriers.html", icon: "bx-group", label: "Перевізники" },
+                { href: "leads.html", icon: "bx-briefcase-alt-2", label: "Ліди", only: ["sales", ...BOSS] },
+                { href: "clients.html", icon: "bx-buildings", label: "Клієнти", only: ["sales", ...BOSS] },
+                { href: "carriers.html", icon: "bx-group", label: "Перевізники", only: ["logist", ...BOSS] },
+            ],
+        },
+        {
+            group: "Ринок",
+            items: [
+                { href: "echerha.html", svg: "cherga", label: "Черга", only: ["logist", ...BOSS] },
+                { href: "lardi.html", icon: "bx-line-chart", label: "Ларді", only: ["logist", ...BOSS], also: ["lardi-trucks.html"] },
+                // «Радар» — прогноз, куди їдуть машини з Черги і коли повернуться (у розробці: лише «Розробник»)
+                { href: "forecast.html", icon: "bx-radar", label: "Радар", only: ["dev"] },
+            ],
+        },
+        {
+            group: "Аналітика",
+            items: [
+                { href: "reports.html", icon: "bx-bar-chart-alt-2", label: "Підсумки" },
+                { href: "rop.html", icon: "bx-crown", label: "РОП", only: ["head", "admin"] },
             ],
         },
         {
@@ -325,7 +332,7 @@
                             <a href="#" class="fura-nav-item fura-nav-parent" data-branch-toggle="${it.key}"><i class="bx ${it.icon}"></i><span>${it.label}</span><i class="bx bx-chevron-down fura-nav-caret"></i></a>
                             <div class="fura-nav-sub">${subs}</div></div>`;
                     }
-                    const active = it.href === page;
+                    const active = it.href === page || (it.also || []).includes(page);
                     if (active) activeLabel = it.label;
                     if (it.href === "#shlyah") {
                         return `<a href="#" class="fura-nav-item" data-shlyah="1"><i class="bx ${it.icon}"></i><span>${it.label}</span></a>`;
@@ -338,10 +345,11 @@
                 .join("");
             // Групи «Довідники» і «Система» за замовчуванням згорнуті; клік по назві — розгорнути/згорнути (пам'ятаємо)
             const gk = g.group;
-            let closed = g.group !== MENU_NOW[0].group;
+            let closed = g.group === "Система";
             try { const v = localStorage.getItem("fura_nav_grp_" + gk); if (v !== null) closed = v === "0"; } catch (e) { /* без пам'яті */ }
             if (/class="fura-nav-item[^"]*\bactive\b/.test(links)) closed = false; // тут відкрита сторінка — показуємо
-            return `<div class="fura-nav-group${closed ? " fura-grp-closed" : ""}" data-grp="${gk}"><div class="fura-nav-title fura-grp-toggle" title="Показати / сховати">${g.group}<i class="bx bx-chevron-down fura-grp-caret"></i></div>${links}</div>`;
+            const allOnly = g.items.every((it) => it.only); // поки ролі невідомі — не показуємо порожній заголовок
+            return `<div class="fura-nav-group${closed ? " fura-grp-closed" : ""}" data-grp="${gk}"${allOnly ? " hidden" : ""}><div class="fura-nav-title fura-grp-toggle" title="Показати / сховати">${g.group}<i class="bx bx-chevron-down fura-grp-caret"></i></div>${links}</div>`;
         }).join("");
 
         aside.classList.add("fura-sidebar");
@@ -475,6 +483,10 @@
         box.querySelector(".fura-user-roles").textContent = roles.map((r) => ROLE_LABELS[r] || r).join(" · ") || "—";
         document.querySelectorAll(".fura-nav-item[data-only]").forEach((a) => {
             a.hidden = !a.dataset.only.split(",").some((r) => roles.includes(r));
+        });
+        // група, де для цієї ролі не лишилось жодного пункту, — ховаємо разом із заголовком
+        document.querySelectorAll(".fura-nav-group").forEach((g) => {
+            g.hidden = !g.querySelector(".fura-nav-item:not([hidden])");
         });
         const sw = document.querySelector(".fura-dept-sw");
         if (sw) sw.hidden = !canSwitchDept(roles);
