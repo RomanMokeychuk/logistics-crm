@@ -3297,8 +3297,92 @@ function openAnswerModal(id) {
             : "";
 
     window.furaTargetRate?.hintFor(r, document.getElementById("answerTargetHint"));
+    paintBestBids(r); // «Найкращі ставки» зі «Ставок перевізників» і Блокнота — підставити одним кліком
     if (preN) hint.innerHTML = `<i class='bx bx-check-circle'></i> З Блокнота додано перевізників: ${preN}. Перевірте ціни й дати, далі — «Зберегти».` + (hint.innerHTML ? "<br>" + hint.innerHTML : "");
     answerModalOverlay.classList.add("active");
+}
+
+/* ================================================================= *
+ * «ВІДПОВІСТИ SALES» ІЗ НАЙКРАЩИХ СТАВОК (загальний план, 14.12)     *
+ * У вікні відповіді — до 3 найдешевших ставок по цьому запиту:      *
+ * «Ставки перевізників» (carrier_bids) + ваш Блокнот (my_requests). *
+ * Кнопка «Підставити» заповнює порожні варіанти — логіст лише       *
+ * перевіряє й зберігає. Нічого не підставляється без кліку.         *
+ * ================================================================= */
+async function bestBidsFor(r) {
+    const num = (v) => Number(String(v ?? "").replace(/\s/g, "").replace(",", "."));
+    const [bids, nb] = await Promise.all([
+        sbClient.from("carrier_bids").select("carrier_id, carrier_name, price, currency, load_date, note, status").eq("request_id", r.id).eq("status", "bid").then((x) => x.data || [], () => []),
+        sbClient.from("my_requests").select("carriers").eq("request_id", r.id).then((x) => x.data || [], () => []),
+    ]);
+    const list = [];
+    for (const b of bids) if (num(b.price) > 0) list.push({ price: num(b.price), currency: b.currency || "EUR", date: b.load_date || "", carrier: b.carrier_name || "", carrier_id: b.carrier_id || "", comment: b.note || "", src: "ставка" });
+    // У Блокноті ціна — вільним текстом: «2200 €», «4200-4300€», «1900 usd»
+    const nbPrice = (p) => {
+        const t = String(p || "");
+        const cur = /€|eur|євро/i.test(t) ? "EUR" : /\$|usd|дол/i.test(t) ? "USD" : /грн|uah|₴/i.test(t) ? "UAH" : /pln|zł|зл/i.test(t) ? "PLN" : "EUR";
+        const m = t.replace(/\s+/g, "").match(/(\d+(?:[.,]\d+)?)(?:[-–](\d+(?:[.,]\d+)?))?/);
+        return m ? { value: num(m[1]), text: m[2] ? `${m[1]}-${m[2]}` : m[1], currency: cur } : null;
+    };
+    for (const row of nb) for (const c of row.carriers || []) {
+        const pp = nbPrice(c.price);
+        if (!pp || !(pp.value > 0) || !CURRENCIES.includes(pp.currency)) continue;
+        const ph = (c.contacts || [])[0];
+        list.push({ price: pp.value, priceText: pp.text, currency: pp.currency, date: "", carrier: c.name || c.edrpou || "", carrier_id: c.id ? String(c.id) : "",
+            comment: c.note || [ph?.name, ph?.phone].filter(Boolean).join(" ").slice(0, 80), src: "Блокнот" });
+    }
+    // один перевізник — одна (найнижча) ставка
+    const best = new Map();
+    for (const o of list) {
+        const k = o.carrier_id ? "id:" + o.carrier_id : "n:" + o.carrier.toLowerCase().trim();
+        if (!best.has(k) || o.price < best.get(k).price) best.set(k, o);
+    }
+    return [...best.values()].sort((a, b) => a.price - b.price).slice(0, 3);
+}
+
+async function paintBestBids(r) {
+    let box = document.getElementById("answerBestBids");
+    if (!box) {
+        box = document.createElement("div");
+        box.id = "answerBestBids";
+        box.className = "ans-best";
+        document.getElementById("answerOptions").before(box);
+    }
+    box.hidden = true;
+    const top = await bestBidsFor(r).catch(() => []);
+    if (!top.length || String(document.getElementById("answerRequestId").value) !== String(r.id)) return;
+    box.hidden = false;
+    box.innerHTML = `<div class="ans-best-head"><span><i class='bx bx-trending-down'></i> Найкращі ставки по запиту</span>
+            <button type="button" class="btn btn-primary ans-best-fill">Підставити ${top.length === 1 ? "" : top.length + " "}у варіанти</button></div>
+        <div class="ans-best-list">${top.map((o, i) => `<span class="ans-best-item"><b>${i + 1}) ${escapeHtml(o.priceText || formatPrice(o.price))} ${escapeHtml(o.currency)}</b> · ${escapeHtml(o.carrier || "—")}${o.date ? " · " + escapeHtml(formatDateOnly(o.date)) : ""} <small>${escapeHtml(o.src)}</small></span>`).join("")}</div>`;
+    box.querySelector(".ans-best-fill").onclick = () => {
+        const rows = [...document.querySelectorAll("#answerOptions .answer-option")];
+        const has = (o) => rows.some((row) => {
+            const c = row.querySelector(".ans-carrier");
+            return (o.carrier_id && c?.dataset.carrierId === String(o.carrier_id)) || (o.carrier && c?.value.trim().toLowerCase() === o.carrier.trim().toLowerCase());
+        });
+        let added = 0;
+        for (const o of top) {
+            if (has(o)) continue;
+            let row = rows.find((x) => !x.querySelector(".ans-price").value.trim() && !x.querySelector(".ans-carrier").value.trim());
+            if (!row) {
+                document.getElementById("answerOptions").insertAdjacentHTML("beforeend", offerFormRowHtml(rows.length + 1, {}));
+                row = document.querySelector("#answerOptions .answer-option:last-child");
+                rows.push(row);
+                syncOfferDateUI(row);
+            }
+            row.querySelector(".ans-price").value = o.priceText || String(o.price);
+            row.querySelector(".ans-currency").value = o.currency;
+            if (o.date) row.querySelector(".ans-date").value = String(o.date).slice(0, 10);
+            if (o.comment && !row.querySelector(".ans-comment").value) row.querySelector(".ans-comment").value = o.comment;
+            const c = row.querySelector(".ans-carrier");
+            c.value = o.carrier;
+            c.dataset.carrierId = o.carrier_id || "";
+            syncOfferDateUI(row);
+            added++;
+        }
+        box.querySelector(".ans-best-fill").textContent = added ? `Підставлено: ${added} ✓` : "Уже у варіантах ✓";
+    };
 }
 
 function closeAnswerModal() {
