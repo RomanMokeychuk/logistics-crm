@@ -243,7 +243,7 @@
     ];
     // Режим «Контейнерний відділ»: увімкнений перемикачем і лише для ролі «Розробник»
     function cachedRoles() {
-        try { return JSON.parse(sessionStorage.getItem("fura_me") || "null")?.roles || []; } catch (e) { return []; }
+        try { return JSON.parse(sessionStorage.getItem("fura_test_me") || "null")?.roles || []; } catch (e) { return []; }
     }
     // Відділ людини: роль «cont» (Контейнерний відділ) у Співробітниках.
     // Перемикатися між відділами можуть: Розробник, а також керівник/адмін із позначкою контейнерного відділу (напр. комерційний директор обох відділів).
@@ -255,7 +255,7 @@
         const mine = r.includes("cont") ? "cont" : "";
         if (!canSwitchDept(r)) return mine;
         let v = "";
-        try { v = localStorage.getItem("fura_dept") || ""; } catch (e) { /* без пам'яті */ }
+        try { v = localStorage.getItem("fura_test_dept") || ""; } catch (e) { /* без пам'яті */ }
         return v === "cont" ? "cont" : v === "auto" ? "" : mine;
     }
     let builtDept = "";
@@ -384,7 +384,7 @@
         });
         aside.querySelector(".fura-dept-sw").addEventListener("click", () => {
             const toCont = builtDept !== "cont";
-            try { localStorage.setItem("fura_dept", toCont ? "cont" : "auto"); sessionStorage.removeItem("fura_sb"); } catch (e) { /* без пам'яті */ }
+            try { localStorage.setItem("fura_test_dept", toCont ? "cont" : "auto"); sessionStorage.removeItem("fura_test_sb"); } catch (e) { /* без пам'яті */ }
             location.href = "home.html";
         });
         aside.querySelector(".fura-logout").addEventListener("click", () => {
@@ -494,7 +494,7 @@
         const box = document.getElementById("furaUser");
         if (!box || typeof sbClient === "undefined") return;
         try {
-            const c = JSON.parse(sessionStorage.getItem("fura_me") || "null");
+            const c = JSON.parse(sessionStorage.getItem("fura_test_me") || "null");
             if (c && c.name) applyUser(box, c.name, c.roles || []);
         } catch (e) { /* немає кешу */ }
         try {
@@ -508,7 +508,7 @@
             const name = me?.full_name || email;
             const roles = Array.isArray(me?.roles) && me.roles.length ? me.roles : me?.role ? [me.role] : [];
             applyUser(box, name, roles);
-            try { sessionStorage.setItem("fura_me", JSON.stringify({ name, roles })); } catch (e) { /* без кешу */ }
+            try { sessionStorage.setItem("fura_test_me", JSON.stringify({ name, roles })); } catch (e) { /* без кешу */ }
             syncDept(name, roles);
         } catch (e) {
             console.warn("FURA shell:", e);
@@ -671,11 +671,11 @@
     function keepSidebarScroll() {
         const nav = document.querySelector(".fura-nav");
         if (!nav) return;
-        try { nav.scrollTop = Number(sessionStorage.getItem("fura_nav_scroll") || 0); } catch (e) { /* ні */ }
+        try { nav.scrollTop = Number(sessionStorage.getItem("fura_test_nav_scroll") || 0); } catch (e) { /* ні */ }
         addEventListener("pagehide", () => {
-            try { sessionStorage.setItem("fura_nav_scroll", String(nav.scrollTop)); } catch (e) { /* ні */ }
+            try { sessionStorage.setItem("fura_test_nav_scroll", String(nav.scrollTop)); } catch (e) { /* ні */ }
             // Готове меню — у пам'ять вкладки: наступна сторінка покаже його миттєво, ще до завантаження решти
-            try { sessionStorage.setItem("fura_sb", document.querySelector("aside.sidebar")?.innerHTML || ""); } catch (e) { /* ні */ }
+            try { sessionStorage.setItem("fura_test_sb", document.querySelector("aside.sidebar")?.innerHTML || ""); } catch (e) { /* ні */ }
         });
     }
 
@@ -692,7 +692,7 @@
     }
 
     /* ---------- Лічильники в меню: непрочитані листи (Пошта), запити, що чекають на вас (Запити) ---------- */
-    const NAV_BADGES = (() => { try { return JSON.parse(sessionStorage.getItem("fura_nav_badges") || "{}") || {}; } catch (e) { return {}; } })();
+    const NAV_BADGES = (() => { try { return JSON.parse(sessionStorage.getItem("fura_test_nav_badges") || "{}") || {}; } catch (e) { return {}; } })();
     function paintNavBadges() {
         document.querySelectorAll("aside.sidebar .fura-nav-item[href]").forEach((a) => {
             if (!a.title) a.title = a.querySelector("span")?.textContent.trim() || ""; // підказка, коли меню згорнуте до значків
@@ -717,7 +717,7 @@
         n = Math.max(0, Number(n) || 0);
         if ((NAV_BADGES[href] || 0) === n) return;
         NAV_BADGES[href] = n;
-        try { sessionStorage.setItem("fura_nav_badges", JSON.stringify(NAV_BADGES)); } catch (e) { /* без пам'яті */ }
+        try { sessionStorage.setItem("fura_test_nav_badges", JSON.stringify(NAV_BADGES)); } catch (e) { /* без пам'яті */ }
         paintNavBadges();
     };
 
@@ -826,7 +826,15 @@
         if (document.getElementById("furaTestBar")) return;
         const b = document.createElement("div");
         b.id = "furaTestBar";
-        b.innerHTML = `🧪 ТЕСТОВА КОПІЯ FURA — дані справжні, перевіряйте обережно · <a href="${location.pathname.replace("/test/", "/")}${location.search}" style="color:#fff;text-decoration:underline">відкрити робочу версію</a>`;
+        b.textContent = "🧪 ТЕСТОВА КОПІЯ FURA — дані справжні, перевіряйте обережно · ";
+        const link = document.createElement("a");
+        const target = new URL(location.href);
+        target.pathname = target.pathname.replace("/test/", "/");
+        target.hash = "";
+        link.href = target.href;
+        link.textContent = "відкрити робочу версію";
+        link.style.cssText = "color:#fff;text-decoration:underline";
+        b.appendChild(link);
         b.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:99999;background:#b45309;color:#fff;font:600 13px/1.3 system-ui;padding:6px 14px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:94vw;text-align:center";
         document.body.appendChild(b);
     };

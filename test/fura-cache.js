@@ -1,7 +1,7 @@
 // FURA: локальна пам'ять браузера (IndexedDB) для великих довідників.
 // Дані зберігаються лише на цьому комп'ютері, прив'язані до користувача; при вході в FURA очищаються.
 (function () {
-    const DB = "fura-cache";
+    const DB = "fura-test-cache";
     let dbp = null;
     function db() {
         if (!("indexedDB" in window)) return Promise.reject(new Error("no idb"));

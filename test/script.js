@@ -5,11 +5,11 @@
 const SUPABASE_URL = window.FURA_CFG.url;
 const SUPABASE_KEY = window.FURA_CFG.key;
 
-var sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+var sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: "fura-test-auth" } });
 
 // Функція для виходу з акаунта
 async function logout() {
-    await sbClient.auth.signOut();
+    await sbClient.auth.signOut({ scope: "local" });
     window.location.href = "login.html";
 }
 

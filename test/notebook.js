@@ -8,7 +8,7 @@
 const SUPABASE_URL = window.FURA_CFG.url;
 const SUPABASE_KEY = window.FURA_CFG.key;
 
-const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: "fura-test-auth" } });
 
 /* Аватарка перевізника: фото/логотип з Lardi (logo_url у картці), інакше — перші літери назви */
 function nbAvatar(name, logo) {
@@ -36,7 +36,7 @@ try { const v = JSON.parse(sessionStorage.getItem("fura_nb_view") || "null"); if
 })();
 
 async function logout() {
-    await sbClient.auth.signOut();
+    await sbClient.auth.signOut({ scope: "local" });
     window.location.href = "login.html";
 }
 

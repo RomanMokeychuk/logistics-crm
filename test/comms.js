@@ -10,7 +10,7 @@
 const SUPABASE_URL = window.FURA_CFG.url;
 const SUPABASE_KEY = window.FURA_CFG.key;
 
-const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: "fura-test-auth" } });
 
 const CH = {
     outlook: { label: "Outlook", icon: "bx-envelope", cls: "ch-outlook" },
@@ -35,7 +35,7 @@ let currentId = null;
 /* ---------------- Дрібниці ---------------- */
 
 async function logout() {
-    await sbClient.auth.signOut();
+    await sbClient.auth.signOut({ scope: "local" });
     window.location.href = "login.html";
 }
 function toggleSidebar() {

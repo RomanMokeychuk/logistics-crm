@@ -9,7 +9,7 @@
 
 const SUPABASE_URL = window.FURA_CFG.url;
 const SUPABASE_KEY = window.FURA_CFG.key;
-const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: "fura-test-auth" } });
 
 // У «Радарі» картка перевізника після оновлення сторінки сама НЕ відкривається (прибираємо ?carrier= з адреси)
 try {
@@ -17,7 +17,7 @@ try {
     if (u.searchParams.has("carrier")) { u.searchParams.delete("carrier"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); }
 } catch (e) { /* стара адреса */ }
 
-async function logout() { await sbClient.auth.signOut(); window.location.href = "login.html"; }
+async function logout() { await sbClient.auth.signOut({ scope: "local" }); window.location.href = "login.html"; }
 function toggleSidebar() {
     document.body.classList.toggle("sidebar-collapsed");
     const icon = document.querySelector("#sidebarToggleBtn i");
