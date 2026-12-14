@@ -68,7 +68,7 @@ const FC = (() => {
     const keyCode = (v) => String(v || "").replace(/\D/g, "").replace(/^0+/, "");
     const cpShort = (n) => String(n || "").replace(/\.\s*Товари.*$/i, "").replace(/\s*\((для|Туреччина|≥)[^)]*\)/gi, "").trim();
     const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    const PAGE = 200;
+    const PAGE = 50;
 
     let L = null, ROWS = [], SHOWN = [], LIMIT = PAGE, SYNC = null, OPEN = null, HIST = new Map(), MS_T = 0, FAV = new Set(), GROUP = new Map();
     const FIELDS = ["fExit", "fCp", "fDest", "fReg", "fCity", "fBackFrom", "fBackTo", "fArrFrom", "fArrTo", "fBody", "fLoad", "fProb", "fState", "fUa", "fFura", "fPhone", "fOwn", "fFav", "fFresh", "fCheck", "fQ", "fSort"];
@@ -269,7 +269,9 @@ const FC = (() => {
      * Міста з митних даних («Wysoczka — Куявсько-Поморське», «09 440 Starozreby») + спільний довідник geo_places
      * (воєводство й квадрат = перші 2 цифри індексу; його заповнює картка перевізника). */
     let GEO = new Map();
+  let PLACE_CACHE = new WeakMap();
     async function loadGeo() {
+    PLACE_CACHE = new WeakMap();
         try {
             const rows = await pageAll(() => sbClient.from("geo_places").select("key, state, kv, found").eq("found", true), 30000);
             GEO = new Map(rows.map((r) => [r.key, r]));
@@ -288,8 +290,13 @@ const FC = (() => {
         return { name, region: region.replace(/\s+(воєводство|województwo)$/i, ""), kv };
     }
     // значення фільтра: «ПОЛЬЩА|r|Поморське» або «ПОЛЬЩА|k|76»
-    const regLabel = (v) => { const [c, t, x] = String(v).split("|"); return `${t === "k" ? "кв. " + x : x}${$("#fDest") && msGet("fDest").length === 1 ? "" : " · " + nice(c)}`; };
-    function placesOfOption(o) { return (o.cities || []).map((c) => placeOf(o.country, c)); }
+    const regLabel = (v, single = ($("#fDest") && msGet("fDest").length === 1)) => { const [c, t, x] = String(v).split("|"); return `${t === "k" ? "кв. " + x : x}${single ? "" : " · " + nice(c)}`; };
+    function placesOfOption(o) {
+    if (PLACE_CACHE.has(o)) return PLACE_CACHE.get(o);
+    const places = (o.cities || []).map((c) => placeOf(o.country, c));
+    PLACE_CACHE.set(o, places);
+    return places;
+  }
     function fillRegs() {
         const dests = new Set(msGet("fDest"));
         const n = new Map();
@@ -302,7 +309,7 @@ const FC = (() => {
             });
             seen.forEach((k) => n.set(k, (n.get(k) || 0) + 1));
         }));
-        const list = [...n.entries()].sort((a, b) => b[1] - a[1]).slice(0, 400).map(([v, c]) => ({ v, label: regLabel(v), n: c }));
+        const list = [...n.entries()].sort((a, b) => b[1] - a[1]).slice(0, 400).map(([v, c]) => ({ v, label: regLabel(v, dests.size === 1), n: c }));
         msOptions("fReg", list);
     }
     const placeHit = (o, regs) => placesOfOption(o).some((pl) =>
@@ -353,7 +360,7 @@ const FC = (() => {
             const hasPhone = phonesOf(x.c).length > 0;
             if (F.fCheck && x.c && hasPhone) continue; // «треба пробити»: немає в FURA або немає телефону
             if (F.fFura && !x.c) continue;
-            if (F.fPhone && !phonesOf(x.c).length) continue;
+            if (F.fPhone && !hasPhone) continue;
             if (F.fOwn && !x.f?.own) continue;
             if (q) {
                 const hay = [t.carrier, t.edrpou, t.tractor, t.trailer, x.c?.name].join(" ").toLowerCase().replace(/\s+/g, "");
