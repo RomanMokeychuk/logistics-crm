@@ -25,7 +25,7 @@
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
         <link rel="stylesheet" href="style.css?v=202612071615" />
         <link rel="stylesheet" href="requests.css?v=12141730" />
-        <link rel="stylesheet" href="home.css?v=202611302205" />
+        <link rel="stylesheet" href="home.css?v=12141800" />
         <link
             href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css"
             rel="stylesheet" />
@@ -83,6 +83,11 @@
 
             <div class="home-scroll">
                 <!-- Задачі від AI-агента РОП (rop-tasks.js) -->
+                <section class="home-block mt-block">
+                    <h2 class="home-h2"><i class="bx bx-list-check"></i> Мої справи <span class="ag-count" id="myTasksCount"></span></h2>
+                    <div class="mt-list" id="myTasks"><div class="mt-empty">Збираю ваші справи…</div></div>
+                </section>
+
                 <section class="home-block" id="ropHomeBlock" hidden>
                     <h2 class="home-h2"><i class="bx bx-task"></i> Задачі від РОПа <span class="ag-count" id="ropHomeCount"></span></h2>
                     <div class="rop-home-list" id="ropHomeList"></div>
@@ -170,7 +175,7 @@
         </div>
 
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-        <script src="home.js?v=12141600"></script>
+        <script src="home.js?v=12141800"></script>
         <script src="rop-tasks.js?v=202611302205"></script>
         <script src="shell.js?v=12141630"></script>
         <script src="notify.js?v=12090811"></script>
