@@ -120,8 +120,11 @@ const FC = (() => {
         toggleFav(b.dataset.fav, b.dataset.favname);
     }, true);
     async function load() {
-        await loadFav();
-        const { data: sync } = await sbClient.from("echerha_sync").select("sync_id, synced_at").eq("id", 1).maybeSingle();
+        const geoP = loadGeo();
+        const [, { data: sync }] = await Promise.all([
+          loadFav(),
+          sbClient.from("echerha_sync").select("sync_id, synced_at").eq("id", 1).maybeSingle()
+        ]);
         SYNC = sync;
         const since = new Date(Date.now() - 60 * DAY).toISOString();
         const [queue, passed] = await Promise.all([
@@ -141,7 +144,6 @@ const FC = (() => {
         const codes = [...new Set(trucks.map((t) => keyCode(t.edrpou)).filter(Boolean))];
         const forms = [...new Set(codes.flatMap((c) => [c, c.padStart(8, "0")]))];
         $("#fcRows").innerHTML = `<div class="fc-empty">Машин: ${trucks.length}. Завантажую митні дані й картки перевізників…</div>`;
-        const geoP = loadGeo();
         const [routes, carriers] = await Promise.all([
             inChunks(forms, 150, async (part) => {
                 let r = await sbClient.from("carrier_routes").select("edrpou, country, records, border, borders, cities, plates").eq("direction", "Експорт").in("edrpou", part);
@@ -273,7 +275,30 @@ const FC = (() => {
     async function loadGeo() {
     PLACE_CACHE = new WeakMap();
         try {
-            const rows = await pageAll(() => sbClient.from("geo_places").select("key, state, kv, found").eq("found", true), 30000);
+            const cacheKey = "radar_geo_v1";
+        const ttl = 24 * 60 * 60 * 1000;
+        const cached = window.furaCache
+            ? await window.furaCache.get(cacheKey)
+            : null;
+
+        if (cached && Array.isArray(cached.rows)
+            && Date.now() >= cached.savedAt
+            && Date.now() - cached.savedAt < ttl) {
+            GEO = new Map(cached.rows.map(r => [r.key, r]));
+            console.info("[Radar] GEO: cache");
+            return;
+        }
+
+        const rows = await pageAll(() => sbClient.from("geo_places").select("key, state, kv, found").eq("found", true), 30000);
+
+        if (window.furaCache && rows.length) {
+            await window.furaCache.set(cacheKey, {
+                rows,
+                savedAt: Date.now()
+            });
+        }
+
+        console.info("[Radar] GEO: network");
             GEO = new Map(rows.map((r) => [r.key, r]));
         } catch (e) { GEO = new Map(); }
     }
