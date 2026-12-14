@@ -146,9 +146,33 @@ const FC = (() => {
         $("#fcRows").innerHTML = `<div class="fc-empty">Машин: ${trucks.length}. Завантажую митні дані й картки перевізників…</div>`;
         const [routes, carriers] = await Promise.all([
             inChunks(forms, 150, async (part) => {
-                let r = await sbClient.from("carrier_routes").select("edrpou, country, records, border, borders, cities, plates").eq("direction", "Експорт").in("edrpou", part);
-                if (r.error) r = await sbClient.from("carrier_routes").select("edrpou, country, records, border, plates").eq("direction", "Експорт").in("edrpou", part);
-                return r.data || [];
+                const fetchRoutes = async (cols) => {
+          const rows = [];
+          for (let offset = 0; ; offset += 1000) {
+            const { data, error } = await sbClient
+              .from("carrier_routes")
+              .select(cols)
+              .eq("direction", "Експорт")
+              .in("edrpou", part)
+              .order("id", { ascending: true })
+              .range(offset, offset + 999);
+            if (error) throw error;
+            rows.push(...(data || []));
+            if (!data || data.length < 1000) break;
+          }
+          return rows;
+        };
+
+        try {
+          return await fetchRoutes(
+            "edrpou, country, records, border, borders, cities, plates"
+          );
+        } catch (e) {
+          if (!["42703", "PGRST204"].includes(e.code)) throw e;
+          return await fetchRoutes(
+            "edrpou, country, records, border, plates"
+          );
+        }
             }),
             inChunks(forms, 150, async (part) => (await sbClient.from("carriers")
                 .select("id, name, edrpou, phone_1, phone_2, contact_person_1, contact_person_2, region_ukr, city, destinations, logo_url, trailer_type, volume, tonnage, fleet_params, profile_url, extra_contacts, group_id")
