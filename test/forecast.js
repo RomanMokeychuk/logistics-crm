@@ -26,6 +26,27 @@ function toggleSidebar() {
 
 const FC = (() => {
     const $ = (s) => document.querySelector(s);
+
+    function safeProfileUrl(value) {
+        try {
+            const url = new URL(String(value || ""));
+            return ["https:", "http:"].includes(url.protocol)
+                ? url.href : "";
+        } catch {
+            return "";
+        }
+    }
+
+
+    let radarUserId = null;
+
+    function radarStorageKey(key) {
+        if (!radarUserId) {
+            throw new Error("Radar user not initialized");
+        }
+        return `fura:test:radar:${radarUserId}:${key}`;
+    }
+
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[c]);
     const DAY = 86400000;
     const ISO = {
@@ -307,7 +328,7 @@ const FC = (() => {
     function apply() {
         $("#fcGo")?.classList.remove("pending");
         const F = readF();
-        try { localStorage.setItem(LAST_KEY, JSON.stringify(F)); } catch (e) { /* без пам'яті */ }
+        try { localStorage.setItem(radarStorageKey(LAST_KEY), JSON.stringify(F)); } catch (e) { /* без пам'яті */ }
         const q = F.fQ.trim().toLowerCase().replace(/\s+/g, "");
         const cps = new Set(F.fCp || []);
         const dests = new Set(F.fDest || []);
@@ -406,6 +427,7 @@ const FC = (() => {
     }
     // Аватар перевізника: лого з картки, а якщо його немає (чи не завантажилось) — ініціали
     function ava(name, logo) {
+        logo = safeProfileUrl(logo);
         const ini = String(name || "").replace(/["«»]/g, "").replace(/^(ТОВ|ПП|ФОП|ФЛП|ПрАТ|ТзОВ|ПАТ|АТ)\s+/i, "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
         return `<span class="fc-ava">${logo ? `<img src="${esc(logo)}" alt="" loading="lazy" onerror="this.remove()" />` : ""}<b>${esc(ini)}</b></span>`;
     }
@@ -533,7 +555,7 @@ const FC = (() => {
                         <div class="fd-comp">${heart(x)}${ava(name, c?.logo_url).replace('class="fc-ava"', 'class="fc-ava big"')}<div>${window.furaCarrierPopup?.link ? window.furaCarrierPopup.link(name, { id: c?.id, code: t.edrpou, name }) : esc(name)}
                             <small>${[t.edrpou && "ЄДРПОУ " + esc(t.edrpou), c && esc([c.city, c.region_ukr].filter(Boolean).join(", "))].filter(Boolean).join(" · ")}</small></div></div>
                         ${c ? "" : `<small class="fc-nofura">Цього перевізника ще немає в FURA</small>`}
-                        ${c?.profile_url ? `<a class="fd-link" href="${esc(c.profile_url)}" target="_blank" rel="noopener">Профіль Lardi ↗</a>` : ""}
+                        ${safeProfileUrl(c?.profile_url) ? `<a class="fd-link" href="${esc(safeProfileUrl(c.profile_url))}" target="_blank" rel="noopener">Профіль Lardi ↗</a>` : ""}
                     </section>
                     <section><h4>Контактна особа</h4>
                         ${phones.length ? phones.map(([n, ph]) => `<div class="fd-ph"><i class="bx bx-user"></i><div><b>${esc(n || "—")}</b><span class="fc-phl">${phIco(ph)}</span></div></div>`).join("") : `<small>Телефонів немає</small>`}
@@ -619,8 +641,8 @@ const FC = (() => {
     }
 
     /* ---------- Мої фільтри ---------- */
-    const getSaved = () => { try { return JSON.parse(localStorage.getItem(SAVED_KEY) || "[]") || []; } catch (e) { return []; } };
-    const setSaved = (v) => { try { localStorage.setItem(SAVED_KEY, JSON.stringify(v)); } catch (e) { /* без пам'яті */ } };
+    const getSaved = () => { try { return JSON.parse(localStorage.getItem(radarStorageKey(SAVED_KEY)) || "[]") || []; } catch (e) { return []; } };
+    const setSaved = (v) => { try { localStorage.setItem(radarStorageKey(SAVED_KEY), JSON.stringify(v)); } catch (e) { /* без пам'яті */ } };
     // Короткий опис фільтра: що в ньому вибрано (рядками-чипами)
     const dmy = (v) => (v ? v.slice(8, 10) + "." + v.slice(5, 7) : "");
     const shortList = (arr, fn = (x) => x, n = 2) => (arr.length <= n ? arr.map(fn).join(", ") : `${arr.slice(0, n).map(fn).join(", ")} +${arr.length - n}`);
@@ -682,13 +704,14 @@ const FC = (() => {
         const { data: st } = await sbClient.from("staff").select("roles, active").ilike("email", user.email || "").limit(1);
         const roles = Array.isArray(st?.[0]?.roles) ? st[0].roles : [];
         if (!st?.[0]?.active || !roles.includes("dev")) { location.replace("home.html"); return; }
+        radarUserId = user.id;
         document.body.style.visibility = "visible";
 
         L = window.furaQueueMatch?.lib;
         if (!L?.tripForecast) { $("#fcRows").innerHTML = `<div class="fc-empty">Не завантажилось ядро прогнозу (request-match.js). Оновіть сторінку.</div>`; return; }
 
         let last = null;
-        try { last = JSON.parse(localStorage.getItem(LAST_KEY) || "null"); } catch (e) { /* немає */ }
+        try { last = JSON.parse(localStorage.getItem(radarStorageKey(LAST_KEY)) || "null"); } catch (e) { /* немає */ }
         writeF({ ...DEFAULTS, ...(last || {}) });
         paintSaved();
         $("#fcSaved").addEventListener("click", onSavedClick);
