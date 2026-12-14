@@ -336,14 +336,13 @@ async function loadStaff(session) {
 async function loadLeads() {
     // leads_dir — усі ліди, але контакти чужих клієнтів приховані (leads_access.sql); якщо ще немає — звичайна таблиця
     let [{ data, error }, { data: reqs }] = await Promise.all([
-        window.furaAll(() => sbClient
+        sbClient
             .from("leads_dir")
             .select("*")
-            .order("created_at", { ascending: false })
-            .order("id")),
-        window.furaAll(() => sbClient.from("requests").select("lead_id, status").order("id")),
+            .order("created_at", { ascending: false }),
+        sbClient.from("requests").select("lead_id, status"),
     ]);
-    if (error) ({ data, error } = await window.furaAll(() => sbClient.from("leads").select("*").order("created_at", { ascending: false }).order("id")));
+    if (error) ({ data, error } = await sbClient.from("leads").select("*").order("created_at", { ascending: false }));
 
     if (error) {
         tableBody.innerHTML = `<tr><td colspan="11" class="empty-row">Помилка завантаження: ${escapeHtml(error.message)}<br>Можливо, ще не виконано leads.sql у Supabase.</td></tr>`;

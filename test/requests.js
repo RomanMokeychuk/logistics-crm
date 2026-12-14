@@ -793,11 +793,10 @@ function renderTypePicker(selected) {
 
 async function loadRequests() {
     restoreReqView();
-    const { data, error } = await window.furaAll(() => sbClient
+    const { data, error } = await sbClient
         .from("requests")
         .select("*")
-        .order("created_at", { ascending: false })
-        .order("id"));
+        .order("created_at", { ascending: false });
 
     if (error) {
         console.error("Помилка завантаження запитів:", error);
@@ -1988,8 +1987,6 @@ function openRequestCard(id) {
 
     `;
 
-    applyRoleLayout(document.getElementById("requestCardBody"));
-
     document
         .querySelectorAll("#requestCardBody [data-choose]")
         .forEach((btn) =>
@@ -2023,7 +2020,6 @@ function openRequestCard(id) {
     window.furaBids?.mount(r); // ставки перевізників (bids.js)
     window.furaTargetRate?.mount(r); // цільова ставка: логісти + Lardi (target-rate.js)
     window.furaDispatch?.mount(r); // автопідбір перевізника (dispatch.js)
-    mountDealBar(r); // «Створити угоду» або посилання на вже створену
     window.furikReply?.mount(r); // Фурик підкаже: ціни логісту, відповідь клієнту Sales (furik-reply.js)
 
     // Карта маршруту (route-map.js)
@@ -2626,29 +2622,7 @@ function answerSectionHtml(r) {
                 </button>
             </div>
             ${blocksHtml}
-            ${dealBarHtml(r)}
         </div>`;
-}
-
-// Після вибору — одна кнопка «Створити угоду»: угода заповнюється із запиту (загальний план, 14.12).
-// Якщо угода вже є — замість кнопки посилання на неї (перевіряємо в mountDealBar).
-function dealBarHtml(r) {
-    if (!isChosen(r) || r.status === STATUS_REFUSED) return "";
-    const mineLogist = currentStaff && String(r.logistician_id || "") === String(currentStaff.id);
-    if (!canSalesAct(r) && !mineLogist) return "";
-    return `<div class="rq-deal-bar" id="rqDealBar">
-        <span class="rq-deal-note">Варіант обрано. Угода заповниться сама: клієнт, маршрут, вантаж, перевізник, ціна, дата подачі.</span>
-        <a class="btn btn-primary rq-deal-btn" href="deals.html?new=1&request=${encodeURIComponent(r.id)}"><i class='bx bx-file'></i> Створити угоду</a>
-    </div>`;
-}
-async function mountDealBar(r) {
-    const bar = document.getElementById("rqDealBar");
-    if (!bar) return;
-    const { data, error } = await sbClient.from("deals").select("id, number").eq("request_id", r.id).limit(1);
-    if (error || !data?.length || String(currentCardRequestId) !== String(r.id)) return;
-    bar.classList.add("has-deal");
-    bar.innerHTML = `<span class="rq-deal-note"><i class='bx bx-check-circle'></i> Угоду створено</span>
-        <a class="btn btn-secondary rq-deal-btn" href="deals.html?open=${encodeURIComponent(data[0].id)}">Угода № ${escapeHtml(data[0].number)} →</a>`;
 }
 
 // Sales обирає пропозицію логіста → статус "Пошук авто"
@@ -3299,92 +3273,8 @@ function openAnswerModal(id) {
             : "";
 
     window.furaTargetRate?.hintFor(r, document.getElementById("answerTargetHint"));
-    paintBestBids(r); // «Найкращі ставки» зі «Ставок перевізників» і Блокнота — підставити одним кліком
     if (preN) hint.innerHTML = `<i class='bx bx-check-circle'></i> З Блокнота додано перевізників: ${preN}. Перевірте ціни й дати, далі — «Зберегти».` + (hint.innerHTML ? "<br>" + hint.innerHTML : "");
     answerModalOverlay.classList.add("active");
-}
-
-/* ================================================================= *
- * «ВІДПОВІСТИ SALES» ІЗ НАЙКРАЩИХ СТАВОК (загальний план, 14.12)     *
- * У вікні відповіді — до 3 найдешевших ставок по цьому запиту:      *
- * «Ставки перевізників» (carrier_bids) + ваш Блокнот (my_requests). *
- * Кнопка «Підставити» заповнює порожні варіанти — логіст лише       *
- * перевіряє й зберігає. Нічого не підставляється без кліку.         *
- * ================================================================= */
-async function bestBidsFor(r) {
-    const num = (v) => Number(String(v ?? "").replace(/\s/g, "").replace(",", "."));
-    const [bids, nb] = await Promise.all([
-        sbClient.from("carrier_bids").select("carrier_id, carrier_name, price, currency, load_date, note, status").eq("request_id", r.id).eq("status", "bid").then((x) => x.data || [], () => []),
-        sbClient.from("my_requests").select("carriers").eq("request_id", r.id).then((x) => x.data || [], () => []),
-    ]);
-    const list = [];
-    for (const b of bids) if (num(b.price) > 0) list.push({ price: num(b.price), currency: b.currency || "EUR", date: b.load_date || "", carrier: b.carrier_name || "", carrier_id: b.carrier_id || "", comment: b.note || "", src: "ставка" });
-    // У Блокноті ціна — вільним текстом: «2200 €», «4200-4300€», «1900 usd»
-    const nbPrice = (p) => {
-        const t = String(p || "");
-        const cur = /€|eur|євро/i.test(t) ? "EUR" : /\$|usd|дол/i.test(t) ? "USD" : /грн|uah|₴/i.test(t) ? "UAH" : /pln|zł|зл/i.test(t) ? "PLN" : "EUR";
-        const m = t.replace(/\s+/g, "").match(/(\d+(?:[.,]\d+)?)(?:[-–](\d+(?:[.,]\d+)?))?/);
-        return m ? { value: num(m[1]), text: m[2] ? `${m[1]}-${m[2]}` : m[1], currency: cur } : null;
-    };
-    for (const row of nb) for (const c of row.carriers || []) {
-        const pp = nbPrice(c.price);
-        if (!pp || !(pp.value > 0) || !CURRENCIES.includes(pp.currency)) continue;
-        const ph = (c.contacts || [])[0];
-        list.push({ price: pp.value, priceText: pp.text, currency: pp.currency, date: "", carrier: c.name || c.edrpou || "", carrier_id: c.id ? String(c.id) : "",
-            comment: c.note || [ph?.name, ph?.phone].filter(Boolean).join(" ").slice(0, 80), src: "Блокнот" });
-    }
-    // один перевізник — одна (найнижча) ставка
-    const best = new Map();
-    for (const o of list) {
-        const k = o.carrier_id ? "id:" + o.carrier_id : "n:" + o.carrier.toLowerCase().trim();
-        if (!best.has(k) || o.price < best.get(k).price) best.set(k, o);
-    }
-    return [...best.values()].sort((a, b) => a.price - b.price).slice(0, 3);
-}
-
-async function paintBestBids(r) {
-    let box = document.getElementById("answerBestBids");
-    if (!box) {
-        box = document.createElement("div");
-        box.id = "answerBestBids";
-        box.className = "ans-best";
-        document.getElementById("answerOptions").before(box);
-    }
-    box.hidden = true;
-    const top = await bestBidsFor(r).catch(() => []);
-    if (!top.length || String(document.getElementById("answerRequestId").value) !== String(r.id)) return;
-    box.hidden = false;
-    box.innerHTML = `<div class="ans-best-head"><span><i class='bx bx-trending-down'></i> Найкращі ставки по запиту</span>
-            <button type="button" class="btn btn-primary ans-best-fill">Підставити ${top.length === 1 ? "" : top.length + " "}у варіанти</button></div>
-        <div class="ans-best-list">${top.map((o, i) => `<span class="ans-best-item"><b>${i + 1}) ${escapeHtml(o.priceText || formatPrice(o.price))} ${escapeHtml(o.currency)}</b> · ${escapeHtml(o.carrier || "—")}${o.date ? " · " + escapeHtml(formatDateOnly(o.date)) : ""} <small>${escapeHtml(o.src)}</small></span>`).join("")}</div>`;
-    box.querySelector(".ans-best-fill").onclick = () => {
-        const rows = [...document.querySelectorAll("#answerOptions .answer-option")];
-        const has = (o) => rows.some((row) => {
-            const c = row.querySelector(".ans-carrier");
-            return (o.carrier_id && c?.dataset.carrierId === String(o.carrier_id)) || (o.carrier && c?.value.trim().toLowerCase() === o.carrier.trim().toLowerCase());
-        });
-        let added = 0;
-        for (const o of top) {
-            if (has(o)) continue;
-            let row = rows.find((x) => !x.querySelector(".ans-price").value.trim() && !x.querySelector(".ans-carrier").value.trim());
-            if (!row) {
-                document.getElementById("answerOptions").insertAdjacentHTML("beforeend", offerFormRowHtml(rows.length + 1, {}));
-                row = document.querySelector("#answerOptions .answer-option:last-child");
-                rows.push(row);
-                syncOfferDateUI(row);
-            }
-            row.querySelector(".ans-price").value = o.priceText || String(o.price);
-            row.querySelector(".ans-currency").value = o.currency;
-            if (o.date) row.querySelector(".ans-date").value = String(o.date).slice(0, 10);
-            if (o.comment && !row.querySelector(".ans-comment").value) row.querySelector(".ans-comment").value = o.comment;
-            const c = row.querySelector(".ans-carrier");
-            c.value = o.carrier;
-            c.dataset.carrierId = o.carrier_id || "";
-            syncOfferDateUI(row);
-            added++;
-        }
-        box.querySelector(".ans-best-fill").textContent = added ? `Підставлено: ${added} ✓` : "Уже у варіантах ✓";
-    };
 }
 
 function closeAnswerModal() {
@@ -3659,42 +3549,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 });
 
 /* ================================================================= *
- * КАРТКА ЗА РОЛЛЮ (загальний план, 14.12)                            *
- * Головне для ролі — одразу під деталями, решта нижче й згорнута     *
- * (поки людина сама не розгорне — далі пам'ятаємо її вибір).         *
- *  Sales:  відповіді логістів → повідомлення клієнту (Фурик) → чат;   *
- *  логіст: ставки перевізників → відповідь → цільова ставка → автопідбір. *
- * Керівник і адмін бачать картку як раніше.                          *
- * ================================================================= */
-const ROLE_LAYOUT = {
-    sales: { order: ["rq-details", "answer-section", "fr", "req-chat", "tr-section", "dp-section", "bd-section", "rq-people", "lead-in-request"], closed: ["tr-section", "dp-section", "bd-section", "rq-people"] },
-    logist: { order: ["rq-details", "bd-section", "answer-section", "tr-section", "dp-section", "fr", "req-chat", "rq-people", "lead-in-request"], closed: ["rq-people", "lead-in-request"] },
-};
-function roleLayoutKey() {
-    if (!currentStaff || hasRole(currentStaff, ["head", "admin"])) return null;
-    const s = hasRole(currentStaff, ["sales"]), l = hasRole(currentStaff, ["logist"]);
-    return s && !l ? "sales" : l && !s ? "logist" : null;
-}
-// ключі згортання — як у коді згортання нижче: id розділу, якщо є, інакше клас
-const SEC_KEY = { "tr-section": "targetRateBox", "dp-section": "dispatchBox", "bd-section": "bidsBox", fr: "furikHelp" };
-window.furaRoleClosed = () => (ROLE_LAYOUT[roleLayoutKey()]?.closed || []).map((c) => SEC_KEY[c] || c);
-function applyRoleLayout(body) {
-    const L = ROLE_LAYOUT[roleLayoutKey()];
-    if (!body || !L) return;
-    const secs = [...body.children];
-    const find = (cls) => secs.find((el) => el.classList?.contains(cls));
-    const map = document.getElementById("routeMapBox");
-    let after = body.querySelector(".card-header-block");
-    for (const cls of L.order) {
-        const el = find(cls);
-        if (!el) continue;
-        after ? after.after(el) : body.prepend(el);
-        after = el;
-        if (cls === "req-chat" && map) { after.after(map); after = map; } // карта — одразу за чатом
-    }
-}
-
-/* ================================================================= *
  * Розділи картки запиту згортаються кліком по заголовку              *
  * (що згорнули — пам'ятається для всіх запитів на цьому комп'ютері)  *
  * ================================================================= */
@@ -3704,9 +3558,6 @@ function applyRoleLayout(body) {
     const TITLES = ".card-section-title";
     const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { return {}; } };
     const save = (st) => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* без пам'яті */ } };
-    // розділи, які людина сама розгорнула, — більше не згортаємо за роллю
-    const loadOpened = () => { try { return JSON.parse(localStorage.getItem(KEY + "_open") || "{}") || {}; } catch (e) { return {}; } };
-    const saveOpened = (o) => { try { localStorage.setItem(KEY + "_open", JSON.stringify(o)); } catch (e) { /* без пам'яті */ } };
     const SKIP = new Set(["card-section", "rc-coll", "rc-collapsed"]);
     const secOf = (t) => t.closest(".card-section");
     const keyOf = (sec) => sec.id || [...sec.classList].find((c) => !SKIP.has(c)) || "";
@@ -3723,13 +3574,10 @@ function applyRoleLayout(body) {
         const body = document.querySelector(BODY);
         if (!body) return;
         const st = load();
-        const opened = loadOpened();
-        const roleClosed = new Set(window.furaRoleClosed?.() || []);
         body.querySelectorAll(TITLES).forEach((t) => {
             const sec = prep(t);
             if (!sec) return;
-            const k = keyOf(sec);
-            const want = k in st ? !!st[k] : !opened[k] && roleClosed.has(k);
+            const want = !!st[keyOf(sec)];
             if (sec.classList.contains("rc-collapsed") !== want) sec.classList.toggle("rc-collapsed", want);
         });
         paintAll();
@@ -3739,9 +3587,6 @@ function applyRoleLayout(body) {
         const st = load();
         if (on) st[keyOf(sec)] = 1; else delete st[keyOf(sec)];
         save(st);
-        const op = loadOpened();
-        if (on) delete op[keyOf(sec)]; else op[keyOf(sec)] = 1;
-        saveOpened(op);
         if (!on) setTimeout(() => window.dispatchEvent(new Event("resize")), 30); // карта перемальовується
     }
     document.addEventListener("click", (e) => {
