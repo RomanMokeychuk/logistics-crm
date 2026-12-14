@@ -1988,6 +1988,8 @@ function openRequestCard(id) {
 
     `;
 
+    applyRoleLayout(document.getElementById("requestCardBody"));
+
     document
         .querySelectorAll("#requestCardBody [data-choose]")
         .forEach((btn) =>
@@ -3657,6 +3659,42 @@ document.addEventListener("DOMContentLoaded", async () => {
 });
 
 /* ================================================================= *
+ * КАРТКА ЗА РОЛЛЮ (загальний план, 14.12)                            *
+ * Головне для ролі — одразу під деталями, решта нижче й згорнута     *
+ * (поки людина сама не розгорне — далі пам'ятаємо її вибір).         *
+ *  Sales:  відповіді логістів → повідомлення клієнту (Фурик) → чат;   *
+ *  логіст: ставки перевізників → відповідь → цільова ставка → автопідбір. *
+ * Керівник і адмін бачать картку як раніше.                          *
+ * ================================================================= */
+const ROLE_LAYOUT = {
+    sales: { order: ["rq-details", "answer-section", "fr", "req-chat", "tr-section", "dp-section", "bd-section", "rq-people", "lead-in-request"], closed: ["tr-section", "dp-section", "bd-section", "rq-people"] },
+    logist: { order: ["rq-details", "bd-section", "answer-section", "tr-section", "dp-section", "fr", "req-chat", "rq-people", "lead-in-request"], closed: ["rq-people", "lead-in-request"] },
+};
+function roleLayoutKey() {
+    if (!currentStaff || hasRole(currentStaff, ["head", "admin"])) return null;
+    const s = hasRole(currentStaff, ["sales"]), l = hasRole(currentStaff, ["logist"]);
+    return s && !l ? "sales" : l && !s ? "logist" : null;
+}
+// ключі згортання — як у коді згортання нижче: id розділу, якщо є, інакше клас
+const SEC_KEY = { "tr-section": "targetRateBox", "dp-section": "dispatchBox", "bd-section": "bidsBox", fr: "furikHelp" };
+window.furaRoleClosed = () => (ROLE_LAYOUT[roleLayoutKey()]?.closed || []).map((c) => SEC_KEY[c] || c);
+function applyRoleLayout(body) {
+    const L = ROLE_LAYOUT[roleLayoutKey()];
+    if (!body || !L) return;
+    const secs = [...body.children];
+    const find = (cls) => secs.find((el) => el.classList?.contains(cls));
+    const map = document.getElementById("routeMapBox");
+    let after = body.querySelector(".card-header-block");
+    for (const cls of L.order) {
+        const el = find(cls);
+        if (!el) continue;
+        after ? after.after(el) : body.prepend(el);
+        after = el;
+        if (cls === "req-chat" && map) { after.after(map); after = map; } // карта — одразу за чатом
+    }
+}
+
+/* ================================================================= *
  * Розділи картки запиту згортаються кліком по заголовку              *
  * (що згорнули — пам'ятається для всіх запитів на цьому комп'ютері)  *
  * ================================================================= */
@@ -3666,6 +3704,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     const TITLES = ".card-section-title";
     const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { return {}; } };
     const save = (st) => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* без пам'яті */ } };
+    // розділи, які людина сама розгорнула, — більше не згортаємо за роллю
+    const loadOpened = () => { try { return JSON.parse(localStorage.getItem(KEY + "_open") || "{}") || {}; } catch (e) { return {}; } };
+    const saveOpened = (o) => { try { localStorage.setItem(KEY + "_open", JSON.stringify(o)); } catch (e) { /* без пам'яті */ } };
     const SKIP = new Set(["card-section", "rc-coll", "rc-collapsed"]);
     const secOf = (t) => t.closest(".card-section");
     const keyOf = (sec) => sec.id || [...sec.classList].find((c) => !SKIP.has(c)) || "";
@@ -3682,10 +3723,13 @@ document.addEventListener("DOMContentLoaded", async () => {
         const body = document.querySelector(BODY);
         if (!body) return;
         const st = load();
+        const opened = loadOpened();
+        const roleClosed = new Set(window.furaRoleClosed?.() || []);
         body.querySelectorAll(TITLES).forEach((t) => {
             const sec = prep(t);
             if (!sec) return;
-            const want = !!st[keyOf(sec)];
+            const k = keyOf(sec);
+            const want = k in st ? !!st[k] : !opened[k] && roleClosed.has(k);
             if (sec.classList.contains("rc-collapsed") !== want) sec.classList.toggle("rc-collapsed", want);
         });
         paintAll();
@@ -3695,6 +3739,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         const st = load();
         if (on) st[keyOf(sec)] = 1; else delete st[keyOf(sec)];
         save(st);
+        const op = loadOpened();
+        if (on) delete op[keyOf(sec)]; else op[keyOf(sec)] = 1;
+        saveOpened(op);
         if (!on) setTimeout(() => window.dispatchEvent(new Event("resize")), 30); // карта перемальовується
     }
     document.addEventListener("click", (e) => {
