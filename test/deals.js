@@ -142,7 +142,7 @@ async function loadStaff(session) {
 }
 
 async function loadDeals() {
-    const { data, error } = await sbClient.from("deals").select("*").order("number", { ascending: false });
+    const { data, error } = await window.furaAll(() => sbClient.from("deals").select("*").order("number", { ascending: false }).order("id"));
     if (error) {
         tableBody.innerHTML = `<tr><td colspan="11" class="empty-row">Помилка завантаження: ${escapeHtml(error.message)}<br>Можливо, ще не виконано deals.sql у Supabase.</td></tr>`;
         return;

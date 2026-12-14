@@ -6,6 +6,20 @@ window.FURA_CFG = {
         "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InByYmZzY3dtZW1zaHdpZ2lmdGhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA0MjA4MzEsImV4cCI6MjEwNTk5NjgzMX0.3o4STZHL9hpamTCNofPemPTDWyWfR3xOK6TZnUXlWyE",
 };
 
+/* Усі рядки таблиці порціями по 1000: Supabase за один раз віддає не більше 1000 рядків,
+ * тож без цього після 1000 запитів чи угод старіші мовчки зникали зі списків і підсумків.
+ * build — функція, що щоразу будує новий запит (з order). Повертає { data, error }, як звичайний запит. */
+window.furaAll = async function (build, size = 1000) {
+    let all = [];
+    for (let from = 0; from < 300000; from += size) {
+        const { data, error } = await build().range(from, from + size - 1);
+        if (error) return { data: all.length ? all : null, error };
+        all = all.concat(data || []);
+        if (!data || data.length < size) break;
+    }
+    return { data: all, error: null };
+};
+
 /* Пауза у фоні: коли вкладка схована, періодичні перевірки (setInterval) виконуються не частіше
  * ніж раз на 5 хв — менше навантаження на базу, а сповіщення про пошту все одно приходять. */
 (function () {

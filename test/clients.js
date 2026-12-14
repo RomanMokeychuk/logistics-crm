@@ -150,11 +150,12 @@ async function loadStaff(session) {
 async function loadClients() {
     const [{ data: leads, error }, { data: deals }] = await Promise.all([
         // leads_dir — усі клієнти, але контакти й реквізити чужих приховані (leads_access.sql)
-        sbClient.from("leads_dir").select("*").order("name").then(async (r) => (r.error ? await sbClient.from("leads").select("*").order("name") : r)),
-        sbClient
+        window.furaAll(() => sbClient.from("leads_dir").select("*").order("name").order("id")).then(async (r) => (r.error ? await window.furaAll(() => sbClient.from("leads").select("*").order("name").order("id")) : r)),
+        window.furaAll(() => sbClient
             .from("deals")
             .select("id, number, lead_id, client, created_at, load_country, load_address, unload_country, unload_address, load_date_plan, load_date, unload_date, carrier_name, carrier_id, carrier_edrpou, truck_plate, services, paid_by_client")
-            .order("number", { ascending: false }),
+            .order("number", { ascending: false })
+            .order("id")),
     ]);
     if (error) {
         $("clientsTableBody").innerHTML = `<tr><td colspan="7" class="empty-row">Помилка завантаження: ${e(error.message)}</td></tr>`;

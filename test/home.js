@@ -68,8 +68,8 @@ async function renderHome(session) {
 
     // Лічильники (кожен бачить тільки те, що йому доступно)
     const [{ data: reqs }, { data: leads }] = await Promise.all([
-        sbClient.from("requests").select("id, status, created_at, sales_id, logistician_ids, logistician_id, answers"),
-        sbClient.from("leads").select("id, status, sales_id, next_contact"),
+        window.furaAll(() => sbClient.from("requests").select("id, status, created_at, sales_id, logistician_ids, logistician_id, answers").order("id")),
+        window.furaAll(() => sbClient.from("leads").select("id, status, sales_id, next_contact").order("id")),
     ]);
     const myId = String(me?.id || "");
     // Контейнерний відділ: лічильники лише по людях свого відділу

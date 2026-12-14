@@ -793,10 +793,11 @@ function renderTypePicker(selected) {
 
 async function loadRequests() {
     restoreReqView();
-    const { data, error } = await sbClient
+    const { data, error } = await window.furaAll(() => sbClient
         .from("requests")
         .select("*")
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false })
+        .order("id"));
 
     if (error) {
         console.error("Помилка завантаження запитів:", error);
