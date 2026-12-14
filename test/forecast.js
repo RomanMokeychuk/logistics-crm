@@ -76,7 +76,20 @@ const FC = (() => {
     const LAST_KEY = "fura_radar_last";
 
     /* ---------- Дані ---------- */
-    async function pageAll(build, max = 20000) {
+    async function radarFetchAll(build) {
+    const rows = [];
+    for (let offset = 0; ; offset += 1000) {
+      const { data, error } = await build()
+        .order("id", { ascending: true })
+        .range(offset, offset + 999);
+      if (error) throw error;
+      rows.push(...(data || []));
+      if (!data || data.length < 1000) break;
+    }
+    return rows;
+  }
+
+  async function pageAll(build, max = 20000) {
         const out = [];
         for (let from = 0; from < max; from += 1000) {
             const { data, error } = await build().range(from, from + 999);
@@ -145,7 +158,7 @@ const FC = (() => {
         const forms = [...new Set(codes.flatMap((c) => [c, c.padStart(8, "0")]))];
         $("#fcRows").innerHTML = `<div class="fc-empty">Машин: ${trucks.length}. Завантажую митні дані й картки перевізників…</div>`;
         const [routes, carriers] = await Promise.all([
-            inChunks(forms, 150, async (part) => {
+            inChunks(forms, 300, async (part) => {
                 const fetchRoutes = async (cols) => {
           const rows = [];
           for (let offset = 0; ; offset += 1000) {
@@ -174,9 +187,9 @@ const FC = (() => {
           );
         }
             }),
-            inChunks(forms, 150, async (part) => (await sbClient.from("carriers")
+            inChunks(forms, 300, async (part) => radarFetchAll(() => sbClient.from("carriers")
                 .select("id, name, edrpou, phone_1, phone_2, contact_person_1, contact_person_2, region_ukr, city, destinations, logo_url, trailer_type, volume, tonnage, fleet_params, profile_url, extra_contacts, group_id")
-                .in("edrpou", part)).data || []),
+                .in("edrpou", part))),
         ]);
         const R = new Map();
         routes.forEach((r) => { const k = keyCode(r.edrpou); (R.get(k) || R.set(k, []).get(k)).push(r); });
@@ -185,7 +198,7 @@ const FC = (() => {
         const gids = [...new Set(carriers.map((c) => c.group_id).filter(Boolean))];
         GROUP = new Map();
         await inChunks(gids, 150, async (part) => {
-            const { data } = await sbClient.from("carriers").select("id, name, edrpou, group_id, phone_1, phone_2, contact_person_1, contact_person_2, extra_contacts").in("group_id", part);
+            const data = await radarFetchAll(() => sbClient.from("carriers").select("id, name, edrpou, group_id, phone_1, phone_2, contact_person_1, contact_person_2, extra_contacts").in("group_id", part));
             (data || []).forEach((m) => (GROUP.get(m.group_id) || GROUP.set(m.group_id, []).get(m.group_id)).push(m));
             return [];
         });
