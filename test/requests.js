@@ -2021,6 +2021,7 @@ function openRequestCard(id) {
     window.furaBids?.mount(r); // ставки перевізників (bids.js)
     window.furaTargetRate?.mount(r); // цільова ставка: логісти + Lardi (target-rate.js)
     window.furaDispatch?.mount(r); // автопідбір перевізника (dispatch.js)
+    mountDealBar(r); // «Створити угоду» або посилання на вже створену
     window.furikReply?.mount(r); // Фурик підкаже: ціни логісту, відповідь клієнту Sales (furik-reply.js)
 
     // Карта маршруту (route-map.js)
@@ -2623,7 +2624,29 @@ function answerSectionHtml(r) {
                 </button>
             </div>
             ${blocksHtml}
+            ${dealBarHtml(r)}
         </div>`;
+}
+
+// Після вибору — одна кнопка «Створити угоду»: угода заповнюється із запиту (загальний план, 14.12).
+// Якщо угода вже є — замість кнопки посилання на неї (перевіряємо в mountDealBar).
+function dealBarHtml(r) {
+    if (!isChosen(r) || r.status === STATUS_REFUSED) return "";
+    const mineLogist = currentStaff && String(r.logistician_id || "") === String(currentStaff.id);
+    if (!canSalesAct(r) && !mineLogist) return "";
+    return `<div class="rq-deal-bar" id="rqDealBar">
+        <span class="rq-deal-note">Варіант обрано. Угода заповниться сама: клієнт, маршрут, вантаж, перевізник, ціна, дата подачі.</span>
+        <a class="btn btn-primary rq-deal-btn" href="deals.html?new=1&request=${encodeURIComponent(r.id)}"><i class='bx bx-file'></i> Створити угоду</a>
+    </div>`;
+}
+async function mountDealBar(r) {
+    const bar = document.getElementById("rqDealBar");
+    if (!bar) return;
+    const { data, error } = await sbClient.from("deals").select("id, number").eq("request_id", r.id).limit(1);
+    if (error || !data?.length || String(currentCardRequestId) !== String(r.id)) return;
+    bar.classList.add("has-deal");
+    bar.innerHTML = `<span class="rq-deal-note"><i class='bx bx-check-circle'></i> Угоду створено</span>
+        <a class="btn btn-secondary rq-deal-btn" href="deals.html?open=${encodeURIComponent(data[0].id)}">Угода № ${escapeHtml(data[0].number)} →</a>`;
 }
 
 // Sales обирає пропозицію логіста → статус "Пошук авто"
