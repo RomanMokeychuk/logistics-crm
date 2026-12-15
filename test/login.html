@@ -51,7 +51,21 @@
                 text-align: center;
             }
         </style>
-        <script>/* Новий вхід — очищаємо локальну пам'ять FURA */try{indexedDB.deleteDatabase("fura-test-cache");sessionStorage.removeItem("fura_test_sb");sessionStorage.removeItem("fura_test_me");}catch(e){}</script>
+        <script>
+window.furaCacheReset = new Promise((resolve) => {
+    try {
+        sessionStorage.removeItem("fura_test_sb");
+        sessionStorage.removeItem("fura_test_me");
+        if (!window.indexedDB) return resolve(true);
+        const req = indexedDB.deleteDatabase("fura-test-cache");
+        req.onsuccess = () => resolve(true);
+        req.onerror = () => resolve(false);
+        req.onblocked = () => resolve(false);
+    } catch (e) {
+        resolve(false);
+    }
+});
+</script>
     </head>
     <body>
         <div class="auth-card">
@@ -132,6 +146,11 @@
             loginForm.addEventListener("submit", async (e) => {
                 e.preventDefault();
                 authError.textContent = "";
+
+                if (!(await window.furaCacheReset)) {
+                    authError.textContent = "Закрийте інші вкладки тестової FURA та оновіть сторінку.";
+                    return;
+                }
 
                 const { data, error } = await sbClient.auth.signInWithPassword({
                     email: authEmail.value,
