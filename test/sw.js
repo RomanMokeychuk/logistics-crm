@@ -24,6 +24,25 @@ self.addEventListener("fetch", (e) => {
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 
+function safeNotificationUrl(value) {
+    const scope = new URL(self.registration.scope);
+    const fallback = new URL("home.html", scope).href;
+
+    try {
+        const url = new URL(value || "home.html", scope);
+
+        if (url.origin !== scope.origin) return fallback;
+        if (!url.pathname.startsWith(scope.pathname)) return fallback;
+        if (!["http:", "https:"].includes(url.protocol)) return fallback;
+        if (url.username || url.password) return fallback;
+        if (/%2f|%5c|%2e/i.test(url.pathname)) return fallback;
+
+        return url.href;
+    } catch (_) {
+        return fallback;
+    }
+}
+
 self.addEventListener("push", (e) => {
     let d = {};
     try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: "FURA", body: e.data ? e.data.text() : "" }; }
@@ -33,13 +52,13 @@ self.addEventListener("push", (e) => {
         badge: "icon-192.png",
         tag: d.tag || undefined,
         renotify: !!d.tag,
-        data: { url: d.url || "home.html" },
+        data: { url: safeNotificationUrl(d.url) },
     }));
 });
 
 self.addEventListener("notificationclick", (e) => {
     e.notification.close();
-    const url = new URL(e.notification.data?.url || "home.html", self.registration.scope).href;
+    const url = safeNotificationUrl(e.notification.data?.url);
     e.waitUntil((async () => {
         const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
         // лише головне вікно FURA, не вбудоване (картка перевізника в «Черзі» — це iframe; туди пошту відкривати не можна)
