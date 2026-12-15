@@ -2328,7 +2328,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const mb = (n) => (n / 1048576).toFixed(1).replace(".", ",") + " МБ";
     /* ---------- Кеш вкладень у браузері: вдруге файл відкривається миттєво, без пошти ---------- *
      * Лише на цьому комп'ютері й лише для власника скриньки (ключ містить id користувача). Живе 30 днів. */
-    const FC_NAME = "fura-mail-files-v1", FC_MAX = 25 * 1048576, FC_DAYS = 30;
+    const FC_NAME = "fura-test-mail-files-v1", FC_MAX = 25 * 1048576, FC_DAYS = 30;
     let FC_USER = "";
     async function fcUser() {
         if (FC_USER) return FC_USER;

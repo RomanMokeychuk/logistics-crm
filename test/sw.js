@@ -1,11 +1,12 @@
 /* FURA — фоновий помічник браузера: сповіщення + кеш файлів із версією (?v=…).
  * Сторінки (HTML) і дані завжди свіжі з мережі; кешуються лише JS/CSS/картинки з номером версії —
  * при оновленні номер змінюється, і береться новий файл. */
-const STATIC = "fura-static-v1";
+const STATIC = "fura-test-static-v2";
 self.addEventListener("fetch", (e) => {
     const req = e.request;
     if (req.method !== "GET") return;
     const u = new URL(req.url);
+    if (!u.href.startsWith(self.registration.scope)) return;
     if (u.origin !== self.location.origin || !u.searchParams.has("v") || !/\.(js|css|png|svg|ico|webp|jpg)$/i.test(u.pathname)) return;
     e.respondWith((async () => {
         const cache = await caches.open(STATIC);
