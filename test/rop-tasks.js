@@ -115,7 +115,9 @@
         } = await sbClient.auth.getSession();
         if (!session) return;
         const email = (session.user?.email || "").toLowerCase();
-        const { data } = await sbClient.from("staff").select("id, full_name, email, role, roles").ilike("email", email).limit(1);
+        const { data } = await (typeof window.furaHomeStaff === "function"
+            ? window.furaHomeStaff(sbClient, session)
+            : sbClient.from("staff").select("id, full_name, email, role, roles").ilike("email", email).limit(1));
         me = data?.[0] || null;
         boss = rolesOf(me).some((r) => r === "head" || r === "admin");
         await load();

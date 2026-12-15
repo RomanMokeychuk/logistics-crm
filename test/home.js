@@ -48,7 +48,11 @@ function quickCard({ href, onclick, icon, color, title, sub, count, countTone })
 
 async function renderHome(session) {
     const email = (session.user?.email || "").toLowerCase();
-    const { data: staff } = await sbClient.from("staff").select("*");
+    const [{ data: staff }, { data: reqs }, { data: leads }] = await Promise.all([
+        sbClient.from("staff").select("id, full_name, email, role, roles"),
+        sbClient.from("requests").select("id, status, created_at, sales_id, logistician_ids, logistician_id, answers"),
+        sbClient.from("leads").select("id, status, sales_id, next_contact"),
+    ]);
     const me = (staff || []).find((s) => (s.email || "").toLowerCase() === email) || null;
     const roles = rolesOf(me);
     const isBoss = roles.includes("admin") || roles.includes("head");
@@ -67,10 +71,7 @@ async function renderHome(session) {
     document.getElementById("homeDate").textContent = dateText.charAt(0).toUpperCase() + dateText.slice(1);
 
     // Лічильники (кожен бачить тільки те, що йому доступно)
-    const [{ data: reqs }, { data: leads }] = await Promise.all([
-        sbClient.from("requests").select("id, status, created_at, sales_id, logistician_ids, logistician_id, answers"),
-        sbClient.from("leads").select("id, status, sales_id, next_contact"),
-    ]);
+
     const myId = String(me?.id || "");
     // Контейнерний відділ: лічильники лише по людях свого відділу
     const cont = window.furaDept?.(roles) === "cont";
@@ -193,3 +194,30 @@ document.addEventListener("DOMContentLoaded", async () => {
     // Новий запит / відповідь логіста — лічильники оновлюються самі (notify.js)
     window.furaOnRequestsChanged = () => renderHome(session);
 });
+
+
+// FURA TEST: deduplicate concurrent staff requests.
+(() => {
+    const pending = new Map();
+
+    window.furaHomeStaff = function(client, session) {
+        const email = (session?.user?.email || "").toLowerCase();
+        const key = session?.user?.id;
+
+        if (!key || !email) {
+            return Promise.resolve({ data: [] });
+        }
+
+        if (pending.has(key)) return pending.get(key);
+
+        const task = Promise.resolve(
+            client.from("staff")
+                .select("id, full_name, email, role, roles")
+                .ilike("email", email)
+                .limit(1)
+        ).finally(() => pending.delete(key));
+
+        pending.set(key, task);
+        return task;
+    };
+})();
