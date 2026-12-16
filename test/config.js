@@ -6,6 +6,28 @@ window.FURA_CFG = {
         "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InByYmZzY3dtZW1zaHdpZ2lmdGhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA0MjA4MzEsImV4cCI6MjEwNTk5NjgzMX0.3o4STZHL9hpamTCNofPemPTDWyWfR3xOK6TZnUXlWyE",
 };
 
+/* FURA TEST — усі розділи відкриваються всередині робочого простору (вкладки без перезавантаження).
+ * Звичайна сторінка, відкрита напряму (закладка, посилання, нова вкладка браузера), одразу
+ * переходить у workspace.html з цим розділом. Вимкнути для сесії: додати ?classic=1 до адреси. */
+(function () {
+    try {
+        if (window.top !== window.self) return; // уже всередині робочого простору / вікна картки
+        const m = location.pathname.match(/\/test\/([a-z][a-z0-9-]*\.html)?$/);
+        if (!m) return;
+        const page = m[1] || "home.html";
+        const SECTIONS = ["home.html", "requests.html", "notebook.html", "deals.html", "mail.html", "containers.html",
+            "leads.html", "clients.html", "carriers.html", "echerha.html", "lardi.html", "lardi-trucks.html",
+            "forecast.html", "dispatch.html", "reports.html", "staff.html", "rop.html", "comms.html", "trips.html",
+            "guide.html", "translate.html", "sales-agent.html"];
+        const q = new URLSearchParams(location.search);
+        if (q.get("classic") === "1") { sessionStorage.setItem("fura_test_classic", "1"); return; }
+        if (sessionStorage.getItem("fura_test_classic") === "1" || !SECTIONS.includes(page) || q.has("embed")) return;
+        const section = page + location.search + location.hash;
+        location.replace("workspace.html" + (section === "home.html" ? "" : "?section=" + encodeURIComponent(section)));
+        document.documentElement.style.visibility = "hidden"; // не блимати старою сторінкою
+    } catch (e) { /* без переходу */ }
+})();
+
 /* Пауза у фоні: коли вкладка схована, періодичні перевірки (setInterval) виконуються не частіше
  * ніж раз на 5 хв — менше навантаження на базу, а сповіщення про пошту все одно приходять. */
 (function () {

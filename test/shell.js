@@ -187,7 +187,7 @@
         let inside = false;
 
         const peek = (on) => {
-            if (window.FuraWorkspace) return; // expand only by explicit toggle in live workspace
+            return; // FURA TEST: меню розгортається лише кнопкою й зсуває вміст — не перекриває верхню панель
             clearTimeout(peekT);
             peekT = setTimeout(() => {
                 const sidebar = document.querySelector(".fura-sidebar");
@@ -398,20 +398,20 @@
                         let open = !!child;
                         try { open = open || localStorage.getItem("fura_test_nav_open_v4_" + it.key) === "1"; } catch (e) { /* без пам'яті */ }
                         const subs = it.children.map((c) =>
-                            `<a href="${c.href}" class="fura-nav-item fura-nav-subitem${c.href === page ? " active" : ""}"><i class="bx ${c.icon}"></i><span>${c.label}</span></a>`).join("");
+                            `<a href="${c.href}" class="fura-nav-item fura-nav-subitem${c.href === page ? " active" : ""}" title="${c.label}"><i class="bx ${c.icon}"></i><span>${c.label}</span></a>`).join("");
                         return `<div class="fura-nav-branch${open ? " open" : ""}${child ? " has-active" : ""}" data-branch="${it.key}">
-                            <a href="#" class="fura-nav-item fura-nav-parent" data-branch-toggle="${it.key}"><i class="bx ${it.icon}"></i><span>${it.label}</span><i class="bx bx-chevron-down fura-nav-caret"></i></a>
+                            <a href="#" class="fura-nav-item fura-nav-parent" data-branch-toggle="${it.key}" title="${it.label}"><i class="bx ${it.icon}"></i><span>${it.label}</span><i class="bx bx-chevron-down fura-nav-caret"></i></a>
                             <div class="fura-nav-sub">${subs}</div></div>`;
                     }
                     const active = it.href === page;
                     if (active) activeLabel = it.label;
                     if (it.href === "#shlyah") {
-                        return `<a href="#" class="fura-nav-item" data-shlyah="1"><i class="bx ${it.icon}"></i><span>${it.label}</span></a>`;
+                        return `<a href="#" class="fura-nav-item" data-shlyah="1" title="${it.label}"><i class="bx ${it.icon}"></i><span>${it.label}</span></a>`;
                     }
                     const ico = it.svg ? ICONS[it.svg] : `<i class="bx ${it.icon}"></i>`;
                     // Пункти лише для певних ролей — сховані, доки fillUser() не дізнається ролі
                     const only = it.only ? ` data-only="${it.only.join(",")}" hidden` : "";
-                    return `<a href="${it.href}" class="fura-nav-item${active ? " active" : ""}"${only}>${ico}<span>${it.label}</span></a>`;
+                    return `<a href="${it.href}" class="fura-nav-item${active ? " active" : ""}"${only} title="${it.label}">${ico}<span>${it.label}</span></a>`;
                 })
                 .join("");
             // Групи «Довідники» і «Система» за замовчуванням згорнуті; клік по назві — розгорнути/згорнути (пам'ятаємо)

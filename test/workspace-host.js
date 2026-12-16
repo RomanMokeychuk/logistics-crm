@@ -212,11 +212,12 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
     function firstOpen() {
         if (!configured || !authUser || authUser !== owner || locked || ended || active) return;
         const requested = new URLSearchParams(location.search).get("section");
-        const initial = route(allowed.has(requested) ? requested : "home.html");
+        // section may carry a record query (requests.html?open=…), e.g. after a redirect from a plain page
+        const initial = (requested && route(requested)) || route("home.html");
         if (!initial) { notice("Немає доступних розділів."); return; }
         // Restored entries open lazily. Never preload all sections.
-        const keep = [...new Set([initial.page, ...stored()])];
-        for (const page of keep) add(route(page));
+        add(initial);
+        for (const page of stored()) if (page !== initial.key) add(route(page));
         activate(initial.key);
     }
     function configure(userId, department, menu) {
