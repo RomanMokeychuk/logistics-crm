@@ -1881,23 +1881,23 @@ html:not(.fura-embed) body.fw-workspace-host .main-content > .fura-topbar:has(> 
     padding-bottom: 0 !important;
 }
 
-html body.fw-workspace-host .fura-topbar .fw-worktab {
+html body:is(.fw-workspace-host, :not(.fw-workspace-host)) .fura-topbar .fw-worktab {
     height: 43px;
     min-width: 126px;
     max-width: 185px;
     border-radius: 13px 13px 0 0;
 }
 
-html body.fw-workspace-host .fura-topbar .fw-worktab.is-current {
+html body:is(.fw-workspace-host, :not(.fw-workspace-host)) .fura-topbar .fw-worktab.is-current {
     background: var(--fw-bg,#eceef2);
     box-shadow: inset 0 2px 0 var(--fw-gold,#d6b36a);
 }
 
-html body.fw-workspace-host .fura-topbar .fw-worktab.is-current .fw-worktab-close {
+html body:is(.fw-workspace-host, :not(.fw-workspace-host)) .fura-topbar .fw-worktab.is-current .fw-worktab-close {
     background: #17212b0d;
 }
 
-html body.fw-workspace-host .fura-topbar .fw-worktabs {
+html body:is(.fw-workspace-host, :not(.fw-workspace-host)) .fura-topbar .fw-worktabs {
     height: 45px;
     min-height: 45px;
 }
@@ -1911,13 +1911,14 @@ html body.fw-workspace-host .fura-topbar .fw-worktabs {
 }
 
 
-html body.fw-workspace-host .fura-topbar > .fw-worktabs {
+/* Вкладки зі скошеним краєм — однаково і в робочому просторі, і на звичайних сторінках */
+html body:is(.fw-workspace-host, :not(.fw-workspace-host)) .fura-topbar > .fw-worktabs {
     padding-inline: 3px;
     gap: 2px;
     --fw-tab-cut: 12px;
 }
 
-html body.fw-workspace-host .fura-topbar > .fw-worktabs .fw-worktab {
+html body:is(.fw-workspace-host, :not(.fw-workspace-host)) .fura-topbar > .fw-worktabs .fw-worktab {
     position: relative;
     isolation: isolate;
     background: transparent !important;
@@ -1932,7 +1933,7 @@ html body.fw-workspace-host .fura-topbar > .fw-worktabs .fw-worktab {
     gap: 0;
 }
 
-html body.fw-workspace-host .fura-topbar > .fw-worktabs .fw-worktab::before {
+html body:is(.fw-workspace-host, :not(.fw-workspace-host)) .fura-topbar > .fw-worktabs .fw-worktab::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -1942,16 +1943,16 @@ html body.fw-workspace-host .fura-topbar > .fw-worktabs .fw-worktab::before {
     clip-path: polygon(0 6px, 6px 0, calc(100% - var(--fw-tab-cut)) 0, 100% 100%, 0 100%);
 }
 
-html body.fw-workspace-host .fura-topbar > .fw-worktabs .fw-worktab:not(.is-current):hover::before,
-html body.fw-workspace-host .fura-topbar > .fw-worktabs .fw-worktab:not(.is-current):focus-within::before {
+html body:is(.fw-workspace-host, :not(.fw-workspace-host)) .fura-topbar > .fw-worktabs .fw-worktab:not(.is-current):hover::before,
+html body:is(.fw-workspace-host, :not(.fw-workspace-host)) .fura-topbar > .fw-worktabs .fw-worktab:not(.is-current):focus-within::before {
     background: #283846;
 }
 
-html body.fw-workspace-host .fura-topbar > .fw-worktabs .fw-worktab.is-current::before {
+html body:is(.fw-workspace-host, :not(.fw-workspace-host)) .fura-topbar > .fw-worktabs .fw-worktab.is-current::before {
     background: linear-gradient(to bottom, var(--fw-gold,#d6b36a) 0 2px, var(--fw-bg,#eceef2) 2px 100%);
 }
 
-html body.fw-workspace-host .fura-topbar > .fw-worktabs .fw-worktab.is-current {
+html body:is(.fw-workspace-host, :not(.fw-workspace-host)) .fura-topbar > .fw-worktabs .fw-worktab.is-current {
     color: var(--fw-ink,#17212b);
     flex: 0 .55 186px !important;
     min-width: 106px !important;
@@ -1959,7 +1960,7 @@ html body.fw-workspace-host .fura-topbar > .fw-worktabs .fw-worktab.is-current {
     padding-inline-end: var(--fw-tab-cut) !important;
 }
 
-html body.fw-workspace-host .fura-topbar > .fw-worktabs .fw-worktab-close {
+html body:is(.fw-workspace-host, :not(.fw-workspace-host)) .fura-topbar > .fw-worktabs .fw-worktab-close {
     border-radius: 4px;
 }
 
@@ -2205,19 +2206,19 @@ html.fura-workspace-child body .carriers-tools #searchInput {
     display: block !important;
 }
 
-html body.fw-workspace-host .fura-topbar > .fw-worktabs .fw-worktab-link {
+html body:is(.fw-workspace-host, :not(.fw-workspace-host)) .fura-topbar > .fw-worktabs .fw-worktab-link {
     flex: 1 1 0;
     min-width: 0;
     gap: 5px;
     padding: 0 3px 0 6px !important;
 }
 
-html body.fw-workspace-host .fura-topbar > .fw-worktabs .fw-worktab-link i {
+html body:is(.fw-workspace-host, :not(.fw-workspace-host)) .fura-topbar > .fw-worktabs .fw-worktab-link i {
     flex: none;
     font-size: 16px;
 }
 
-html body.fw-workspace-host .fura-topbar > .fw-worktabs .fw-worktab-link span {
+html body:is(.fw-workspace-host, :not(.fw-workspace-host)) .fura-topbar > .fw-worktabs .fw-worktab-link span {
     display: block;
     min-width: 0;
     overflow: hidden;
@@ -2225,7 +2226,7 @@ html body.fw-workspace-host .fura-topbar > .fw-worktabs .fw-worktab-link span {
     white-space: nowrap;
 }
 
-html body.fw-workspace-host .fura-topbar > .fw-worktabs .fw-worktab-close {
+html body:is(.fw-workspace-host, :not(.fw-workspace-host)) .fura-topbar > .fw-worktabs .fw-worktab-close {
     flex: 0 0 22px;
     width: 22px;
     height: 25px;
