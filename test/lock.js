@@ -87,6 +87,7 @@
 
     /* ---------------- Екран блокування ---------------- */
     function showOverlay(html) {
+        window.FuraWorkspace?.setLocked(true);
         if (!overlay) {
             overlay = document.createElement("div");
             overlay.className = "fura-lock";
@@ -111,6 +112,7 @@
             overlay.remove();
             overlay = null;
         }
+        window.FuraWorkspace?.setLocked(false);
     }
 
     async function signOutToLogin(resetPin) {
@@ -279,6 +281,7 @@
         if (error) {
             // pin.sql ще не виконано — не блокуємо роботу
             console.warn("FURA PIN: функції ще не створені в базі (pin.sql)", error.message);
+            if (window.FuraWorkspace) { showOverlay('<div class="fura-lock-title">Не вдалося перевірити PIN</div><p>Оновіть сторінку або відкрийте звичайну тестову CRM.</p><a href="home.html" target="_blank" rel="noopener">Звичайна FURA TEST ↗</a>'); return; }
             unlock();
             return;
         }

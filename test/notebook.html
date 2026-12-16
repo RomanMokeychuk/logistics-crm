@@ -28,10 +28,20 @@
         <link rel="stylesheet" href="theme.css?v=202611302205" />
         <link rel="stylesheet" href="notebook.css?v=12111430" />
         <link rel="stylesheet" href="design.css?v=202612030315" />
-    </head>
+
+<link rel="stylesheet" href="design-v2.css">
+    <link rel="stylesheet" href="workspace-v4.css?v=20261215-v4">
+    <link rel="stylesheet" href="workspace-v5.css?v=20261215-v5">
+    <link rel="stylesheet" href="workspace-v6.css?v=20261216-v6">
+    <link rel="stylesheet" href="workspace-v7.css?v=20261216-v7">
+    <link rel="stylesheet" href="workspace-v8.css?v=20261216-v8">
+    <link rel="stylesheet" href="workspace-v9.css?v=20261216-v9">
+    <link rel="stylesheet" href="workspace-v10.css?v=20261216-v10">
+    <link rel="stylesheet" href="workspace-v11.css?v=20261216-v11">
+</head>
     <body>
         <aside class="sidebar"></aside>
-        <script>/* FURA: меню з пам'яті вкладки — одразу, без «блимання» (shell.js потім оновить його) */try{var a=document.querySelector("aside.sidebar"),h=sessionStorage.getItem("fura_test_sb");if(a&&h&&innerWidth>900){a.innerHTML=h;a.classList.add("fura-sidebar");var p=(location.pathname.split("/").pop()||"home.html").toLowerCase();if(p.indexOf(".")<0)p+=".html";a.querySelectorAll(".fura-nav-item.active").forEach(function(x){x.classList.remove("active")});var l=a.querySelector('.fura-nav-item[href="'+p+'"]');if(l)l.classList.add("active");var n=a.querySelector(".fura-nav");if(n)n.scrollTop=+sessionStorage.getItem("fura_test_nav_scroll")||0}}catch(e){}</script>
+        <script>/* FURA: меню з пам'яті вкладки — одразу, без «блимання» (shell.js потім оновить його) */try{var a=document.querySelector("aside.sidebar"),h=sessionStorage.getItem("fura_test_sb_v4");if(a&&h&&innerWidth>900){a.innerHTML=h;a.classList.add("fura-sidebar");var p=(location.pathname.split("/").pop()||"home.html").toLowerCase();if(p.indexOf(".")<0)p+=".html";a.querySelectorAll(".fura-nav-item.active").forEach(function(x){x.classList.remove("active")});var l=a.querySelector('.fura-nav-item[href="'+p+'"]');if(l)l.classList.add("active");var n=a.querySelector(".fura-nav");if(n)n.scrollTop=+sessionStorage.getItem("fura_test_nav_scroll")||0}}catch(e){}</script>
 
         <button type="button" id="sidebarToggleBtn" class="sidebar-toggle-btn" onclick="toggleSidebar()" title="Сховати/показати бічну панель">
             <i class="bx bx-chevron-left"></i>
@@ -111,8 +121,8 @@
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
         <script src="address-suggest.js?v=12101030"></script>
     <script src="notebook.js?v=20261215110425"></script>
-        <script src="shell.js?v=20261215110425"></script>
+        <script src="shell.js?v=20261216-v10"></script>
         <script src="notify.js?v=12090811"></script>
-        <script src="lock.js?v=20261215110425"></script>
+        <script src="lock.js?v=20261216-v10"></script>
     </body>
 </html>

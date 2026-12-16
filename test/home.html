@@ -33,7 +33,16 @@
         <link rel="stylesheet" href="agents.css?v=202611302205" />
         <link rel="stylesheet" href="rop.css?v=202612081020" />
         <link rel="stylesheet" href="design.css?v=202612030315" />
-    </head>
+        <link rel="stylesheet" href="design-v2.css" />
+    <link rel="stylesheet" href="workspace-v4.css?v=20261215-v4">
+    <link rel="stylesheet" href="workspace-v5.css?v=20261215-v5">
+    <link rel="stylesheet" href="workspace-v6.css?v=20261216-v6">
+    <link rel="stylesheet" href="workspace-v7.css?v=20261216-v7">
+    <link rel="stylesheet" href="workspace-v8.css?v=20261216-v8">
+    <link rel="stylesheet" href="workspace-v9.css?v=20261216-v9">
+    <link rel="stylesheet" href="workspace-v10.css?v=20261216-v10">
+    <link rel="stylesheet" href="workspace-v11.css?v=20261216-v11">
+</head>
     <body>
         <aside class="sidebar">
             <a href="home.html" class="logo" title="Головна сторінка">
@@ -56,7 +65,7 @@
                 <a href="staff.html"><i class="bx bx-id-card"></i> Співробітники</a>
             </nav>
         </aside>
-        <script>/* FURA: меню з пам'яті вкладки — одразу, без «блимання» (shell.js потім оновить його) */try{var a=document.querySelector("aside.sidebar"),h=sessionStorage.getItem("fura_test_sb");if(a&&h&&innerWidth>900){a.innerHTML=h;a.classList.add("fura-sidebar");var p=(location.pathname.split("/").pop()||"home.html").toLowerCase();if(p.indexOf(".")<0)p+=".html";a.querySelectorAll(".fura-nav-item.active").forEach(function(x){x.classList.remove("active")});var l=a.querySelector('.fura-nav-item[href="'+p+'"]');if(l)l.classList.add("active");var n=a.querySelector(".fura-nav");if(n)n.scrollTop=+sessionStorage.getItem("fura_test_nav_scroll")||0}}catch(e){}</script>
+        <script>/* FURA: меню з пам'яті вкладки — одразу, без «блимання» (shell.js потім оновить його) */try{var a=document.querySelector("aside.sidebar"),h=sessionStorage.getItem("fura_test_sb_v4");if(a&&h&&innerWidth>900){a.innerHTML=h;a.classList.add("fura-sidebar");var p=(location.pathname.split("/").pop()||"home.html").toLowerCase();if(p.indexOf(".")<0)p+=".html";a.querySelectorAll(".fura-nav-item.active").forEach(function(x){x.classList.remove("active")});var l=a.querySelector('.fura-nav-item[href="'+p+'"]');if(l)l.classList.add("active");var n=a.querySelector(".fura-nav");if(n)n.scrollTop=+sessionStorage.getItem("fura_test_nav_scroll")||0}}catch(e){}</script>
 
         <button
             type="button"
@@ -72,7 +81,8 @@
                 <div class="home-hero-left">
                     <img class="home-company-logo" src="company-logo.svg" alt="Логотип компанії" />
                     <div>
-                        <h1 id="homeGreeting">Вітаємо у FURA</h1>
+                        <h1>Мої справи</h1>
+                        <div class="fw-greeting" id="homeGreeting">Вітаємо у FURA</div>
                         <div class="home-date" id="homeDate"></div>
                     </div>
                 </div>
@@ -82,17 +92,52 @@
             </header>
 
             <div class="home-scroll">
-                <!-- Задачі від AI-агента РОП (rop-tasks.js) -->
-                <section class="home-block" id="ropHomeBlock" hidden>
-                    <h2 class="home-h2"><i class="bx bx-task"></i> Задачі від РОПа <span class="ag-count" id="ropHomeCount"></span></h2>
-                    <div class="rop-home-list" id="ropHomeList"></div>
+                <section class="fw-daily-panel" aria-label="Активність сьогодні">
+                    <div class="fw-panel-header"><h2>Активність сьогодні</h2><a href="requests.html">Усі запити ↗</a></div>
+                    <div class="fw-metrics" id="fwDaily" aria-live="polite"><span class="fw-muted">Завантаження…</span></div>
                 </section>
+                <div class="fw-dashboard">
+                    <div class="fw-dashboard-main">
+                        <section class="fw-panel">
+                            <div class="fw-panel-header"><h2>Справи на сьогодні <span id="fwTaskCount" class="fw-count">…</span></h2><a href="requests.html">Усі запити ↗</a></div>
+                            <div class="fw-agenda" id="fwAgenda"><p class="fw-muted">Завантаження…</p></div>
+                        </section>
+                        <!-- Задачі від AI-агента РОП (rop-tasks.js) -->
+                        <section class="home-block" id="ropHomeBlock" hidden>
+                            <h2 class="home-h2"><i class="bx bx-task"></i> Задачі від РОПа <span class="ag-count" id="ropHomeCount"></span></h2>
+                            <div class="rop-home-list" id="ropHomeList"></div>
+                        </section>
+                        <section class="fw-panel" id="fwLoadPanel" hidden>
+                            <div class="fw-panel-header"><h2>Завантаження</h2><a href="deals.html">Усі угоди ↗</a></div>
+                            <div id="fwLoading" class="fw-loading"><p class="fw-muted">Завантаження…</p></div>
+                        </section>
+                    </div>
+                    <div class="fw-dashboard-side">
+                        <section class="fw-panel fw-dark-card">
+                            <div class="fw-panel-header"><h2>Запити в роботі</h2><a href="requests.html">Запити ↗</a></div>
+                            <div class="fw-dark-icon"><i class="bx bx-package"></i></div>
+                            <div id="fwWork" class="fw-big">—</div>
+                            <div class="fw-dark-note">Доступні вам запити</div>
+                            <div class="fw-dark-foot" id="fwWorkNote"></div>
+                        </section>
+                        <section class="fw-panel" id="fwMarginPanel" hidden>
+                            <div class="fw-panel-header"><h2>Прибуток · BAF</h2><a href="reports.html">Підсумки ↗</a></div>
+                            <div id="fwMargin" class="fw-big">—</div><p class="fw-muted">Доставлені угоди цього місяця з доступним фактичним прибутком (до 1000 записів)</p>
+                        </section>
+                        <section class="fw-panel" id="fwQueuePanel" hidden>
+                            <div class="fw-panel-header"><h2>Черга на кордоні</h2><a href="echerha.html">Черга ↗</a></div>
+                            <div id="fwQueue"><p class="fw-muted">Завантаження…</p></div>
+                        </section>
+                    </div>
+                </div>
 
                 <section class="home-block">
                     <h2 class="home-h2"><i class="bx bx-bolt-circle"></i> Швидкі команди</h2>
                     <div class="quick-grid" id="quickGrid"></div>
                 </section>
 
+                <details class="fw-more-links">
+                    <summary>Довідники та інструменти</summary>
                 <div class="home-sections">
                     <section class="home-section">
                         <h2 class="home-h2 hs-blue"><i class="bx bx-buildings"></i> Базис</h2>
@@ -118,6 +163,7 @@
                         <a href="https://t.me/fura_crm_bot" target="_blank" rel="noopener">Telegram-бот FURA</a>
                     </section>
                 </div>
+                </details>
             </div>
         </main>
 
@@ -170,11 +216,11 @@
         </div>
 
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-        <script src="home.js?v=20261215110425"></script>
+        <script src="home.js?v=20261216-v6"></script>
         <script src="rop-tasks.js?v=202611302205"></script>
-        <script src="shell.js?v=20261215110425"></script>
+        <script src="shell.js?v=20261216-v10"></script>
         <script src="notify.js?v=12090811"></script>
-        <script src="lock.js?v=20261215110425"></script>
+        <script src="lock.js?v=20261216-v10"></script>
             <script src="gd-logo.js?v=202611302205"></script>
     </body>
 </html>

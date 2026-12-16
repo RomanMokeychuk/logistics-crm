@@ -1,0 +1,73 @@
+/* FURA TEST V10 — stable host and full document panes. */
+html:has(body.fw-workspace-host),body.fw-workspace-host {
+    height:100%;overflow:hidden!important;
+}
+html:not(.fura-embed) body.fw-workspace-host > .main-content {
+    display:flex!important;flex-direction:column!important;
+    height:100vh!important;height:100dvh!important;min-height:0!important;
+    overflow:hidden!important;padding:0 18px 34px!important;box-sizing:border-box;
+}
+body.fw-workspace-host .fura-topbar {flex-shrink:0}
+body.fw-workspace-host .fw-live-stage {
+    position:relative;flex:1 1 0%;min-height:0;min-width:0;overflow:hidden;
+    background:var(--fw-bg,#eceef2);border-radius:0 0 14px 14px;
+}
+body.fw-workspace-host .fw-live-frame {
+    display:block;position:absolute;inset:0;width:100%;height:100%;border:0;
+    background:var(--fw-bg,#eceef2);visibility:hidden;pointer-events:none;
+}
+body.fw-workspace-host .fw-live-frame.is-active {visibility:visible;pointer-events:auto}
+body.fw-workspace-host .fw-live-stage.fw-live-locked {visibility:hidden!important;pointer-events:none!important}
+body.fw-workspace-host .fw-live-status {
+    position:absolute;left:50%;top:12px;transform:translateX(-50%);
+    z-index:20;max-width:90%;padding:12px 17px;border:1px solid var(--fw-line,#e1e5eb);
+    border-radius:12px;box-shadow:0 5px 18px #17212b15;background:#fff;color:#17212b;
+    font:600 13px/1.4 system-ui;text-align:center;pointer-events:none;
+}
+body.fw-workspace-host .fw-live-status[hidden] {display:none!important}
+body.fw-workspace-host .fura-lock {z-index:2147483647!important}
+/* Do not use fura-embed here: it hides normal page headers, trips and forms. */
+html.fura-workspace-child body > aside.sidebar,
+html.fura-workspace-child body > #sidebarToggleBtn,
+html.fura-workspace-child body > .fura-menu-backdrop,
+html.fura-workspace-child body > #furaTestBar,
+html.fura-workspace-child body > .fura-lock-btn {display:none!important}
+html.fura-workspace-child body {margin:0!important;padding:0!important;width:100%;background:var(--fw-bg,#eceef2)!important}
+html.fura-workspace-child body .main-content {
+    width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;
+    padding:0 2px 12px!important;box-sizing:border-box;
+}
+html.fura-workspace-child body .main-content > .fura-topbar {display:none!important}
+html.fura-workspace-child body .main-content > .top-bar {flex-shrink:0}
+@media(min-width:901px) {
+    html.fura-workspace-child,html.fura-workspace-child body {height:100%;overflow:hidden!important}
+    html.fura-workspace-child body .main-content {height:100vh!important;overflow:hidden}
+}
+@media(max-width:900px) {
+    html:not(.fura-embed) body.fw-workspace-host > .main-content {padding:0 8px 42px!important}
+    html.fura-workspace-child,html.fura-workspace-child body {height:auto!important;min-height:100%;overflow:auto!important}
+    html.fura-workspace-child body .main-content {height:auto!important;min-height:100vh;overflow:visible!important;padding:5px 4px 20px!important}
+}
+/* A single continuous tab strip: active tab merges with the content surface.
+   FURA's gold is reserved for navigation focus and actions. */
+html:not(.fura-embed) body.fw-workspace-host .main-content > .fura-topbar:has(> .fw-worktabs) {
+    margin-bottom:0!important;padding-bottom:0!important;
+}
+html body.fw-workspace-host .fura-topbar .fw-worktab {
+    height:43px;min-width:126px;max-width:185px;border-radius:13px 13px 0 0;
+}
+html body.fw-workspace-host .fura-topbar .fw-worktab.is-current {
+    background:var(--fw-bg,#eceef2);box-shadow:inset 0 2px 0 var(--fw-gold,#d6b36a);
+}
+html body.fw-workspace-host .fura-topbar .fw-worktab.is-current .fw-worktab-close {
+    background:#17212b0d;
+}
+html body.fw-workspace-host .fura-topbar .fw-worktabs {height:45px;min-height:45px}
+html.fura-workspace-child body .main-content {flex:1 1 100%!important}
+html.fura-workspace-child body .main-content > .top-bar {padding-top:12px}
+@media(min-width:901px) {
+  /* Do not change the host width on hover: expanding explicitly is stable. */
+  html:not(.fura-embed) body.fw-workspace-host.sidebar-collapsed .sidebar.fura-sidebar.sb-peek {
+    width:68px!important;min-width:68px!important;padding:15px 7px 12px!important;
+  }
+}

@@ -129,7 +129,7 @@ body.sidebar-collapsed .fura-sidebar:not(.sb-peek) .fura-online-item{justify-con
             if (status === "SUBSCRIBED") push(true);
         });
 
-        ["pointerdown", "keydown", "scroll", "mousemove"].forEach((ev) =>
+        ["pointerdown", "keydown", "scroll", "mousemove", "fura-workspace-activity"].forEach((ev) =>
             window.addEventListener(
                 ev,
                 () => {

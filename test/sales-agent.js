@@ -1487,6 +1487,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         return t.toDateString() === now.toDateString() ? t.toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" }) : t.toLocaleDateString("uk-UA", { day: "2-digit", month: "2-digit", year: t.getFullYear() === now.getFullYear() ? undefined : "2-digit" });
     };
     function needAccess(msg) {
+        hideMailOverview();
         $("mlList").innerHTML = `<p class="ag-empty">${escapeHtml(msg)}</p>`;
         $("mlFolders").innerHTML = "";
         $("mlRead").innerHTML = "";
@@ -1533,6 +1534,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     async function loadList() {
         if (ML.book) return;
+        ML.v8Loading = true;
+        paintMailOverview(null);
         const nF = ML.q ? ML.folders.filter((f) => f.kind !== "\\Trash").length : 1;
         $("mlList").innerHTML = skeleton(ML.q ? `Шукаю «${ML.q}» у ${nF} папках…` : "Завантажую листи…");
         // об'єднаний «Спам»: беремо з кожної папки і зливаємо за датою
@@ -1541,6 +1544,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const my = ++ML.seq;
         const res = await Promise.all(paths.map((fp) => api({ action: "mail_list", folder: fp, page: ML.page, q: ML.q, limit: 50 }).then((r) => (r.list || []).map((m) => ({ ...m, fp }))).catch(() => [])));
         if (my !== ML.seq) return; // уже шукаємо інше
+        ML.v8Loading = false;
         ML.list = res.flat().sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0)).slice(0, ML.q ? 100 : 50 * paths.length);
         renderList();
         prefetch();
@@ -1559,6 +1563,37 @@ document.addEventListener("DOMContentLoaded", async () => {
     const prefSave = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(PREF)); } catch (_) { /* */ } };
     ML.filt = "all"; ML.exp = new Set();
     const FILTS = [["all", "Усі"], ["unseen", "Непрочитані"], ["flagged", "⭐ Важливі"], ["att", "📎 З файлами"], ["crm", "🏢 Клієнти"]];
+    /* FURA TEST V8: only current loaded messages; no server aggregates. */
+    const mailOverview = document.getElementById("fwMailOverview");
+    function mailMetrics(messages) {
+        return { all: messages.length, unseen: messages.filter(m => !m.seen).length,
+            flagged: messages.filter(m => m.flagged).length, att: messages.filter(m => m.att).length };
+    }
+    function hideMailOverview() {
+        if (mailOverview) mailOverview.hidden = true;
+    }
+    function paintMailOverview(messages) {
+        if (!mailOverview || ML.book || document.body.classList.contains("sa-mail-connect")) { hideMailOverview(); return; }
+        mailOverview.hidden = false;
+        const metrics = messages ? mailMetrics(messages) : null;
+        mailOverview.querySelector(".fw-mail-scope").textContent = metrics
+            ? (ML.q ? "Завантажені результати пошуку" : "Завантажені листи · сторінка " + (ML.page + 1))
+            : "Завантаження листів…";
+        mailOverview.querySelectorAll("button[data-metric]").forEach(btn => {
+            const kind = btn.dataset.metric;
+            const value = metrics?.[kind];
+            btn.querySelector(".fw-mail-num").textContent = value == null ? "—" : String(value);
+            btn.disabled = !metrics;
+            btn.setAttribute("aria-pressed", String(ML.filt === kind));
+            btn.style.setProperty("--metric-pct", (metrics?.all ? Math.round(value / metrics.all * 100) : 0) + "%");
+        });
+    }
+    mailOverview?.addEventListener("click", e => {
+        const btn = e.target.closest("button[data-metric]");
+        if (!btn || btn.disabled || ML.book || ML.v8Loading) return;
+        const existing = $("mlList").querySelectorAll("button[data-filt]");
+        [...existing].find(b => b.dataset.filt === btn.dataset.metric)?.click();
+    });
     // тема без «Re: / Fwd: / AW: / RE[2]:» — щоб зібрати ланцюжок
     const thrKey = (subj) => {
         let t = String(subj || "").trim(), prev;
@@ -1620,6 +1655,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     ML.thread = (m) => (m ? ML.list.filter((x) => thrKey(x.subject) && thrKey(x.subject) === thrKey(m.subject)) : []);
     function renderList() {
+        paintMailOverview(ML.v8Loading ? null : ML.list);
         const isSent = kindOf(ML.folder) === "\\Sent";
         const fname = (ML.folders.find((f) => f.path === ML.folder) || {});
         const list = filtered();
@@ -1672,24 +1708,38 @@ document.addEventListener("DOMContentLoaded", async () => {
         } catch (_) { /* не критично */ } finally { prefetching = false; }
     }
     /* ---------- HTML листа в рамці на всю висоту (без власної прокрутки) ---------- */
-    const FRAME_CSS = "html,body{height:auto!important;min-height:0!important;max-height:none!important;overflow:hidden!important}body{font-family:Arial,sans-serif;font-size:14px;color:#222;margin:10px 12px;word-wrap:break-word}img{max-width:100%;height:auto}#__fw{overflow:hidden}";
+    const FRAME_CSS = "html,body{height:auto!important;min-height:0!important;max-height:none!important;overflow:auto!important}body{font-family:Arial,sans-serif;font-size:14px;color:#222;margin:10px 12px;word-wrap:break-word}img{max-width:100%;height:auto}#__fw{display:flow-root;overflow:visible!important;height:auto!important;min-height:0!important;max-height:none!important}";
     const frameDoc = (inner, isHtml) => `<base target="_blank"><style>${FRAME_CSS}${isHtml ? "" : "#__fw{white-space:pre-wrap}"}</style><div id="__fw">${inner}</div>`;
     function fitFrame(fr) {
-        let last = 0;
+        let last = 0, observer = null;
         const fit = () => {
-            try {
-                const w = fr.contentDocument.getElementById("__fw") || fr.contentDocument.body;
-                const h = Math.ceil(w.getBoundingClientRect().height) + 24;
-                if (Math.abs(h - last) > 2) { last = h; fr.style.height = Math.max(40, h) + "px"; }
-            } catch (_) { fr.style.height = "600px"; fr.removeAttribute("scrolling"); }
-        };
-        fr.onload = () => {
-            fit();
+            if (!fr.isConnected) { observer?.disconnect(); return; }
             try {
                 const d = fr.contentDocument;
-                d.querySelectorAll("img").forEach((im) => { if (!im.complete) im.addEventListener("load", fit, { once: true }); });
-                new ResizeObserver(fit).observe(d.getElementById("__fw") || d.body);
-            } catch (_) { /* */ }
+                const w = d.getElementById("__fw") || d.body;
+                const rect = w.getBoundingClientRect();
+                // Include overflow and late images, but not the iframe viewport itself:
+                // documentElement.scrollHeight could grow with each measurement.
+                const h = Math.max(40, Math.ceil(Math.max(rect.height, w.scrollHeight, w.offsetHeight) + Math.max(0, rect.top) + 14));
+                if (Math.abs(h - last) > 2) { last = h; fr.style.height = h + "px"; }
+                // Native scrolling is kept as a fallback for unusual HTML emails.
+                fr.removeAttribute("scrolling");
+            } catch (_) {
+                fr.style.height = "600px"; fr.removeAttribute("scrolling");
+            }
+        };
+        fr.onload = () => {
+            observer?.disconnect(); observer = null; last = 0;
+            fit();
+            requestAnimationFrame(fit);
+            try {
+                const d = fr.contentDocument;
+                d.querySelectorAll("img").forEach(im => {
+                    if (!im.complete) { im.addEventListener("load", fit, { once: true }); im.addEventListener("error", fit, { once: true }); }
+                });
+                observer = new ResizeObserver(fit);
+                observer.observe(d.getElementById("__fw") || d.body);
+            } catch (_) { /* Native scrollbar remains available. */ }
         };
     }
     // Відповідь без цитати попередніх листів (Outlook / Gmail / Apple Mail) — для стрічки переписки
@@ -1786,6 +1836,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         fp = fp || realPaths(ML.folder)[0];
         ML.open = { uid, fp };
         readMode(true);
+        $("mlRead").scrollTop = 0;
         renderList();
         const it = ML.list.find((x) => x.uid === uid && x.fp === fp);
         let m = MCACHE.get(ck(fp, uid));
@@ -2117,6 +2168,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
     // Підключити свою пошту: e-mail + пароль від неї (сервер для @grandarltd.com підставиться сам)
     async function connectForm() {
+        hideMailOverview();
         const { data } = await sbClient.auth.getSession();
         const login = data?.session?.user?.email || "";
         const dom = status?.mail_default_domain || "";
@@ -2758,6 +2810,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         return !q ? BOOK.list : BOOK.list.filter((c) => [c.email, c.name, c.company, c.position, c.phone, c.note, c.signature].join(" ").toLowerCase().includes(q));
     }
     function renderBookList() {
+        hideMailOverview();
         const list = bookFiltered();
         $("mlList").innerHTML = `<div class="sa-ml-head"><b>Адреси</b><span>${BOOK.list.length} контактів</span></div>
             <div class="sa-bk-bar"><input id="bkQ" type="search" placeholder="Пошук: e-mail, ім'я, компанія, телефон…" value="${escapeHtml(BOOK.q)}" /><button type="button" class="btn btn-primary" data-bk-new><i class="bx bx-plus"></i> Додати</button></div>
@@ -2788,6 +2841,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         $("bkForm").addEventListener("submit", (e) => { e.preventDefault(); saveBook(e.submitter || $("bkForm").querySelector('[type="submit"]')); });
     }
     async function openBook(pre) {
+        hideMailOverview();
         ML.book = true; ML.open = null;
         if (!BOOK.loaded) await BOOK.load().catch(() => {});
         if (pre) BOOK.sel = pre._new ? { ...pre } : pre;
@@ -2846,7 +2900,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     window.addEventListener("fura-draft-saved", () => { if (ML.loaded && !ML.book && kindOf(ML.folder) === "\\Drafts") loadList().catch(() => {}); });
     // нові листи — раз на 2 хвилини, коли пошта відкрита
     setInterval(() => {
-        if (!ML.loaded || ML.book || document.hidden || document.querySelector('.sa-panel[data-panel="mail"]').hidden) return;
+        if (!ML.loaded || ML.book || document.hidden || window.furaWorkspaceActive?.() === false || document.querySelector('.sa-panel[data-panel="mail"]').hidden) return;
         loadFolders().catch(() => {});
         if (!ML.page && !ML.q && realPaths(ML.folder).length === 1) {
             const fp = realPaths(ML.folder)[0];

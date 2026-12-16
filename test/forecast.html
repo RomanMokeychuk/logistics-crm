@@ -28,11 +28,36 @@
         <link rel="stylesheet" href="theme.css?v=202611302205" />
         <link rel="stylesheet" href="forecast.css?v=12101730" />
         <link rel="stylesheet" href="design.css?v=202612030315" />
-    </head>
+
+<link rel="stylesheet" href="design-v2.css">
+    <link rel="stylesheet" href="workspace-v4.css?v=20261215-v4">
+    <link rel="stylesheet" href="workspace-v5.css?v=20261215-v5">
+    <link rel="stylesheet" href="workspace-v6.css?v=20261216-v6">
+    <link rel="stylesheet" href="workspace-v7.css?v=20261216-v7">
+    <link rel="stylesheet" href="workspace-v8.css?v=20261216-v8">
+    <link rel="stylesheet" href="workspace-v9.css?v=20261216-v9">
+    <link rel="stylesheet" href="workspace-v10.css?v=20261216-v10">
+    <link rel="stylesheet" href="workspace-v11.css?v=20261216-v11">
+
+<style id="fura-radar-scroll-fix">
+@media (min-width: 901px) {
+  html.fura-workspace-child body main.main-content.fc-page {
+    display: block !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    overscroll-behavior-y: contain;
+    padding-bottom: 28px !important;
+  }
+}
+</style>
+</head>
     <body>
         <aside class="sidebar"></aside>
 
-        <script>/* FURA: меню з пам'яті вкладки — одразу, без «блимання» (shell.js потім оновить його) */try{var a=document.querySelector("aside.sidebar"),h=sessionStorage.getItem("fura_test_sb");if(a&&h&&innerWidth>900){a.innerHTML=h;a.classList.add("fura-sidebar");var p=(location.pathname.split("/").pop()||"home.html").toLowerCase();if(p.indexOf(".")<0)p+=".html";a.querySelectorAll(".fura-nav-item.active").forEach(function(x){x.classList.remove("active")});var l=a.querySelector('.fura-nav-item[href="'+p+'"]');if(l)l.classList.add("active");var n=a.querySelector(".fura-nav");if(n)n.scrollTop=+sessionStorage.getItem("fura_test_nav_scroll")||0}}catch(e){}</script>
+        <script>/* FURA: меню з пам'яті вкладки — одразу, без «блимання» (shell.js потім оновить його) */try{var a=document.querySelector("aside.sidebar"),h=sessionStorage.getItem("fura_test_sb_v4");if(a&&h&&innerWidth>900){a.innerHTML=h;a.classList.add("fura-sidebar");var p=(location.pathname.split("/").pop()||"home.html").toLowerCase();if(p.indexOf(".")<0)p+=".html";a.querySelectorAll(".fura-nav-item.active").forEach(function(x){x.classList.remove("active")});var l=a.querySelector('.fura-nav-item[href="'+p+'"]');if(l)l.classList.add("active");var n=a.querySelector(".fura-nav");if(n)n.scrollTop=+sessionStorage.getItem("fura_test_nav_scroll")||0}}catch(e){}</script>
 
         <button type="button" id="sidebarToggleBtn" class="sidebar-toggle-btn" onclick="toggleSidebar()" title="Сховати/показати бічну панель">
             <i class="bx bx-chevron-left"></i>
@@ -123,8 +148,8 @@
         <script src="fura-cache.js?v=20261215110425"></script>
     <script src="forecast.js?v=20261215110425"></script>
         <script src="request-match.js?v=12091721"></script>
-        <script src="shell.js?v=20261215110425"></script>
+        <script src="shell.js?v=20261216-v10"></script>
         <script src="notify.js?v=12091531"></script>
-        <script src="lock.js?v=20261215110425"></script>
+        <script src="lock.js?v=20261216-v10"></script>
     </body>
 </html>

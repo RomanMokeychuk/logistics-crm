@@ -37,24 +37,80 @@
     .nbc-pop iframe { flex: 1; width: 100%; border: 0; background: #faf7f0; }
     @media (max-width: 760px) { .nbc-pop { padding: 0; } .nbc-pop-box { border-radius: 0; } }
     .nbc-in { margin: 0 0 12px; position: static; width: auto; max-height: none; box-shadow: none; }
+    /* FURA TEST: місце праворуч резервується, а не залежить від ширини картки. */
+    #carrierCardOverlay.active.nbc-side-layout {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1340px) clamp(260px, 20vw, 320px);
+        justify-content: center;
+        align-content: center;
+        align-items: start;
+        gap: 12px;
+        padding: 20px !important;
+        box-sizing: border-box;
+    }
+    #carrierCardOverlay.active.nbc-side-layout > .carrier-card-modal {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        max-height: 90vh !important;
+        margin: 0 !important;
+        box-sizing: border-box;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+    #carrierCardOverlay.active.nbc-side-layout > #nbCardBox {
+        position: relative;
+        width: 100%;
+        min-width: 0;
+        max-height: 90vh;
+        box-sizing: border-box;
+        margin: 0;
+        overflow: auto;
+        overscroll-behavior: contain;
+        overflow-wrap: anywhere;
+        align-self: start;
+        z-index: 1;
+    }
+    #carrierCardOverlay.nbc-side-layout .carrier-card-topbar {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    #carrierCardOverlay.nbc-side-layout .carrier-card-actions {
+        flex: 1 1 640px;
+        flex-wrap: wrap;
+        row-gap: 6px;
+    }
+    @media (max-width: 1549px) {
+        #carrierCardOverlay.nbc-side-layout #carrierCardBody .card-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        }
+        #carrierCardOverlay.nbc-side-layout #carrierCardBody .cc-dirs.cc-wide > .card-row:nth-child(2) .card-row-value {
+            column-count: 2;
+        }
+    }
     `;
     document.head.appendChild(css);
 
-    function remove() { document.getElementById("nbCardBox")?.remove(); }
+    function remove() {
+        document.getElementById("nbCardBox")?.remove();
+        document.getElementById("carrierCardOverlay")?.classList.remove("nbc-side-layout");
+    }
     function place() {
-        const box = document.getElementById("nbCardBox"), m = document.querySelector("#carrierCardOverlay.active .carrier-card-modal");
-        if (!box || !m) return remove();
-        const r = m.getBoundingClientRect(), room = innerWidth - r.right - 16;
-        if (room >= 260) {
+        const box = document.getElementById("nbCardBox");
+        const overlay = document.getElementById("carrierCardOverlay");
+        const m = overlay?.querySelector(".carrier-card-modal");
+        if (!box || !m || !overlay.classList.contains("active")) return remove();
+
+        // Скидаємо координати старої плаваючої панелі.
+        box.style.left = box.style.top = box.style.width = "";
+        if (innerWidth >= 1120) {
             box.classList.remove("nbc-in");
-            if (box.parentElement !== document.body) document.body.appendChild(box);
-            box.style.left = r.right + 12 + "px";
-            box.style.width = Math.min(360, room - 12) + "px";
-            box.style.top = Math.max(16, r.top) + "px";
+            if (box.parentElement !== overlay) overlay.appendChild(box);
+            overlay.classList.add("nbc-side-layout");
         } else {
-            // вузький екран — панель усередині картки, одразу під шапкою
+            // На вузьких екранах зберігаємо доступний варіант під шапкою.
+            overlay.classList.remove("nbc-side-layout");
             box.classList.add("nbc-in");
-            box.style.left = box.style.top = box.style.width = "";
             const body = m.querySelector("#carrierCardBody");
             if (body && box.parentElement !== body) body.prepend(box);
         }

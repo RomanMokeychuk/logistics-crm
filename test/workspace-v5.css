@@ -1,0 +1,194 @@
+/* FURA TEST V5 — brand palette: 60% neutral / 30% navy / 10% gold.
+   A visual balance, not a literal pixel count. Semantic danger/success colours remain. */
+:root {
+  --fw-bg:#F4F6F9;
+  --fw-surface:#FFFFFF;
+  --fw-soft:#F4F6F9;
+  --fw-ink:#17212B;
+  --fw-navy:#17212B;
+  --fw-gold:#D6B36A;
+  --fw-muted:#647184;
+  --fw-line:#E2E7ED;
+  --fw-navy-hover:#263440;
+  --fw-nav-muted:#C0CAD4;
+  --fw-nav-line:#36434F;
+  --fw-gold-soft:#F8F0DD;
+  --fw-gold-hover:#E0C080;
+  --fw-radius:16px;
+}
+/* Navigation: the navy structural colour, with gold reserved for active actions. */
+html body .sidebar.fura-sidebar,html body.sidebar-collapsed .sidebar.fura-sidebar.sb-peek {
+  background:var(--fw-navy)!important;color:var(--fw-surface)!important;
+  border:1px solid var(--fw-navy)!important;box-shadow:0 5px 16px #17212b15!important;
+}
+html body .fura-sidebar .fura-brand {border-color:var(--fw-nav-line);margin-bottom:14px}
+html body .fura-sidebar .fura-brand-name {color:var(--fw-surface)!important}
+html body .fura-sidebar .fura-nav {scrollbar-color:#657381 transparent}
+html body .fura-sidebar .fura-nav-title {color:var(--fw-nav-muted)!important;font-size:11px!important;font-weight:600;letter-spacing:.025em!important}
+html body .fura-sidebar .fura-nav-item {
+  color:var(--fw-surface)!important;font-size:14px;font-weight:500;min-height:39px;
+}
+html body .fura-sidebar .fura-nav-item span:not(.fura-nav-badge),
+html body .fura-sidebar .fura-nav-item i,
+html body .fura-sidebar .fura-nav-item svg {color:var(--fw-surface)!important}
+html body .fura-sidebar .fura-nav-item:hover {background:var(--fw-navy-hover)!important}
+html body .fura-sidebar .fura-nav-item.active {background:var(--fw-gold)!important;color:var(--fw-navy)!important;border-color:var(--fw-gold)!important}
+html body .fura-sidebar .fura-nav-item.active span:not(.fura-nav-badge),
+html body .fura-sidebar .fura-nav-item.active i,
+html body .fura-sidebar .fura-nav-item.active svg {color:var(--fw-navy)!important}
+html body .fura-sidebar .fura-nav-item.active .fura-nav-badge:not(.nb-green) {background:var(--fw-navy)!important;color:var(--fw-surface)!important}
+html body .fura-sidebar .fura-nav-sub {border-color:var(--fw-nav-line)}
+html body .fura-sidebar .fura-user {border-color:var(--fw-nav-line)!important}
+html body .fura-sidebar .fura-user-name {color:var(--fw-surface)!important}
+html body .fura-sidebar .fura-user-roles {color:var(--fw-nav-muted)!important}
+html body .fura-sidebar .fura-avatar {background:var(--fw-gold)!important;color:var(--fw-navy)!important}
+html body .fura-sidebar .fura-logout,html body .fura-sidebar .fura-dept-sw {color:var(--fw-surface)!important}
+html body .fura-sidebar .fura-dept-sw {background:var(--fw-navy-hover)!important;border-color:var(--fw-nav-line)!important}
+html body #sidebarToggleBtn {background:var(--fw-gold)!important;color:var(--fw-navy)!important;border:1px solid var(--fw-gold)!important}
+html body .fura-sidebar .fura-nav-item:focus-visible {outline:2px solid var(--fw-gold);outline-offset:2px}
+html body .fura-sidebar .fura-nav-item.active:focus-visible {outline:2px solid var(--fw-surface)}
+/* Do not reveal hidden role-based links. */
+html body .fura-sidebar .fura-nav-item[hidden] {display:none!important}
+
+/* Top bar is a compact navy module; search stays light for high readability. */
+html body .fura-topbar {
+  background:var(--fw-navy)!important;color:var(--fw-surface)!important;
+  border-radius:14px!important;border:1px solid var(--fw-navy)!important;
+  overflow:visible!important;
+}
+html body .fura-topbar .fura-crumbs,
+html body .fura-topbar .fura-crumbs a,
+html body .fura-topbar .fura-crumbs b {color:var(--fw-surface)!important}
+html body .fura-topbar .fura-sep {color:var(--fw-nav-muted)}
+html body .fura-topbar .fura-nav-arrows button,
+html body .fura-topbar .fura-date,
+html body .fura-topbar .fura-tr-btn,
+html body .fura-topbar .fura-bell,
+html body .fura-topbar .fura-burger {
+  background:var(--fw-navy-hover)!important;color:var(--fw-surface)!important;border-color:var(--fw-nav-line)!important;
+  box-shadow:none!important;border-radius:9px;
+}
+html body .fura-topbar .fura-bell.off {border-color:var(--fw-gold)!important}
+html body .fura-topbar .fura-tr-btn.on {border-color:var(--fw-gold)!important}
+html body .fura-topbar .fura-nav-arrows button:hover:not(:disabled),
+html body .fura-topbar .fura-burger:hover {border-color:var(--fw-gold)!important}
+html body .fura-topbar .fw-day-pill {
+  background:var(--fw-gold)!important;color:var(--fw-navy)!important;box-shadow:none!important;font-size:13px;
+}
+html body .fura-topbar .fw-day-dot {background:var(--fw-navy)}
+html body .fura-topbar .gs {background:var(--fw-surface)!important;border-color:var(--fw-surface)!important}
+html body .fura-topbar .gs input {background:transparent!important;color:var(--fw-navy)!important}
+html body .fura-topbar .gs input:focus {outline:none}
+html body .fura-topbar .gs:focus-within {outline:2px solid var(--fw-gold);outline-offset:2px}
+@media(min-width:901px){
+  html body .fura-topbar {margin:12px 0 16px!important;padding:0 12px!important;height:56px;min-height:56px;gap:8px;justify-content:flex-start}
+  html body .fura-topbar .fura-left {order:1;flex:0 1 auto;min-width:0;max-width:32%}
+  html body .fura-topbar .fura-crumbs {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  html body .fura-topbar .gs {order:2;flex:1 1 180px;min-width:90px;max-width:320px}
+  html body .fura-topbar .fw-day-pill {order:3;margin-inline:auto}
+  html body .fura-topbar .fura-tr-btn {order:4;margin-left:0!important}
+  html body .fura-topbar .fura-bell {order:5;margin-left:0!important}
+  html body .fura-topbar .fura-date {order:6;margin-left:0!important;white-space:nowrap}
+}
+@media(min-width:901px) and (max-width:1190px){
+  html body .fura-topbar .fura-left {max-width:34%}
+}
+@media(max-width:900px){
+  html body .fura-topbar {margin-top:8px!important;margin-left:0!important;margin-right:0!important;padding:8px!important}
+  html body .fura-topbar .fw-day-pill {padding:8px 10px;font-size:11px}
+}
+
+/* One consistent hierarchy for common controls; leave status badges and charts intact. */
+html body .btn-primary,html body .main-content .btn-primary {
+  background:var(--fw-gold)!important;background-image:none!important;color:var(--fw-navy)!important;
+  border-color:#BC9B57!important;box-shadow:none!important;border-radius:10px!important;font-weight:650;
+}
+html body .btn-primary:hover:not(:disabled),html body .main-content .btn-primary:hover:not(:disabled) {background:var(--fw-gold-hover)!important;color:var(--fw-navy)!important}
+html body .btn-primary::after {display:none!important}
+html body .btn-primary:focus-visible,html body .btn-secondary:focus-visible {outline:2px solid #8C6829;outline-offset:2px}
+html body .fw-tab.active {background:var(--fw-gold)!important;border-color:var(--fw-gold)!important;color:var(--fw-navy)!important}
+html body .fw-tab.active span {background:var(--fw-navy)!important;color:var(--fw-surface)!important}
+html body .fw-tab {min-height:37px;font-size:13px}
+html body .main-content .table-card table thead th {background:var(--fw-navy)!important;background-image:none!important;color:var(--fw-surface)!important;font-size:11px}
+html body .main-content .table-card table thead th a,html body .main-content .table-card table thead th button,
+html body .main-content .table-card table thead th i {color:inherit}
+html body .main-content .table-card table thead th :is(input,select) {color:var(--fw-navy)!important;background:var(--fw-surface)!important}
+html body .main-content .table-card table td {font-size:13px}
+html body .fw-stat {border-radius:14px}
+html body .fw-stat strong {font-size:clamp(23px,2.3vw,30px)}
+html body .fw-deal-card {border-radius:12px}
+html body .fw-deal-col {background:var(--fw-soft)}
+/* Dashboard refinement. More readable typography and compact actionable widgets. */
+html body .home-page .home-hero {margin:2px 0 18px!important}
+html body .home-page .home-hero h1 {font-size:clamp(28px,2.6vw,38px)!important}
+html body .fw-greeting {font-size:14px}
+html body .home-date {font-size:13px}
+html body .fw-panel {padding:18px;border-radius:var(--fw-radius)}
+html body .fw-panel-header h2 {font-size:16px!important;letter-spacing:-.02em}
+html body .fw-panel-header a {font-size:12px}
+html body .fw-metric strong {font-size:clamp(28px,2.7vw,36px)}
+html body .fw-metric span,html body .fw-muted {font-size:13px}
+html body .fw-task {min-height:111px;padding:13px;gap:8px;border-radius:12px;background:var(--fw-soft)}
+html body .fw-task strong {font-size:14px}
+html body .fw-task-meta,html body .fw-task-bottom {font-size:12px}
+html body .fw-task:hover {background:var(--fw-gold-soft);border-color:var(--fw-gold)}
+html body .fw-task-bottom i {color:#8C6829}
+html body .fw-count {background:var(--fw-gold-soft);color:var(--fw-navy)}
+html body .fw-dark-card,html body #fwMarginPanel {
+  background:var(--fw-navy)!important;color:var(--fw-surface)!important;border-color:var(--fw-navy)!important;
+}
+html body .fw-dark-card .fw-panel-header h2,html body #fwMarginPanel .fw-panel-header h2 {color:var(--fw-surface)!important}
+html body .fw-dark-card .fw-panel-header a,html body #fwMarginPanel .fw-panel-header a,
+html body #fwMarginPanel .fw-muted {color:var(--fw-nav-muted)!important}
+html body .fw-dark-card {position:relative;min-height:178px}
+html body .fw-dark-card .fw-dark-icon {position:absolute;right:20px;top:55px;font-size:48px;width:62px;height:62px;border-radius:16px;background:var(--fw-navy-hover);color:var(--fw-gold)}
+html body .fw-dark-card .fw-big {color:var(--fw-gold);font-size:44px;padding-right:75px}
+html body .fw-dark-card .fw-dark-foot {margin-top:13px}
+html body #fwMargin {color:var(--fw-gold);font-size:clamp(24px,2.2vw,34px)}
+html body .fw-queue-row {margin:14px 0}
+html body .fw-queue-row div {font-size:13px}
+html body .fw-queue-row progress {height:7px}
+html body #ropHomeBlock {margin:0;padding:17px;background:var(--fw-surface);border:1px solid var(--fw-line);border-radius:var(--fw-radius)}
+html body #ropHomeBlock[hidden] {display:none!important}
+html body #ropHomeBlock .home-h2 {margin:0 0 12px}
+html body #ropHomeBlock .rop-task {background:var(--fw-soft)!important;flex-wrap:wrap;gap:12px}
+html body #ropHomeBlock .rop-task-main {flex:1 1 230px}
+html body #ropHomeBlock .rop-task-actions {flex:0 1 auto;justify-content:flex-start}
+html body .home-page .home-h2 {font-size:16px!important}
+html body .home-page .home-h2 i {color:#8C6829!important}
+html body .home-page .quick-card {min-height:76px!important;border:1px solid var(--fw-line)!important}
+html body .home-page .quick-card:hover {border-color:var(--fw-gold)!important;background:var(--fw-gold-soft)!important}
+html body .home-page .quick-icon {color:var(--fw-navy)!important;background:var(--fw-gold-soft)!important;width:42px;height:42px}
+html body .home-page .quick-title {font-size:14px}
+html body .home-page .quick-sub {font-size:12px}
+html body .home-page .home-sections {margin-top:12px}
+.fw-more-links {border:1px solid var(--fw-line);background:var(--fw-surface);border-radius:14px;padding:0 16px;margin-bottom:16px}
+.fw-more-links summary {cursor:pointer;min-height:46px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;font-weight:650;color:var(--fw-navy)}
+.fw-more-links summary::after {content:"+";font-size:21px;line-height:1}
+.fw-more-links[open] summary::after {content:"−"}
+.fw-more-links summary:focus-visible {outline:2px solid #8C6829;outline-offset:4px}
+.fw-more-links .home-sections {padding-bottom:14px}
+@media(max-width:1200px){html body .fw-panel{padding:15px}}
+@media(max-width:600px){
+  html body .fw-dashboard-side{display:flex}
+  html body .fw-panel-header h2{font-size:15px!important}
+  html body .fw-task{padding:10px;min-height:108px}
+  html body .fw-task strong{font-size:13px}
+  html body .fw-task-meta,html body .fw-task-bottom{font-size:11px}
+  html body .fw-metric span,html body .fw-muted{font-size:12px}
+  html body .fw-panel-header a{font-size:11px}
+  html body #ropHomeBlock .rop-task-actions{flex:1 1 100%}
+  html body .fw-dark-card .fw-big{font-size:38px}
+}
+
+/* Preserve the established compact sidebar and readable control states. */
+html body .fura-sidebar .fura-brand {border-color:var(--fw-nav-line)!important}
+html body .fura-topbar .fura-nav-arrows button:disabled {opacity:.45}
+html body .fura-topbar .gs input::placeholder {color:var(--fw-muted)}
+html body .home-page #ropHomeBlock {margin:0}
+html body .fw-dark-card .fw-dark-icon {pointer-events:none;opacity:1}
+html body .fw-dark-card .fw-dark-note {padding-right:75px}
+html body #fwMargin[data-state="empty"],html body #fwMargin[data-state="error"] {font-size:20px;letter-spacing:-.02em;color:var(--fw-nav-muted)}
+@media (min-width:901px) and (max-width:1190px) {
+  html body .fura-topbar .fura-date {font-size:11px;max-width:145px;overflow:hidden;text-overflow:ellipsis}
+}

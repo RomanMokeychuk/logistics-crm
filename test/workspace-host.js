@@ -1,0 +1,308 @@
+/* FURA TEST V11 — persistent, same-origin workspace.
+   Only section URLs provided by the authenticated shell menu are accepted.
+   Existing page code and Supabase authorization execute in each document. */
+const SUPABASE_URL = window.FURA_CFG.url;
+const SUPABASE_KEY = window.FURA_CFG.key;
+const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: "fura-test-auth" } });
+
+(function () {
+    "use strict";
+    const STORE = "fura_test_workspace_v8";
+    const stage = document.getElementById("fwLiveStage");
+    const status = document.getElementById("fwLiveStatus");
+    const root = new URL("./", location.href);
+    let allowed = new Map(), tabs = new Map(), active = null, owner = null, dept = "", authUser = null;
+    let locked = true, configured = false, ended = false, nav = null, trail = [], cursor = -1;
+    let messageTimer;
+    function notice(message, transient = false) {
+        clearTimeout(messageTimer);
+        status.textContent = message;
+        status.hidden = !message;
+        if (transient) messageTimer = setTimeout(() => { status.hidden = true; }, 3500);
+    }
+    function route(value) {
+        try {
+            const u = new URL(value, root);
+            if (u.origin !== root.origin || !u.pathname.startsWith(root.pathname)) return null;
+            const page = u.pathname.slice(root.pathname.length);
+            if (!/^[a-z][a-z0-9-]*\.html$/.test(page) || !allowed.has(page)) return null;
+            // A query/hash is an explicit record navigation, not a reload of an existing section.
+            return { page, key: page + u.search + u.hash, url: u.href, detail: !!(u.search || u.hash) };
+        } catch (_) { return null; }
+    }
+    function persist() {
+        if (!owner) return;
+        try {
+            sessionStorage.setItem(STORE, JSON.stringify({ owner, dept, paths: [...new Set([...tabs.values()].map(t => t.page))] }));
+        } catch (_) {}
+    }
+    function stored() {
+        try {
+            const v = JSON.parse(sessionStorage.getItem(STORE) || "null");
+            return v?.owner === owner && v?.dept === dept && Array.isArray(v.paths) ? v.paths.filter(p => typeof p === "string" && allowed.has(p)) : [];
+        } catch (_) { return []; }
+    }
+    function updateAddress(page) {
+        const url = new URL(location.href);
+        url.search = "";
+        if (page !== "home.html") url.searchParams.set("section", page);
+        url.hash = "";
+        history.replaceState(history.state, "", url.pathname + url.search);
+    }
+    function updateMenu() {
+        const t = tabs.get(active);
+        if (!t) return;
+        document.querySelectorAll(".fura-nav .fura-nav-item[href]").forEach(a => {
+            const current = a.getAttribute("href") === t.page;
+            a.classList.toggle("active", current);
+            if (current && a.closest(".fura-nav-branch")) a.closest(".fura-nav-branch").classList.add("open");
+        });
+        window.furaSetCrumbs?.(t.crumbs || [allowed.get(t.page)?.title || "FURA"]);
+        document.title = "FURA — " + (allowed.get(t.page)?.title || "Робочий простір");
+        updateAddress(t.page);
+    }
+    function paint() {
+        if (!nav) return;
+        const scroll = nav.scrollLeft;
+        nav.replaceChildren();
+        for (const [key, t] of tabs) {
+            const def = allowed.get(t.page), label = def.title + (t.detail ? " · запис" : "");
+            const box = document.createElement("div");
+            box.className = "fw-worktab" + (key === active ? " is-current" : "");
+            const a = document.createElement("a");
+            a.className = "fw-worktab-link";
+            a.href = t.url; a.title = label;
+            const i = document.createElement("i"); i.className = def.icon; i.setAttribute("aria-hidden", "true");
+            const title = document.createElement("span"); title.textContent = label;
+            a.append(i, title);
+            if (key === active) a.setAttribute("aria-current", "page");
+            a.addEventListener("click", e => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault(); activate(key);
+            });
+            const x = document.createElement("button");
+            x.type = "button"; x.className = "fw-worktab-close"; x.textContent = "×";
+            x.title = "Закрити: " + label; x.setAttribute("aria-label", x.title);
+            x.disabled = key === "home.html" && tabs.size === 1;
+            x.addEventListener("click", () => closeTab(key));
+            box.append(a, x); nav.append(box);
+        }
+        nav.scrollLeft = scroll;
+        const item = nav.querySelector(".is-current");
+        if (item) {
+            const a = item.getBoundingClientRect(), b = nav.getBoundingClientRect();
+            if (a.left < b.left) nav.scrollLeft += a.left - b.left;
+            if (a.right > b.right) nav.scrollLeft += a.right - b.right;
+        }
+        const back = document.getElementById("furaBack"), fwd = document.getElementById("furaFwd");
+        if (back) back.disabled = cursor <= 0;
+        if (fwd) fwd.disabled = cursor >= trail.length - 1;
+    }
+    function syncFrames() {
+        stage.inert = locked || ended;
+        stage.classList.toggle("fw-live-locked", locked || ended);
+        for (const [key, t] of tabs) {
+            if (!t.frame) continue;
+            const visible = !locked && !ended && key === active;
+            t.frame.classList.toggle("is-active", visible);
+            t.frame.inert = !visible;
+            t.frame.tabIndex = visible ? 0 : -1;
+            t.frame.setAttribute("aria-hidden", String(!visible));
+        }
+    }
+    function frameTab(win) {
+        return [...tabs.values()].find(t => t.frame?.contentWindow === win);
+    }
+    function create(t) {
+        if (t.frame || locked || ended) return;
+        const f = document.createElement("iframe");
+        f.className = "fw-live-frame";
+        f.title = allowed.get(t.page).title;
+        f.referrerPolicy = "same-origin";
+        f.tabIndex = -1; f.inert = true; f.setAttribute("aria-hidden", "true");
+        t.frame = f; t.ready = false;
+        f.addEventListener("load", () => {
+            if (ended || !tabs.has(t.key) || t.frame !== f) return;
+            try {
+                const href = f.contentWindow.location.href;
+                if (href === "about:blank") return;
+                const u = new URL(href);
+                if (u.origin === root.origin && u.pathname === root.pathname + "login.html") { endSession(); return; }
+                const got = route(href);
+                if (!got || got.page !== t.page) {
+                    // This is a fallback for programmatic navigation in browsers without Navigation API.
+                    f.remove(); t.frame = null; t.ready = false;
+                    if (active === t.key) {
+                        if (got) openUrl(href);
+                        else notice("Цю сторінку не можна відкрити у робочому просторі. Скористайтеся звичайним режимом FURA.", true);
+                    }
+                    return;
+                }
+                t.ready = true;
+                if (active === t.key && !locked) notice("");
+            } catch (_) {
+                f.remove(); t.frame = null; t.ready = false;
+                if (active === t.key) notice("Не вдалося відкрити сторінку. Виберіть вкладку ще раз.", true);
+            }
+        });
+        f.src = t.url;
+        stage.append(f);
+    }
+    function activate(key, record = true) {
+        if (!configured || locked || ended || !tabs.has(key)) return false;
+        const t = tabs.get(key);
+        if (record && key !== active) {
+            trail = trail.slice(0, cursor + 1); trail.push(key); cursor = trail.length - 1;
+        }
+        active = key;
+        // Existing documents stay attached and retain DOM, scroll position, inputs, and listeners.
+        if (!t.frame) create(t);
+        syncFrames();
+        notice(t.ready ? "" : "Завантаження розділу…");
+        updateMenu(); paint(); persist();
+        document.body.classList.remove("fura-menu-open");
+        return true;
+    }
+    function add(r) {
+        if (tabs.has(r.key)) return true;
+        tabs.set(r.key, { ...r, frame: null, ready: false, edited: false, crumbs: null });
+        return true;
+    }
+    function openUrl(value) {
+        if (!configured || locked || ended) return false;
+        const r = route(value);
+        if (!r) return false;
+        if (add(r)) activate(r.key);
+        return true; // handled without full-document navigation
+    }
+    function closeTab(key) {
+        const t = tabs.get(key);
+        if (!t || locked || ended || (key === "home.html" && tabs.size === 1)) return;
+        if (t.edited && !confirm("У вкладці могли залишитися незбережені зміни. Закрити її?")) return;
+        const keys = [...tabs.keys()], index = keys.indexOf(key), wasActive = active === key;
+        t.frame?.remove(); tabs.delete(key);
+        trail = trail.filter(v => v !== key); cursor = trail.lastIndexOf(active);
+        if (!tabs.size) add(route("home.html"));
+        if (wasActive) {
+            active = null;
+            const next = [...tabs.keys()][Math.min(index, tabs.size - 1)];
+            activate(next);
+        } else { paint(); persist(); }
+    }
+    function step(dir) {
+        if (locked || ended) return;
+        const n = cursor + dir;
+        if (n >= 0 && n < trail.length && tabs.has(trail[n])) {
+            cursor = n; activate(trail[n], false);
+        }
+    }
+    function firstOpen() {
+        if (!configured || !authUser || authUser !== owner || locked || ended || active) return;
+        const requested = new URLSearchParams(location.search).get("section");
+        const initial = route(allowed.has(requested) ? requested : "home.html");
+        if (!initial) { notice("Немає доступних розділів."); return; }
+        // Restored entries open lazily. Never preload all sections.
+        const keep = [...new Set([initial.page, ...stored()])];
+        for (const page of keep) add(route(page));
+        activate(initial.key);
+    }
+    function configure(userId, department, menu) {
+        if (ended || !userId || !(menu instanceof Map) || !menu.has("home.html")) return;
+        if (owner && owner !== userId) { endSession(); return; }
+        if (configured) return;
+        owner = userId; dept = department; allowed = new Map(menu);
+        configured = true;
+        const topbar = document.querySelector(".fura-topbar");
+        if (!topbar) return;
+        nav = document.createElement("nav");
+        nav.className = "fw-worktabs"; nav.setAttribute("aria-label", "Відкриті розділи FURA");
+        topbar.append(nav);
+        nav.addEventListener("wheel", e => {
+            if (nav.scrollWidth <= nav.clientWidth || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+            const before = nav.scrollLeft;
+            nav.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? nav.clientWidth : 1);
+            if (nav.scrollLeft !== before) e.preventDefault();
+        }, { passive: false });
+        firstOpen();
+    }
+    function setLocked(value) {
+        locked = !!value;
+        if (locked) { if (document.activeElement?.tagName === "IFRAME") document.activeElement.blur(); }
+        syncFrames();
+        if (!locked) firstOpen();
+    }
+    function endSession() {
+        if (ended) return;
+        ended = true; locked = true;
+        for (const t of tabs.values()) t.frame?.remove();
+        tabs.clear(); syncFrames();
+        try { sessionStorage.removeItem(STORE); } catch (_) {}
+        location.replace("login.html");
+    }
+    function acceptChild(win) {
+        try {
+            const t = frameTab(win);
+            return !!t && !ended && win.location.origin === root.origin && win.location.pathname === root.pathname + t.page;
+        } catch (_) { return false; }
+    }
+    let lastChildActivity = 0;
+    function childActivity(win) {
+        if (!childActive(win) || Date.now() - lastChildActivity < 1000) return;
+        lastChildActivity = Date.now();
+        window.dispatchEvent(new Event("fura-workspace-activity"));
+    }
+    function childOpen(win, value) {
+        if (!acceptChild(win) || locked || ended) return false;
+        return openUrl(value);
+    }
+    function childActive(win) { return !locked && !ended && frameTab(win)?.key === active; }
+    function childCrumbs(win, parts) {
+        const t = frameTab(win);
+        if (!t || !Array.isArray(parts)) return;
+        t.crumbs = parts;
+        if (t.key === active && !locked) window.furaSetCrumbs?.(parts);
+    }
+    function childEdited(win) { const t = frameTab(win); if (t) t.edited = true; }
+    function relay(name, args) {
+        for (const t of tabs.values()) {
+            try { if (t.frame && t.ready) t.frame.contentWindow[name]?.(...args); } catch (_) {}
+        }
+    }
+    window.furaNbReload = () => relay("furaNbReload", []);
+    window.furaOnRequestsChanged = (...args) => relay("furaOnRequestsChanged", args);
+    window.furaOnRequestMessage = (...args) => relay("furaOnRequestMessage", args);
+    window.FuraWorkspace = { configure, setLocked, acceptChild, childOpen, childActive, childCrumbs, childEdited, childActivity, openUrl, step,
+        currentPage: () => tabs.get(active)?.page || "home.html", endSession };
+    document.addEventListener("click", e => {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        const a = e.target.closest?.("a[href]");
+        if (!a || a.hasAttribute("download") || (a.target && a.target !== "_self")) return;
+        if (route(a.href) && (locked || ended)) { e.preventDefault(); return; }
+        if (openUrl(a.href)) e.preventDefault();
+    });
+    window.navigation?.addEventListener("navigate", e => {
+        if (!e.cancelable || e.destination.sameDocument || e.navigationType === "traverse" || e.hashChange || e.downloadRequest != null || !configured || locked || ended || !route(e.destination.url)) return;
+        e.preventDefault(); openUrl(e.destination.url);
+    });
+    // The auth event callback is synchronous; it does not make Supabase calls.
+    sbClient.auth.onAuthStateChange((event, session) => {
+        if (event === "SIGNED_OUT" || (authUser && session?.user?.id !== authUser)) endSession();
+    });
+    sbClient.auth.getSession().then(({ data, error }) => {
+        if (ended || error || !data?.session?.user?.id) { endSession(); return; }
+        authUser = data.session.user.id;
+        document.body.style.visibility = "visible";
+        firstOpen();
+    }).catch(() => endSession());
+    // No access until both authenticated staff menu and existing PIN lock are ready.
+    setTimeout(() => { if (!configured && !ended) notice("Не вдалося завантажити права доступу. Оновіть сторінку або відкрийте звичайну FURA TEST."); }, 15000);
+})();
+async function logout() {
+    await sbClient.auth.signOut({ scope: "local" });
+    window.FuraWorkspace.endSession();
+}
+function toggleSidebar() {
+    document.body.classList.toggle("sidebar-collapsed");
+    const icon = document.querySelector("#sidebarToggleBtn i");
+    if (icon) { icon.classList.toggle("bx-chevron-left"); icon.classList.toggle("bx-chevron-right"); }
+}

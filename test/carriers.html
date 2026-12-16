@@ -31,7 +31,17 @@
         <link rel="stylesheet" href="carrier-match.css?v=202612031005" />
         <link rel="stylesheet" href="theme.css?v=202611302205" />
         <link rel="stylesheet" href="design.css?v=202612030315" />
-    </head>
+
+<link rel="stylesheet" href="design-v2.css">
+    <link rel="stylesheet" href="workspace-v4.css?v=20261215-v4">
+    <link rel="stylesheet" href="workspace-v5.css?v=20261215-v5">
+    <link rel="stylesheet" href="workspace-v6.css?v=20261216-v6">
+    <link rel="stylesheet" href="workspace-v7.css?v=20261216-v7">
+    <link rel="stylesheet" href="workspace-v8.css?v=20261216-v8">
+    <link rel="stylesheet" href="workspace-v9.css?v=20261216-v9">
+    <link rel="stylesheet" href="workspace-v10.css?v=20261216-v10">
+    <link rel="stylesheet" href="workspace-v11.css?v=20261216-v11">
+</head>
     <body>
         <aside class="sidebar">
             <a href="home.html" class="logo" title="Головна сторінка">
@@ -54,7 +64,7 @@
                 <a href="staff.html"><i class="bx bx-id-card"></i> Співробітники</a>
             </nav>
         </aside>
-        <script>/* FURA: меню з пам'яті вкладки — одразу, без «блимання» (shell.js потім оновить його) */try{var a=document.querySelector("aside.sidebar"),h=sessionStorage.getItem("fura_test_sb");if(a&&h&&innerWidth>900){a.innerHTML=h;a.classList.add("fura-sidebar");var p=(location.pathname.split("/").pop()||"home.html").toLowerCase();if(p.indexOf(".")<0)p+=".html";a.querySelectorAll(".fura-nav-item.active").forEach(function(x){x.classList.remove("active")});var l=a.querySelector('.fura-nav-item[href="'+p+'"]');if(l)l.classList.add("active");var n=a.querySelector(".fura-nav");if(n)n.scrollTop=+sessionStorage.getItem("fura_test_nav_scroll")||0}}catch(e){}</script>
+        <script>/* FURA: меню з пам'яті вкладки — одразу, без «блимання» (shell.js потім оновить його) */try{var a=document.querySelector("aside.sidebar"),h=sessionStorage.getItem("fura_test_sb_v4");if(a&&h&&innerWidth>900){a.innerHTML=h;a.classList.add("fura-sidebar");var p=(location.pathname.split("/").pop()||"home.html").toLowerCase();if(p.indexOf(".")<0)p+=".html";a.querySelectorAll(".fura-nav-item.active").forEach(function(x){x.classList.remove("active")});var l=a.querySelector('.fura-nav-item[href="'+p+'"]');if(l)l.classList.add("active");var n=a.querySelector(".fura-nav");if(n)n.scrollTop=+sessionStorage.getItem("fura_test_nav_scroll")||0}}catch(e){}</script>
 
         <button
             type="button"
@@ -69,8 +79,8 @@
             <header class="top-bar fura-onebar">
                 <h1>Реєстр перевізників</h1>
                 <div class="filters-bar carriers-tools">
-                    <!-- пошук — у верхньому полі FURA; це поле приховане й лише тримає текст пошуку -->
-                    <input type="hidden" id="searchInput" />
+                    <!-- Локальний пошук у робочій вкладці; автономна сторінка використовує верхній пошук FURA. -->
+                    <input type="search" id="searchInput" class="search-input" placeholder="Пошук: перевізник, ЄДРПОУ, телефон…" aria-label="Пошук перевізників" autocomplete="off" />
                 </div>
                 <button class="btn btn-primary" id="openModalBtn">
                     <i class="bx bx-plus"></i> Додати перевізника
@@ -806,13 +816,13 @@
         <script src="fura-cache.js?v=20261215110425"></script>
         <script src="script.js?v=20261215110425"></script>
         <script src="echerha-card.js?v=12091721"></script>
-        <script src="nb-card.js?v=12111430"></script>
+        <script src="nb-card.js?v=20261216-notebook-side1"></script>
         <script src="carrier-registry.js?v=202611302205"></script>
         <script src="portal-admin.js?v=202611302205"></script>
         <script src="carrier-history.js?v=202611302205"></script>
         <script src="carrier-group.js?v=12130030"></script>
-        <script src="geo-places.js?v=12101030"></script>
-        <script src="staff-activity.js?v=12130030"></script>
+        <script src="geo-places.js?v=20261216-v10"></script>
+        <script src="staff-activity.js?v=20261216-v10"></script>
         <script src="carrier-match.js?v=12101030"></script>
         <script src="address-suggest.js?v=12101030"></script>
         <script src="table-tools.js?v=202611302205"></script>
@@ -833,8 +843,8 @@
         </script>
         <script src="lardi-enrich.js?v=202612071640"></script>
         <script src="nb-add.js?v=12101610"></script>
-        <script src="shell.js?v=20261215110425"></script>
+        <script src="shell.js?v=20261216-v10"></script>
         <script src="notify.js?v=12090811"></script>
-        <script src="lock.js?v=20261215110425"></script>
+        <script src="lock.js?v=20261216-v10"></script>
     </body>
 </html>

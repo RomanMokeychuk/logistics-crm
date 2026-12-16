@@ -259,8 +259,10 @@ function locationCell(country, address) {
     return badge + addr;
 }
 
-function statusBadge(status) {
+function statusBadge(status, state) {
     if (!status) return "—";
+    if (status === STATUS_NEW && state === "overdue")
+        return '<span class="status-badge status-overdue" title="Статус: Запит · понад 2 год без відповіді">Прострочено</span>';
     const found = REQUEST_STATUSES.find((s) => s.value === status);
     const cls = found ? found.cls : "status-request";
     return `<span class="status-badge ${cls}">${escapeHtml(status)}</span>`;
@@ -319,15 +321,13 @@ function requestState(r) {
         : "new";
 }
 
-// Колір запиту в списку (3 кольори):
-//  червоний — прострочено (понад 2 год без відповіді) або відмова (архів)
-//  зелений  — логіст дав прорахунок, чекаємо рішення Sales
-//  золотий  — Sales підтвердив (В роботі / Виконано)
-//  без кольору — щойно створений, логіст ще має час відповісти
+// V7: each operational status has its own presentation colour.
 function requestColor(r) {
-    if (r.status === STATUS_REFUSED) return "red";
-    if (r.status === STATUS_CHOSEN || r.status === "Виконано") return "gold";
-    if (r.status === STATUS_QUOTE || (r.status && r.status !== STATUS_NEW)) return "green";
+    if (r.status === STATUS_REFUSED) return "archive";
+    if (r.status === "Виконано") return "done";
+    if (r.status === STATUS_CHOSEN) return "gold";
+    if (r.status === STATUS_QUOTE) return "green";
+    if (r.status && r.status !== STATUS_NEW) return "other";
     return requestState(r) === "overdue" ? "red" : "fresh";
 }
 const isArchived = (r) => r.status === STATUS_REFUSED;
@@ -833,12 +833,40 @@ function byDept(list) {
     });
 }
 
+let fwReqFilter = "all";
+function fwReqMine(r) {
+    const me=String(currentStaff?.id||"");
+    return !!me && [r.sales_id,...(r.sales_ids||[]),r.logistician_id,...(r.logistician_ids||[])].some(id=>String(id)===me);
+}
+function fwRequestMatch(r,key=fwReqFilter){
+    if(key==="mine") return fwReqMine(r);
+    if(key==="waiting") return r.status===STATUS_NEW;
+    if(key==="fresh") return requestColor(r)==="fresh";
+    if(key==="overdue") return requestColor(r)==="red";
+    if(key==="quoted") return r.status===STATUS_QUOTE;
+    if(key==="work") return r.status===STATUS_CHOSEN;
+    if(key==="done") return r.status==="Виконано";
+    return true;
+}
+function fwRenderRequestHeader(){
+    const tab=document.getElementById("fwRequestTabs"), kpi=document.getElementById("fwRequestMetrics");
+    if(!tab||!kpi)return;
+    const list=requestsCache.filter(r=>isArchived(r)===showArchive);
+    const count=k=>list.filter(r=>fwRequestMatch(r,k)).length;
+    const times=list.filter(r=>r.answered_at&&r.created_at).map(r=>(Date.parse(r.answered_at)-Date.parse(r.created_at))/60000).filter(n=>Number.isFinite(n)&&n>=0);
+    const avg=times.length?formatDuration(Math.round(times.reduce((a,b)=>a+b,0)/times.length)):"—";
+    kpi.innerHTML = showArchive ? "" : [[count("waiting"),"Чекають відповіді","bx-time-five"],[count("quoted"),"Є відповідь","bx-message-check"],[count("work"),"В роботі","bx-briefcase"],[avg,"Середній час відповіді","bx-timer"]].map(([n,t,icon])=>`<div class="fw-stat"><span class="fw-kpi-label">${escapeHtml(t)}</span><span class="fw-kpi-icon" aria-hidden="true"><i class="bx ${icon}"></i></span><strong>${escapeHtml(n)}</strong></div>`).join("");
+    tab.innerHTML = showArchive ? "" : [["all","Усі"],["mine","Мої"],["waiting","Чекають відповіді"],["fresh","Нові"],["overdue","Прострочені"],["quoted","Є відповідь"],["work","В роботі"],["done","Виконано"]].map(([k,t])=>`<button type="button" data-fw-filter="${k}" class="fw-tab ${fwReqFilter===k?"active":""}" aria-pressed="${fwReqFilter===k}">${t}<span>${count(k)}</span></button>`).join("");
+    tab.querySelectorAll("[data-fw-filter]").forEach(b=>b.addEventListener("click",()=>{fwReqFilter=b.dataset.fwFilter;renderRequests();}));
+}
 function renderRequests() {
+    fwRenderRequestHeader();
     saveReqView();
     const query = (searchInput?.value || "").trim().toLowerCase();
 
     let rows = requestsCache.filter((r) => {
         if (isArchived(r) !== showArchive) return false;
+        if (!showArchive && !fwRequestMatch(r)) return false;
         if (!query) return true;
         const haystack = [
             r.req_no ? `№${r.req_no} № ${r.req_no} #${r.req_no} ${r.req_no}` : "",
@@ -925,7 +953,7 @@ function renderRequests() {
         tr.title = "Натисніть, щоб відкрити картку запиту";
 
         const newBadge =
-            state === "new" ? `<span class="new-badge">new</span>` : "";
+            state === "new" ? `<span class="new-badge">Новий</span>` : "";
 
         tr.innerHTML = `
             <td class="cell-num">${r.req_no ? `<span class="req-no" title="Номер запиту — постійний">№ ${r.req_no}</span>` : index + 1}</td>
@@ -933,7 +961,7 @@ function renderRequests() {
             <td>${typeBadge(r.request_type)}</td>
             <td class="cell-country">${placeCell(r.load_country, r.load_address, r.extra_loads)}</td>
             <td class="cell-country">${placeCell(r.unload_country, r.unload_address, r.extra_unloads)}</td>
-            <td>${statusBadge(r.status)}${refusalLine(r, true)}</td>
+            <td>${statusBadge(r.status, state)}${refusalLine(r, true)}</td>
             <td class="cell-date">${formatDesiredDate(r.desired_date, r.desired_date_to) || "—"}</td>
             <td class="cell-person">${escapeHtml(r.sales) || "—"}</td>
             <td class="cell-person cell-logists">${logistListHtml(r)}</td>
@@ -983,10 +1011,10 @@ function updateCountBar(shown, total) {
     else if (shown === total) text = `Запитів: ${total}`;
     else text = `Показано: ${shown} з ${total}`;
 
-    const hasFilters = Object.keys(activeFilters).length > 0;
+    const hasFilters = Object.keys(activeFilters).length > 0 || fwReqFilter !== "all";
 
     // Скільки зараз нових і прострочених — щоб логіст одразу бачив
-    const counts = { fresh: 0, red: 0, green: 0, gold: 0, archive: 0 };
+    const counts = { fresh: 0, red: 0, green: 0, gold: 0, done: 0, other: 0, archive: 0 };
     requestsCache.forEach((r) => {
         if (isArchived(r)) return counts.archive++;
         counts[requestColor(r)]++;
@@ -999,11 +1027,13 @@ function updateCountBar(shown, total) {
             ? ` <a class="reset-filters-link" id="resetFiltersLink"><i class='bx bx-x'></i> Скинути фільтри</a>`
             : "") +
         `<span class="req-legend">
-${showArchive ? `<span class="legend-item"><span class="legend-dot dot-red"></span>Скасовані Sales (відмова): ${counts.archive}</span>` : `
+${showArchive ? `<span class="legend-item"><span class="legend-dot dot-archive"></span>Скасовані Sales (відмова): ${counts.archive}</span>` : `
             <span class="legend-item"><span class="legend-dot dot-fresh"></span>Нові: ${counts.fresh}</span>
             <span class="legend-item" title="Понад 2 год без відповіді"><span class="legend-dot dot-red"></span>Прострочені: ${counts.red}</span>
             <span class="legend-item" title="Логіст дав прорахунок — чекаємо Sales"><span class="legend-dot dot-green"></span>Є прорахунок: ${counts.green}</span>
-            <span class="legend-item" title="Sales підтвердив — їдемо"><span class="legend-dot dot-gold"></span>Підтверджені: ${counts.gold}</span>`}
+            <span class="legend-item"><span class="legend-dot dot-gold"></span>В роботі: ${counts.gold}</span>
+            <span class="legend-item"><span class="legend-dot dot-done"></span>Виконано: ${counts.done}</span>
+            ${counts.other ? `<span class="legend-item"><span class="legend-dot dot-other"></span>Інші: ${counts.other}</span>` : ""}`}
         </span>`;
 
     const resetLink = document.getElementById("resetFiltersLink");
@@ -1124,10 +1154,23 @@ function buildFilterIcons() {
             th.insertBefore(wrapper, span);
             wrapper.appendChild(span);
 
-            const icon = document.createElement("i");
-            icon.className = "bx bx-filter-alt filter-icon";
+            const label = span.textContent.trim();
+            span.setAttribute("role", "button");
+            span.tabIndex = 0;
+            span.title = "Сортувати: " + label;
+            span.addEventListener("keydown", (e) => {
+                if (e.key === "Enter" || e.key === " ") { e.preventDefault(); span.click(); }
+            });
+            const icon = document.createElement("button");
+            icon.type = "button";
+            icon.className = "filter-icon";
+            icon.innerHTML = '<i class="bx bx-filter-alt" aria-hidden="true"></i>';
             icon.dataset.filter = span.dataset.sort;
-            icon.title = "Фільтр";
+            icon.dataset.label = label;
+            icon.title = "Фільтр: " + label;
+            icon.setAttribute("aria-label", icon.title);
+            icon.setAttribute("aria-controls", "columnFilterDropdown");
+            icon.setAttribute("aria-expanded", "false");
             icon.addEventListener("click", (e) =>
                 openColumnFilter(e, span.dataset.sort),
             );
@@ -1140,10 +1183,9 @@ function updateFilterIcons() {
     document
         .querySelectorAll(".requests-table .filter-icon")
         .forEach((icon) => {
-            icon.classList.toggle(
-                "filter-active",
-                Boolean(activeFilters[icon.dataset.filter]),
-            );
+            const active = Boolean(activeFilters[icon.dataset.filter]);
+            icon.classList.toggle("filter-active", active);
+            icon.closest(".th-content")?.classList.toggle("has-filter", active);
         });
 }
 
@@ -1197,18 +1239,19 @@ function openColumnFilter(event, col) {
     document.getElementById("selectAllLink").textContent =
         `Вибрати всі (${options.length})`;
 
+    const trigger = event.currentTarget;
+    document.querySelectorAll(".requests-table .filter-icon[aria-expanded='true']").forEach(b=>b.setAttribute("aria-expanded","false"));
+    trigger.setAttribute("aria-expanded","true");
+    document.getElementById("fwColumnFilterTitle").textContent = "Фільтр: " + (trigger.dataset.label || "");
+    const width = Math.min(320, window.innerWidth - 16);
+    dropdown.style.width = width + "px";
     dropdown.style.display = "block";
-
-    // Позиція під іконкою, не виходячи за край екрана
-    const rect = event.currentTarget.getBoundingClientRect();
-    const width = 280;
-    let left = window.scrollX + rect.left - 120;
-    if (left + width > window.scrollX + window.innerWidth) {
-        left = window.scrollX + window.innerWidth - width - 16;
-    }
-    if (left < window.scrollX + 8) left = window.scrollX + 8;
-    dropdown.style.top = `${window.scrollY + rect.bottom + 6}px`;
-    dropdown.style.left = `${left}px`;
+    const rect = trigger.getBoundingClientRect();
+    const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
+    const height = dropdown.getBoundingClientRect().height;
+    const top = Math.max(8, Math.min(rect.bottom + 6, window.innerHeight - height - 8));
+    dropdown.style.top = top + "px";
+    dropdown.style.left = left + "px";
 
     updateFilterCountText();
 }
@@ -1245,8 +1288,19 @@ function setAllVisibleOptions(checked) {
 
 function closeColumnFilter() {
     document.getElementById("columnFilterDropdown").style.display = "none";
+    document.querySelectorAll(".requests-table .filter-icon[aria-expanded='true']").forEach(b=>b.setAttribute("aria-expanded","false"));
     activeFilterColumn = null;
 }
+document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || document.getElementById("columnFilterDropdown").style.display !== "block") return;
+    const trigger = document.querySelector(".requests-table .filter-icon[aria-expanded='true']");
+    closeColumnFilter();
+    trigger?.focus();
+    e.stopPropagation();
+}, true);
+window.addEventListener("resize", () => {
+    if (document.getElementById("columnFilterDropdown").style.display === "block") closeColumnFilter();
+});
 
 function applyColumnFilter() {
     if (!activeFilterColumn) return;
@@ -1269,6 +1323,7 @@ function applyColumnFilter() {
 }
 
 function resetAllFilters() {
+    fwReqFilter = "all";
     activeFilters = {};
     updateFilterIcons();
     renderRequests();
@@ -1893,6 +1948,33 @@ function cardRow(label, valueHtml) {
         </div>`;
 }
 
+function fwMountCardTabs() {
+    const body=document.getElementById("requestCardBody");
+    if(!body) return;
+    const tabs=[["all","Усе"],["general","Загальне"],["answers","Відповіді"],["carriers","Перевізники"],["chat","Переписка"]];
+    const bar=document.createElement("div");
+    bar.className="fw-filter-tabs fw-card-tabs";
+    bar.setAttribute("aria-label","Розділи запиту");
+    bar.innerHTML=tabs.map(([k,t])=>`<button type="button" class="fw-tab" data-fw-card-tab="${k}">${t}</button>`).join("");
+    const header=body.querySelector(".card-header-block");
+    if(!header) return;
+    header.after(bar);
+    const select=(key)=>{
+        [...body.children].forEach(el=>{
+            if(el===header||el===bar)return;
+            const group=el.matches(".answer-section,#furikHelp")?"answers":el.matches("#bidsBox,#targetRateBox,#dispatchBox")?"carriers":el.matches(".req-chat")?"chat":"general";
+            el.classList.toggle("fw-card-hidden",key!=="all"&&key!==group);
+        });
+        bar.querySelectorAll("button").forEach(b=>{
+            const active=b.dataset.fwCardTab===key;
+            b.classList.toggle("active",active);
+            b.setAttribute("aria-pressed",String(active));
+        });
+        setTimeout(()=>window.dispatchEvent(new Event("resize")),50);
+    };
+    bar.addEventListener("click",e=>{const b=e.target.closest("[data-fw-card-tab]");if(b)select(b.dataset.fwCardTab);});
+    select("all");
+}
 function openRequestCard(id) {
     const r = requestsCache.find((x) => String(x.id) === String(id));
     if (!r) return;
@@ -1919,7 +2001,7 @@ function openRequestCard(id) {
                 <div class="card-subtitle">${routeText || "Маршрут не вказано"}</div>
                 <div class="card-type">${typeBadge(r.request_type)}</div>
                 <div class="card-header-badges">
-                    ${statusBadge(r.status)}
+                    ${statusBadge(r.status, requestState(r))}
                     <span class="request-card-created">Запит від Sales: ${formatDateTime(r.created_at) || "—"}</span>
                     ${canRefuse(r) ? `<button type="button" class="btn-refuse" id="refuseFromCardBtn" title="Клієнт відмовився — вказати причину"><i class='bx bx-x-circle'></i> Відмова</button>` : ""}
                 </div>
@@ -2015,6 +2097,7 @@ function openRequestCard(id) {
             openAnswerModal(id);
         });
 
+    fwMountCardTabs();
     requestCardOverlay.classList.add("active");
     initRequestChat(r.id);
     window.furaBids?.mount(r); // ставки перевізників (bids.js)
@@ -2817,6 +2900,7 @@ function paintArchiveBtn(n) {
         view.before(b);
         b.addEventListener("click", () => {
             showArchive = !showArchive;
+            fwReqFilter = "all";
             try { sessionStorage.setItem("fura_req_archive", showArchive ? "1" : "0"); } catch (e) { /* без пам'яті */ }
             renderRequests();
         });
@@ -3269,7 +3353,7 @@ function openAnswerModal(id) {
     const hint = document.getElementById("answerStatusHint");
     hint.innerHTML =
         r.status === STATUS_NEW
-            ? `<i class='bx bx-info-circle'></i> Після збереження статус зміниться на «${STATUS_QUOTE}», і запит стане зеленим.`
+            ? `<i class='bx bx-info-circle'></i> Після збереження статус зміниться на «${STATUS_QUOTE}», і запит матиме статус «Відповідь».`
             : "";
 
     window.furaTargetRate?.hintFor(r, document.getElementById("answerTargetHint"));
@@ -3526,8 +3610,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     // Кожну хвилину підтягуємо нові запити від Sales і оновлюємо таймери
     // (лише коли вкладка на екрані — менше навантаження на базу; живий канал і так показує зміни)
-    setInterval(() => { if (!document.hidden) loadRequests(); }, 60 * 1000);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) loadRequests(); });
+    setInterval(() => { if (!document.hidden && window.furaWorkspaceActive?.() !== false) loadRequests(); }, 60 * 1000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && window.furaWorkspaceActive?.() !== false) loadRequests(); });
 
     // Перехід з картки ліда: requests.html?new_client=Назва — одразу форма нового запиту
     const params = new URLSearchParams(location.search);
@@ -3740,6 +3824,7 @@ function openCarrierText(r) {
         const open = fOpen();
         area.classList.toggle("req-fhide", !open);
         fb.classList.toggle("on", open);
+        fb.setAttribute("aria-expanded", String(open));
         fb.innerHTML = `<i class="bx bx-slider-alt"></i> Фільтри${n ? ` <b class="req-fn">${n}</b>` : ""} <i class="bx bx-chevron-${open ? "up" : "down"}"></i>`;
     };
     fb.addEventListener("click", () => { try { localStorage.setItem(FKEY, fOpen() ? "0" : "1"); } catch (e) { /* */ } paintF(); });

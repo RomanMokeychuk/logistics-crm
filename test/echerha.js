@@ -646,7 +646,7 @@ const EQ = (() => {
     // Колеги пробивають — підтягуємо їхні ✓ щохвилини (лише змінене, без перезавантаження всіх перевізників)
     let chkSince = new Date(Date.now() - 60 * 1000).toISOString();
     setInterval(async () => {
-        if (document.hidden || !FURA?.size) return;
+        if (document.hidden || window.furaWorkspaceActive?.() === false || !FURA?.size) return;
         const from = chkSince;
         chkSince = new Date().toISOString();
         const { data, error } = await sbClient.from("carriers").select("edrpou, checked_at, checked_by, checked_how, profile_url").gt("checked_at", from).limit(500);
@@ -1103,6 +1103,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     EQ.live();
     // дані з Черги приходять раз на ~30 хв — підтягуємо раз на 5 хв
     // раз на 5 хв перевіряємо, чи є нове (вкладка у фоні — не чіпаємо)
-    setInterval(() => { if (!document.hidden) EQ.load().catch(() => {}); }, 5 * 60 * 1000);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) EQ.load().catch(() => {}); });
+    setInterval(() => { if (!document.hidden && window.furaWorkspaceActive?.() !== false) EQ.load().catch(() => {}); }, 5 * 60 * 1000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && window.furaWorkspaceActive?.() !== false) EQ.load().catch(() => {}); });
 });

@@ -144,6 +144,8 @@ async function loadStaff(session) {
 async function loadDeals() {
     const { data, error } = await sbClient.from("deals").select("*").order("number", { ascending: false });
     if (error) {
+        $("fwDealBoard").hidden = true;
+        $("tableScrollArea").classList.remove("fw-view-hidden");
         tableBody.innerHTML = `<tr><td colspan="11" class="empty-row">Помилка завантаження: ${escapeHtml(error.message)}<br>Можливо, ще не виконано deals.sql у Supabase.</td></tr>`;
         return;
     }
@@ -181,6 +183,48 @@ function renderTabs() {
 
 /* ---------------- Таблиця ---------------- */
 
+let fwDealMode = "board";
+try { fwDealMode = localStorage.getItem("fura_test_deal_view_v4") || "board"; } catch(e){}
+if(!["board","table"].includes(fwDealMode)) fwDealMode="board";
+function fwDealColumn(d){
+    const t=tripByDeal.get(String(d.id));
+    if(d.unload_date||t?.status==="unloaded")return "done";
+    if(t?.status==="at_border")return "border";
+    if(t?.status==="at_loading")return "loading";
+    if(d.load_date||["loaded","crossed_border","at_unloading"].includes(t?.status))return "road";
+    return "plan";
+}
+function fwRenderDealBoard(rows){
+    const board=$("fwDealBoard"),table=$("tableScrollArea"),switcher=$("fwDealView");
+    if(!board||!table||!switcher)return;
+    board.hidden=fwDealMode!=="board"; table.classList.toggle("fw-view-hidden",fwDealMode==="board");
+    switcher.querySelectorAll("button").forEach(b=>{const on=b.dataset.fwView===fwDealMode;b.classList.toggle("active",on);b.setAttribute("aria-pressed",String(on));});
+    if(fwDealMode!=="board")return;
+    const columns=[["plan","Заплановано"],["loading","Завантаження"],["road","В дорозі"],["border","На кордоні"],["done","Доставлено"]];
+    board.replaceChildren();
+    columns.forEach(([key,label])=>{
+        const col=document.createElement("section");col.className="fw-deal-col fw-col-"+key;
+        const items=rows.filter(d=>fwDealColumn(d)===key);
+        col.innerHTML=`<h2><span>${label}</span><b>${items.length}</b></h2>`;
+        if(!items.length)col.insertAdjacentHTML("beforeend",'<p class="fw-muted fw-empty-col">Немає угод</p>');
+        items.forEach(d=>{
+            const a=document.createElement("button");a.type="button";a.className="fw-deal-card";
+            const canProfit=hasRole(currentStaff,["head","admin"]);
+            const hasServices=Array.isArray(d.services)&&d.services.length>0;
+            const profit=canProfit&&hasServices?calcTotals(d).profit:null;
+            const route=[place(d.load_country,cityOf(d.load_address)),place(d.unload_country,cityOf(d.unload_address))].map(x=>escapeHtml(x||"—")).join(" → ");
+            const date=d.load_date||d.load_date_plan;
+            a.innerHTML=`<span class="fw-deal-card-top"><b>№ ${escapeHtml(d.number)}</b>${profit===null?"":`<span class="fw-tag ${profit<0?"fw-tag-red":""}" title="Плановий прибуток">${escapeHtml(usd(profit))}</span>`}</span><strong>${route}</strong><span class="fw-muted">${escapeHtml(d.client||"—")}</span><span class="fw-deal-card-foot"><span>${escapeHtml(d.carrier_name||"—")}</span><b>${escapeHtml(date?fmtDate(date):"—")}</b></span>${dealState(d)==="late"?'<span class="fw-urgent">Запізнення</span>':""}`;
+            a.addEventListener("click",()=>openDealCard(d.id));col.append(a);
+        });board.append(col);
+    });
+}
+$("fwDealView")?.addEventListener("click",e=>{
+    const b=e.target.closest("[data-fw-view]");if(!b)return;
+    fwDealMode=b.dataset.fwView;
+    try{localStorage.setItem("fura_test_deal_view_v4",fwDealMode)}catch(e){}
+    renderDeals();
+});
 function renderDeals() {
     const q = (searchInput.value || "").trim().toLowerCase();
     const rows = dealsCache.filter((d) => {
@@ -196,6 +240,7 @@ function renderDeals() {
             .includes(q);
     });
 
+    fwRenderDealBoard(rows);
     $("dealsCountBar").innerHTML = `<span>${rows.length === dealsCache.length ? `Угод: ${dealsCache.length}` : `Показано: ${rows.length} з ${dealsCache.length}`}</span>`;
 
     if (!rows.length) {
