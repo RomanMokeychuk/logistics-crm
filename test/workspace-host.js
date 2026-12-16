@@ -98,6 +98,7 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
         if (back) back.disabled = cursor <= 0;
         if (fwd) fwd.disabled = cursor >= trail.length - 1;
     }
+    const TAB_SOFT_LIMIT = 12;
     function syncFrames() {
         stage.inert = locked || ended;
         stage.classList.toggle("fw-live-locked", locked || ended);
@@ -166,7 +167,19 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
     function add(r) {
         if (tabs.has(r.key)) return true;
         tabs.set(r.key, { ...r, frame: null, ready: false, edited: false, crumbs: null });
+        if (tabs.size >= TAB_SOFT_LIMIT && (tabs.size === TAB_SOFT_LIMIT || tabs.size % 4 === 0)) tabsHint(tabs.size);
         return true;
+    }
+    // М'яке попередження: вкладок не обмежуємо, лише радимо закрити зайві (кожна — окрема сторінка в пам'яті).
+    function tabsHint(n) {
+        let el = document.getElementById("fwTabsHint");
+        if (!el) {
+            el = document.createElement("div"); el.id = "fwTabsHint"; el.setAttribute("role", "status");
+            el.style.cssText = "position:fixed;right:18px;bottom:64px;z-index:2500;max-width:340px;padding:12px 14px;border-radius:10px;background:#17212b;color:#fff;font:500 13px/1.4 Inter,system-ui,sans-serif;box-shadow:0 8px 24px rgba(15,23,42,.25);border-left:3px solid #c9973a";
+            document.body.append(el);
+        }
+        el.textContent = `Відкрито ${n} вкладок. Закрийте непотрібні — так FURA працюватиме швидше.`;
+        el.hidden = false; clearTimeout(tabsHint._t); tabsHint._t = setTimeout(() => { el.hidden = true; }, 7000);
     }
     function openUrl(value) {
         if (!configured || locked || ended) return false;

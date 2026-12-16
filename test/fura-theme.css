@@ -1,0 +1,157 @@
+/* FURA 2.0 — ТЕМА: кольори, шрифти, тіні, радіуси, фон сторінки.
+   Зібрано з design-v2 … workspace-v11 (TEST). Підключати першим із трьох. */
+
+:root {
+    --d-radius-xl: 16px;
+    --d-radius-lg: 12px;
+    --d-radius-md: 8px;
+    --d-radius-sm: 6px;
+    --d-shadow-1: 0 1px 3px rgba(15,23,42,.05);
+    --d-shadow-2: 0 4px 12px rgba(15,23,42,.08);
+    --d-line-soft: #e5e7eb;
+    --v2-bg: #f4f6f9;
+    --v2-surface: #ffffff;
+    --v2-text: #17212b;
+    --v2-muted: #64748b;
+    --v2-border: #e2e8f0;
+    --v2-gold: #c9a45c;
+    --v2-radius: 8px;
+    --fw-navy-hover: #263440;
+    --fw-nav-muted: #C0CAD4;
+    --fw-nav-line: #36434F;
+    --fw-bg: #ECEEF2;
+    --fw-surface: #FFFFFF;
+    --fw-soft: #F6F7FA;
+    --fw-ink: #17212B;
+    --fw-navy: #17212B;
+    --fw-gold: #D6B36A;
+    --fw-gold-soft: #F5E9CD;
+    --fw-gold-hover: #E3C685;
+    --fw-muted: #596575;
+    --fw-line: #E1E5EB;
+    --fw-radius: 22px;
+    --fw-v6-surface: #FCFCFE;
+    --fw-v6-elevation: 0 5px 18px rgba(23,33,43,.055), 0 1px 3px rgba(23,33,43,.025);
+    --fw-v6-highlight: inset 0 1px 0 rgba(255,255,255,.85);
+    --fw-control-bg: #fff;
+    --fw-control-line: #d9dfe7;
+    --fw-control-ink: #263442;
+    --fw-control-active: #f5e9cd;
+    --fw-control-gold: #9a6e26;
+    --fw-control-radius: 9px;
+    --fw-control-size: 36px;
+}
+
+body {
+    background: #f4f6f9 !important;
+    background-image: none !important;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
+}
+
+html {
+    background: #f4f6f9 !important;
+    background-image: none !important;
+}
+
+html::before,
+html::after,
+body::before,
+body::after {
+    display: none !important;
+    animation: none;
+    background: none !important;
+}
+
+html body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    letter-spacing: 0;
+    -webkit-font-smoothing: antialiased;
+    background-image: none !important;
+    background: var(--fw-bg) !important;
+    color: var(--fw-ink);
+}
+
+html body button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+html body #fwMargin {
+    color: var(--fw-gold);
+    font-size: clamp(24px,2.2vw,34px);
+}
+
+html body #ropHomeBlock {
+    margin: 0;
+    padding: 17px;
+    background: var(--fw-surface);
+    border: 1px solid var(--fw-line);
+    border-radius: var(--fw-radius);
+}
+
+html body #ropHomeBlock[hidden] {
+    display: none !important;
+}
+
+html body #fwMargin[data-state="empty"],
+html body #fwMargin[data-state="error"] {
+    font-size: 20px;
+    letter-spacing: -.02em;
+    color: var(--fw-nav-muted);
+}
+
+@media (max-width:600px) {
+    :root {
+        --fw-radius: 18px;
+    }
+}
+
+
+html body .requests-table tbody tr {
+    --rq-accent: #94A3B8;
+    --rq-tint: #F2F4F7;
+    --rq-text: #52606D;
+}
+
+html body .requests-table tbody tr.rq-c-fresh {
+    --rq-accent: #487EBD;
+    --rq-tint: #EAF2FC;
+    --rq-text: #265991;
+}
+
+html body .requests-table tbody tr.rq-c-red {
+    --rq-accent: #B84C5B;
+    --rq-tint: #FBECEF;
+    --rq-text: #A22E40;
+}
+
+html body .requests-table tbody tr.rq-c-green {
+    --rq-accent: #408C97;
+    --rq-tint: #E9F5F6;
+    --rq-text: #246D77;
+}
+
+html body .requests-table tbody tr.rq-c-gold {
+    --rq-accent: #BE9445;
+    --rq-tint: #FAF0D9;
+    --rq-text: #795719;
+}
+
+html body .requests-table tbody tr.rq-c-done {
+    --rq-accent: #398460;
+    --rq-tint: #E9F5ED;
+    --rq-text: #216642;
+}
+
+html body .requests-table tbody tr.rq-c-archive {
+    --rq-accent: #87919D;
+    --rq-tint: #F0F2F5;
+    --rq-text: #53606E;
+}
