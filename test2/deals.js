@@ -142,7 +142,7 @@ async function loadStaff(session) {
 }
 
 async function loadDeals() {
-    const { data, error } = await sbClient.from("deals").select("*").order("number", { ascending: false });
+    const { data, error } = await window.furaAll(() => sbClient.from("deals").select("*").order("number", { ascending: false }).order("id"));
     if (error) {
         $("fwDealBoard").hidden = true;
         $("tableScrollArea").classList.remove("fw-view-hidden");
@@ -1269,6 +1269,76 @@ async function createDeal(lead = null) {
     setTimeout(() => $("dvClient")?.focus(), 100);
 }
 
+// Угода із запиту (загальний план, 14.12): deals.html?new=1&request=ID — клієнт, маршрут, вантаж,
+// обраний перевізник і ціни беруться із запиту; нічого не вводимо вдруге. Якщо угода вже є — відкриваємо її.
+async function insertTolerant(payload) {
+    const p = { ...payload };
+    for (let i = 0; i < 8; i++) {
+        const res = await sbClient.from("deals").insert([p]).select().single();
+        const m = /column ['"]?([a-z_]+)['"]? .*(does not exist|schema cache)|Could not find the '([a-z_]+)' column/i.exec(res.error?.message || "");
+        const col = m && (m[1] || m[3]);
+        if (!res.error || !col || !(col in p)) return res;
+        delete p[col]; // такої колонки ще немає в базі — створюємо без неї
+    }
+    return { data: null, error: { message: "забагато невідомих колонок" } };
+}
+
+async function createDealFromRequest(requestId) {
+    const { data: ex } = await sbClient.from("deals").select("id, number").eq("request_id", requestId).limit(1);
+    if (ex?.length) {
+        flashSaved(`Угода № ${ex[0].number} для цього запиту вже є — відкрито її`);
+        return openDealCard(ex[0].id, "auto");
+    }
+    const { data: r, error: e1 } = await sbClient.from("requests").select("*").eq("id", requestId).maybeSingle();
+    if (e1 || !r) return alert("Не вдалося відкрити запит: " + (e1?.message || "не знайдено"));
+    const o = r.chosen_offer || {};
+    const logistId = o.logist_id || r.logistician_id || (Array.isArray(r.logistician_ids) ? r.logistician_ids[0] : null);
+    const logist = logistId ? staffCache.find((x) => String(x.id) === String(logistId)) || null : null;
+    let carrier = null;
+    if (o.carrier_id) carrier = (await sbClient.from("carriers").select("id, name, edrpou, phone_1").eq("id", o.carrier_id).maybeSingle()).data;
+    let lead = null;
+    if (r.lead_id) lead = (await sbClient.from("leads").select("id, name, contract_no, contract_date").eq("id", r.lead_id).maybeSingle()).data;
+    const price = Number(String(o.price ?? "").replace(/\s/g, "").replace(",", ".")) || "";
+    const payload = {
+        deal_kind: "FTL",
+        request_id: r.id,
+        lead_id: r.lead_id || null,
+        client: lead?.name || r.client || null,
+        sales_id: r.sales_id || null,
+        sales: r.sales || null,
+        logist_id: logist?.id || logistId || null,
+        logist_name: logist?.full_name || o.logist || r.logistician || null,
+        logist_phone: logist?.phone ? cleanPhone(logist.phone) : null,
+        carrier_id: carrier?.id ? String(carrier.id) : o.carrier_id || null,
+        carrier_name: carrier?.name || o.carrier || null,
+        carrier_edrpou: carrier?.edrpou || null,
+        carrier_phone: carrier?.phone_1 ? cleanPhone(carrier.phone_1) : null,
+        load_country: r.load_country || null,
+        load_address: r.load_address || null,
+        unload_country: r.unload_country || null,
+        unload_address: r.unload_address || null,
+        cargo: [r.cargo, r.weight].filter(Boolean).join(", ") || null,
+        trailer_type: r.transport_type || null,
+        load_date_plan: o.date || r.desired_date || null,
+        border_crossing: r.border_crossing || null,
+        services: [{
+            title: "Перевезення", qty: 1,
+            in_rate: "", in_vat: "Без ПДВ", in_cur: "EUR", in_fx: "", in_pay: "",
+            out_rate: price, out_vat: "Без ПДВ", out_cur: o.currency || "EUR", out_fx: "", out_pay: "",
+            note: `Створено із запиту${r.req_no ? " № " + r.req_no : ""} — вкажіть ставку клієнта й перевірте умови`,
+        }],
+    };
+    if (lead?.contract_no) {
+        const dt = lead.contract_date ? String(lead.contract_date).slice(0, 10).split("-").reverse().join(".") : "";
+        payload.contract = `№ ${lead.contract_no}${dt ? ` від ${dt}` : ""}`;
+    }
+    const { data, error } = await insertTolerant(payload);
+    if (error) return alert("Не вдалося створити угоду: " + error.message);
+    await loadDeals();
+    openDealCard(data.id, "auto");
+    flashSaved(`Угода № ${data.number} створена із запиту${r.req_no ? " № " + r.req_no : ""}`);
+}
+
 // Дублювати: нова угода з новим номером, ті самі дані без фактичних дат і галочок
 async function duplicateDeal(d) {
     const skip = new Set(["id", "number", "created_at", "updated_at", "created_by", "load_date", "unload_date",
@@ -2052,7 +2122,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     const params = new URLSearchParams(location.search);
     if (params.get("new") === "1") {
         const leadId = params.get("lead");
-        if (leadId) {
+        const reqId = params.get("request");
+        if (reqId) createDealFromRequest(reqId);
+        else if (leadId) {
             sbClient.from("leads").select("*").eq("id", leadId).maybeSingle().then(({ data }) => createDeal(data || null));
         } else createDeal();
         // Нова угода відкриється на місці цього запису історії — «назад» поверне туди, звідки прийшли

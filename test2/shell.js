@@ -232,20 +232,22 @@
         }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
     })();
 
+    // Меню за ролями (загальний план): кожна роль бачить лише своє; керівник, адмін і розробник — усе.
+    const BOSS = ["head", "admin", "dev"];
     const MENU = [
         {
             group: "Робота",
             items: [
                 { href: "home.html", icon: "bx-home-alt", label: "Мої справи" },
                 { href: "reports.html", icon: "bx-bar-chart-alt-2", label: "Підсумки" },
-                { href: "rop.html", icon: "bx-crown", label: "РОП", only: ["head", "admin"] },
-                { href: "dispatch.html", icon: "bx-bolt-circle", label: "Автопідбір", only: ["head", "admin", "logist"] },
+                { href: "rop.html", icon: "bx-crown", label: "РОП", only: ["head", "admin", "dev"] },
+                { href: "dispatch.html", icon: "bx-bolt-circle", label: "Автопідбір", only: BOSS },
                 { href: "requests.html", icon: "bx-list-ul", label: "Запити" },
-                { href: "notebook.html", icon: "bx-notepad", label: "Блокнот" },
+                { href: "notebook.html", icon: "bx-notepad", label: "Блокнот", only: ["logist", ...BOSS] },
                 { href: "deals.html", icon: "bx-file", label: "Угоди" },
                 // «Контейнери» — лише в меню контейнерного відділу (CONT_MENU); в авто-відділі не потрібні (17.12)
                 // «Ринок» (17.12) — один пункт замість Черги, Радару й Ларді; перемикач розділів — угорі сторінки
-                { href: "echerha.html", icon: "bx-line-chart", label: "Ринок", group: "market" },
+                { href: "echerha.html", icon: "bx-line-chart", label: "Ринок", group: "market", only: ["logist", ...BOSS] },
                 { href: "mail.html", icon: "bx-mail-send", label: "Пошта" },
                 // { href: "sales-agent.html", icon: "bx-envelope", label: "AI-продажі" },  // сховано з меню до підключення (аудит, 13.12)
                 // { href: "comms.html", icon: "bx-chat", label: "Переписка", only: ["head", "admin"] }, // поки канали не підключено — лише керівнику; потім прибрати only  // сховано з меню до підключення (аудит, 13.12)
@@ -254,9 +256,9 @@
         {
             group: "Довідники",
             items: [
-                { href: "clients.html", icon: "bx-buildings", label: "Клієнти", only: ["sales", "head", "admin"] },
-                { href: "leads.html", icon: "bx-briefcase-alt-2", label: "Ліди", only: ["sales", "head", "admin"] },
-                { href: "carriers.html", icon: "bx-group", label: "Перевізники" },
+                { href: "clients.html", icon: "bx-buildings", label: "Клієнти", only: ["sales", ...BOSS] },
+                { href: "leads.html", icon: "bx-briefcase-alt-2", label: "Ліди", only: ["sales", ...BOSS] },
+                { href: "carriers.html", icon: "bx-group", label: "Перевізники", only: ["logist", ...BOSS] },
             ],
         },
         {
@@ -414,7 +416,7 @@
                         const cur = subs.find((m) => m.href === page);
                         if (cur) activeLabel = cur.label;
                         const hidden = subs.map((m) => `<a href="${m.href}" class="fura-nav-item fura-nav-groupsub" style="display:none !important"${m.only ? ` data-only="${m.only.join(",")}" hidden` : ""} tabindex="-1" aria-hidden="true"><i class="bx ${m.icon}"></i><span>${m.label}</span></a>`).join("");
-                        return `<a href="${it.href}" class="fura-nav-item${cur ? " active" : ""}" data-group="${it.group}" title="${it.label}: Черга, Радар, Ларді"><i class="bx ${it.icon}"></i><span>${it.label}</span></a>${hidden}`;
+                        return `<a href="${it.href}" class="fura-nav-item${cur ? " active" : ""}" data-group="${it.group}"${it.only ? ` data-only="${it.only.join(",")}" hidden` : ""} title="${it.label}: Черга, Радар, Ларді"><i class="bx ${it.icon}"></i><span>${it.label}</span></a>${hidden}`;
                     }
                     const active = it.href === page;
                     if (active) activeLabel = it.label;
@@ -731,6 +733,10 @@
         box.querySelector(".fura-user-roles").textContent = roles.map((r) => ROLE_LABELS[r] || r).join(" · ") || "—";
         document.querySelectorAll(".fura-nav-item[data-only], .fura-market-item[data-only]").forEach((a) => {
             a.hidden = !a.dataset.only.split(",").some((r) => roles.includes(r));
+        });
+        // група, де для цієї ролі не лишилось жодного пункту, — ховаємо (без зайвої лінії-розділювача)
+        document.querySelectorAll(".fura-nav-group").forEach((g) => {
+            g.hidden = !g.querySelector(".fura-nav-item:not([hidden]):not(.fura-nav-groupsub)");
         });
         const sw = document.querySelector(".fura-dept-sw");
         if (sw) sw.hidden = !canSwitchDept(roles);
