@@ -185,22 +185,7 @@ html:root:not(#_) body .fw-day-pill {
 html:root:not(#_) body .fw-day-pill i { color: rgba(255, 255, 255, 0.7) !important; }
 html:root:not(#_) body .fw-day-dot { background: var(--n-gold-2) !important; box-shadow: none !important; }
 
-/* Вкладки робочого простору */
-html:root:not(#_) body .fw-tab {
-    background: transparent !important;
-    color: var(--n-muted) !important;
-    border: 0 !important;
-    border-radius: 12px !important;
-    clip-path: none !important;
-}
-html:root:not(#_) body .fw-tab::before,
-html:root:not(#_) body .fw-tab::after { display: none !important; }
-html:root:not(#_) body .fw-tab:hover { background: var(--n-card-2) !important; color: var(--n-text) !important; }
-html:root:not(#_) body .fw-tab.active {
-    background: var(--n-card) !important;
-    color: var(--n-text) !important;
-    box-shadow: var(--n-shadow) !important;
-}
+/* Вкладки робочого простору (.fw-worktab) лишаються як у V11 — лише прозорий фон смуги */
 
 /* ---------- Заголовки сторінок ---------- */
 html:root:not(#_) body .main-content h1 { color: var(--n-text) !important; letter-spacing: -0.03em; font-weight: 700 !important; }
@@ -365,3 +350,328 @@ html:root:not(#_) body .fura-sidebar .fura-nav-item.active span:not(.fura-nav-ba
 html[data-theme="dark"]:root:not(#_) body .fura-sidebar .fura-nav-item.active span:not(.fura-nav-badge) { color: var(--n-text) !important; }
 html[data-theme="dark"]:root:not(#_),
 html[data-theme="dark"]:root:not(#_) body { background: var(--n-bg) !important; }
+
+
+/* ================================================================= *
+ * ЄДИНИЙ ВИГЛЯД УСІХ РОЗДІЛІВ (17.12)                                  *
+ * ================================================================= */
+
+/* 1. Фільтри-«пігулки» — однакові на всіх сторінках: біла пігулка, активна — темна */
+html:root:not(#_) body .fw-filter-tabs:not(.fw-view-switch) .fw-tab,
+html:root:not(#_) body .lead-tabs .lead-tab,
+html:root:not(#_) body .nb-chip,
+html:root:not(#_) body .trip-chip,
+html:root:not(#_) body .ct-chips > button,
+html:root:not(#_) body .gd-tab,
+html:root:not(#_) body .cm-tab,
+html:root:not(#_) body .sa-tab,
+html:root:not(#_) body .eq-views > button,
+html:root:not(#_) body .ld-views > button,
+html:root:not(#_) body .rep-tabs > button,
+html:root:not(#_) body .fura-market-item {
+    background: var(--n-card) !important;
+    color: var(--n-text) !important;
+    border: 1px solid var(--n-line) !important;
+    border-radius: 999px !important;
+    box-shadow: none !important;
+    font-weight: 500 !important;
+    font-size: 13px !important;
+    min-height: 32px;
+    padding: 5px 13px !important;
+    clip-path: none !important;
+    -webkit-backdrop-filter: var(--n-blur);
+    backdrop-filter: var(--n-blur);
+}
+html:root:not(#_) body .fw-filter-tabs:not(.fw-view-switch) .fw-tab::before,
+html:root:not(#_) body .fw-filter-tabs:not(.fw-view-switch) .fw-tab::after,
+html:root:not(#_) body .sa-tab::after,
+html:root:not(#_) body .rep-tabs > button::after,
+html:root:not(#_) body .fura-market-item::after { display: none !important; }
+html:root:not(#_) body .fw-filter-tabs:not(.fw-view-switch) .fw-tab:hover,
+html:root:not(#_) body .lead-tabs .lead-tab:hover,
+html:root:not(#_) body .nb-chip:hover,
+html:root:not(#_) body .trip-chip:hover,
+html:root:not(#_) body .ct-chips > button:hover,
+html:root:not(#_) body .gd-tab:hover,
+html:root:not(#_) body .cm-tab:hover,
+html:root:not(#_) body .sa-tab:hover,
+html:root:not(#_) body .eq-views > button:hover,
+html:root:not(#_) body .ld-views > button:hover,
+html:root:not(#_) body .rep-tabs > button:hover,
+html:root:not(#_) body .fura-market-item:hover { background: var(--n-card-2) !important; }
+html:root:not(#_) body .fw-filter-tabs:not(.fw-view-switch) .fw-tab.active,
+html:root:not(#_) body .lead-tabs .lead-tab.active,
+html:root:not(#_) body .nb-chip.active,
+html:root:not(#_) body .trip-chip.active,
+html:root:not(#_) body .trip-chip.on,
+html:root:not(#_) body .ct-chips > button.on,
+html:root:not(#_) body .ct-chips > button.active,
+html:root:not(#_) body .gd-tab.active,
+html:root:not(#_) body .cm-tab.active,
+html:root:not(#_) body .sa-tab.active,
+html:root:not(#_) body .eq-views > button.active,
+html:root:not(#_) body .ld-views > button.active,
+html:root:not(#_) body .rep-tabs > button.active,
+html:root:not(#_) body .fura-market-item.active {
+    background: #16181d !important;
+    color: #fff !important;
+    border-color: #16181d !important;
+}
+html[data-theme="dark"]:root:not(#_) body .fw-filter-tabs:not(.fw-view-switch) .fw-tab.active,
+html[data-theme="dark"]:root:not(#_) body .lead-tabs .lead-tab.active,
+html[data-theme="dark"]:root:not(#_) body .nb-chip.active,
+html[data-theme="dark"]:root:not(#_) body .trip-chip.active,
+html[data-theme="dark"]:root:not(#_) body .ct-chips > button.on,
+html[data-theme="dark"]:root:not(#_) body .gd-tab.active,
+html[data-theme="dark"]:root:not(#_) body .cm-tab.active,
+html[data-theme="dark"]:root:not(#_) body .sa-tab.active,
+html[data-theme="dark"]:root:not(#_) body .eq-views > button.active,
+html[data-theme="dark"]:root:not(#_) body .ld-views > button.active,
+html[data-theme="dark"]:root:not(#_) body .rep-tabs > button.active,
+html[data-theme="dark"]:root:not(#_) body .fura-market-item.active {
+    background: var(--n-gold-2) !important;
+    color: var(--n-gold-ink) !important;
+    border-color: var(--n-gold-2) !important;
+}
+html:root:not(#_) body .fw-filter-tabs:not(.fw-view-switch) .fw-tab.active *,
+html:root:not(#_) body .lead-tab.active *,
+html:root:not(#_) body .nb-chip.active *,
+html:root:not(#_) body .trip-chip.active *,
+html:root:not(#_) body .ct-chips > button.on *,
+html:root:not(#_) body .gd-tab.active *,
+html:root:not(#_) body .cm-tab.active *,
+html:root:not(#_) body .sa-tab.active *,
+html:root:not(#_) body .eq-views > button.active *,
+html:root:not(#_) body .ld-views > button.active *,
+html:root:not(#_) body .rep-tabs > button.active *,
+html:root:not(#_) body .fura-market-item.active * { color: inherit !important; }
+/* лічильники всередині пігулок */
+html:root:not(#_) body .fw-filter-tabs .fw-tab b,
+html:root:not(#_) body .fw-filter-tabs .fw-tab span:last-child:not(:first-child),
+html:root:not(#_) body .lead-tab .lead-count,
+html:root:not(#_) body .lead-tab span:last-child:not(:first-child),
+html:root:not(#_) body .nb-chip span:last-child:not(:first-child) {
+    background: var(--n-card-2) !important;
+    color: var(--n-muted) !important;
+    border-radius: 999px !important;
+    padding: 0 6px !important;
+}
+html:root:not(#_) body .fw-tab.active span:last-child:not(:first-child),
+html:root:not(#_) body .fw-tab.active b,
+html:root:not(#_) body .lead-tab.active span:last-child:not(:first-child),
+html:root:not(#_) body .nb-chip.active span:last-child:not(:first-child) { background: rgba(255, 255, 255, 0.18) !important; color: inherit !important; }
+
+/* 2. Перемикачі виду (список/плитка, Дошка/Таблиця, Місяць/Квартал) — сегменти */
+html:root:not(#_) body .fw-view-switch,
+html:root:not(#_) body .fura-view,
+html:root:not(#_) body .rep-seg {
+    background: var(--n-card-2) !important;
+    border: 1px solid var(--n-line) !important;
+    border-radius: 12px !important;
+    padding: 3px !important;
+    box-shadow: none !important;
+}
+html:root:not(#_) body .fw-view-switch .fw-tab,
+html:root:not(#_) body .fura-view > button,
+html:root:not(#_) body .rep-seg > button {
+    background: transparent !important;
+    color: var(--n-muted) !important;
+    border: 0 !important;
+    border-radius: 9px !important;
+    box-shadow: none !important;
+    clip-path: none !important;
+}
+html:root:not(#_) body .fw-view-switch .fw-tab.active,
+html:root:not(#_) body .fura-view > button.on,
+html:root:not(#_) body .fura-view > button.active,
+html:root:not(#_) body .rep-seg > button.active {
+    background: var(--n-card) !important;
+    color: var(--n-text) !important;
+    box-shadow: 0 1px 3px rgba(20, 22, 26, 0.12) !important;
+}
+html[data-theme="dark"]:root:not(#_) body .fw-view-switch .fw-tab.active,
+html[data-theme="dark"]:root:not(#_) body .fura-view > button.on,
+html[data-theme="dark"]:root:not(#_) body .rep-seg > button.active { background: #33373f !important; }
+
+/* 3. Показники (KPI) — однакові білі плитки без кольорових заливок */
+html:root:not(#_) body .eq-kpi,
+html:root:not(#_) body .ld-kpi,
+html:root:not(#_) body .ld-kpi.ld-kpi-hl,
+html:root:not(#_) body .rop-kpi,
+html:root:not(#_) body .kpi-grid .kpi,
+html:root:not(#_) body .fw-mail-metric {
+    background: var(--n-card) !important;
+    color: var(--n-text) !important;
+    border: 1px solid var(--n-line) !important;
+    border-radius: 18px !important;
+    box-shadow: var(--n-shadow) !important;
+    -webkit-backdrop-filter: var(--n-blur);
+    backdrop-filter: var(--n-blur);
+}
+html:root:not(#_) body .fw-mail-metric.active,
+html:root:not(#_) body .fw-mail-metric.on { border-color: var(--n-text) !important; }
+html:root:not(#_) body .kpi-grid .kpi .kpi-label,
+html:root:not(#_) body .rop-kpi .rop-kpi-l,
+html:root:not(#_) body .rop-kpi .rop-kpi-x,
+html:root:not(#_) body .fw-mail-metric-label { color: var(--n-muted) !important; }
+html:root:not(#_) body .kpi-grid .kpi .kpi-value,
+html:root:not(#_) body .rop-kpi .rop-kpi-v { color: var(--n-text) !important; font-weight: 600 !important; letter-spacing: -0.02em; }
+
+/* «Запити»: чотири показники — одна картка з роздільниками, як «Активність сьогодні» */
+html:root:not(#_) body .fw-request-metrics {
+    background: var(--n-card) !important;
+    border: 1px solid var(--n-line) !important;
+    border-radius: var(--n-radius) !important;
+    box-shadow: var(--n-shadow) !important;
+    overflow: hidden;
+    -webkit-backdrop-filter: var(--n-blur);
+    backdrop-filter: var(--n-blur);
+}
+html:root:not(#_) body .fw-request-metrics .fw-stat {
+    background: transparent !important;
+    color: var(--n-text) !important;
+    border: 0 !important;
+    border-left: 1px solid var(--n-line) !important;
+    box-shadow: none !important;
+}
+html:root:not(#_) body .fw-request-metrics .fw-stat:first-child { border-left: 0 !important; }
+html:root:not(#_) body .fw-request-metrics .fw-stat * { color: inherit; }
+html:root:not(#_) body .fw-request-metrics .fw-kpi-label { color: var(--n-muted) !important; }
+html:root:not(#_) body .fw-request-metrics .fw-kpi-icon {
+    background: var(--n-card-2) !important;
+    color: var(--n-muted) !important;
+    border: 0 !important;
+}
+
+/* 4. Назви сторінок — однакові (Ларді без помаранчевої плашки) */
+html:root:not(#_) body .ld-logo {
+    background: transparent !important;
+    color: var(--n-text) !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    font-size: 28px !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.03em;
+}
+html:root:not(#_) body .main-content .top-bar h1,
+html:root:not(#_) body .main-content > header h1,
+html:root:not(#_) body .main-content h1 { font-size: 30px !important; }
+
+/* 5. Панелі фільтрів і пошуку — білі, з однаковим заокругленням */
+html:root:not(#_) body .filters-bar,
+html:root:not(#_) body .eq-filters,
+html:root:not(#_) body .trip-chips,
+html:root:not(#_) body .sa-status {
+    background: var(--n-card) !important;
+    border: 1px solid var(--n-line) !important;
+    border-radius: 16px !important;
+    box-shadow: none !important;
+}
+html:root:not(#_) body .fura-reset-filters,
+html:root:not(#_) body .filter-icon,
+html:root:not(#_) body .eq-filters-toggle {
+    background: var(--n-card) !important;
+    color: var(--n-text) !important;
+    border: 1px solid var(--n-line) !important;
+    border-radius: 10px !important;
+}
+html:root:not(#_) body .trip-chip[aria-pressed="true"] { background: #16181d !important; color: #fff !important; border-color: #16181d !important; }
+html[data-theme="dark"]:root:not(#_) body .trip-chip[aria-pressed="true"] { background: var(--n-gold-2) !important; color: var(--n-gold-ink) !important; border-color: var(--n-gold-2) !important; }
+html:root:not(#_) body .trip-chip[aria-pressed="true"] * { color: inherit !important; }
+
+/* 6. Вікна (картки запиту, перевізника, угоди): кнопки в шапці — другорядні, золота лише головна дія */
+html:root:not(#_) body .btn-card-edit,
+html:root:not(#_) body .carrier-card-actions > button:not(.close-btn) {
+    background: var(--n-card) !important;
+    color: var(--n-text) !important;
+    border: 1px solid var(--n-line) !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+    font-weight: 500 !important;
+}
+html:root:not(#_) body .btn-card-edit:hover,
+html:root:not(#_) body .carrier-card-actions > button:not(.close-btn):hover { background: var(--n-card-2) !important; }
+html:root:not(#_) body .carrier-card-topbar,
+html:root:not(#_) body .modal-header,
+html:root:not(#_) body .modal-head {
+    background: transparent !important;
+    border-bottom: 1px solid var(--n-line) !important;
+    color: var(--n-text) !important;
+}
+html:root:not(#_) body .modal h2,
+html:root:not(#_) body .modal h3 { color: var(--n-text) !important; font-weight: 600 !important; }
+html:root:not(#_) body .close-btn,
+html:root:not(#_) body .modal-close {
+    background: var(--n-card-2) !important;
+    color: var(--n-text) !important;
+    border: 0 !important;
+    border-radius: 10px !important;
+}
+html:root:not(#_) body .modal-overlay,
+html:root:not(#_) body .modal-backdrop {
+    background: rgba(20, 22, 26, 0.38) !important;
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+}
+
+/* 7. Поля вводу — однаковий фон і рамка на всіх сторінках і у вікнах */
+html:root:not(#_) body .main-content input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html:root:not(#_) body .main-content select,
+html:root:not(#_) body .main-content textarea,
+html:root:not(#_) body .modal input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html:root:not(#_) body .modal select,
+html:root:not(#_) body .modal textarea {
+    background-color: var(--n-card) !important;
+    color: var(--n-text) !important;
+    border: 1px solid var(--n-line) !important;
+    box-shadow: none !important;
+}
+html:root:not(#_) body .main-content input:focus,
+html:root:not(#_) body .main-content select:focus,
+html:root:not(#_) body .main-content textarea:focus,
+html:root:not(#_) body .modal input:focus,
+html:root:not(#_) body .modal select:focus,
+html:root:not(#_) body .modal textarea:focus {
+    border-color: var(--n-gold-2) !important;
+    box-shadow: 0 0 0 3px rgba(214, 164, 60, 0.18) !important;
+    outline: none !important;
+}
+html[data-theme="karpaty"]:root:not(#_) body .main-content input:not([type="checkbox"]):not([type="radio"]),
+html[data-theme="karpaty"]:root:not(#_) body .main-content select,
+html[data-theme="karpaty"]:root:not(#_) body .modal input:not([type="checkbox"]):not([type="radio"]),
+html[data-theme="karpaty"]:root:not(#_) body .modal select { background-color: rgba(255, 255, 255, 0.8) !important; }
+
+/* 8. Внутрішні блоки карток і форм — та сама поверхня в усіх темах */
+html:root:not(#_) body .card-section,
+html:root:not(#_) body .card-header-block,
+html:root:not(#_) body .card-head,
+html:root:not(#_) body .trip-detail,
+html:root:not(#_) body .dv-card,
+html:root:not(#_) body .dv-kpi,
+html:root:not(#_) body .eq-card {
+    background: var(--n-card) !important;
+    color: var(--n-text) !important;
+    border-color: var(--n-line) !important;
+}
+html:root:not(#_) body #addCarrierForm .cf-sec,
+html:root:not(#_) body .cf-sec {
+    background: var(--n-card-2) !important;
+    color: var(--n-text) !important;
+    border-color: var(--n-line) !important;
+}
+html:root:not(#_) body .cf-sec * { color: inherit; }
+
+/* Випадні списки — однаковий вигляд (власна стрілка, без світлих заливок у темній темі) */
+html:root:not(#_) body .main-content select:not([multiple]),
+html:root:not(#_) body .modal select:not([multiple]) {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    background: var(--n-card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a909a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center / 12px !important;
+    padding-right: 30px !important;
+    color: var(--n-text) !important;
+}
+html[data-theme="karpaty"]:root:not(#_) body .main-content select:not([multiple]),
+html[data-theme="karpaty"]:root:not(#_) body .modal select:not([multiple]) { background-color: rgba(255, 255, 255, 0.8) !important; }
+html[data-theme="dark"]:root:not(#_) { color-scheme: dark; }
+html:root:not(#_) body .btn-primary *,
+html:root:not(#_) body .main-content .btn-primary * { color: inherit !important; }
