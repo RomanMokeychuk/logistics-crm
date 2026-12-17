@@ -93,7 +93,9 @@
 
     function remove() {
         document.getElementById("nbCardBox")?.remove();
-        document.getElementById("carrierCardOverlay")?.classList.remove("nbc-side-layout");
+        // лише якщо клас є: інакше зміна атрибута знову будить спостерігача нижче — нескінченний цикл, сторінка зависала
+        const ov = document.getElementById("carrierCardOverlay");
+        if (ov?.classList.contains("nbc-side-layout")) ov.classList.remove("nbc-side-layout");
     }
     function place() {
         const box = document.getElementById("nbCardBox");
@@ -106,10 +108,10 @@
         if (innerWidth >= 1120) {
             box.classList.remove("nbc-in");
             if (box.parentElement !== overlay) overlay.appendChild(box);
-            overlay.classList.add("nbc-side-layout");
+            if (!overlay.classList.contains("nbc-side-layout")) overlay.classList.add("nbc-side-layout");
         } else {
             // На вузьких екранах зберігаємо доступний варіант під шапкою.
-            overlay.classList.remove("nbc-side-layout");
+            if (overlay.classList.contains("nbc-side-layout")) overlay.classList.remove("nbc-side-layout");
             box.classList.add("nbc-in");
             const body = m.querySelector("#carrierCardBody");
             if (body && box.parentElement !== body) body.prepend(box);

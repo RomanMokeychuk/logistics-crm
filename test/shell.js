@@ -1089,7 +1089,7 @@
 
 /* ТЕСТОВА КОПІЯ FURA (папка /test/): помітна смужка зверху — щоб не сплутати з робочою */
 (function () {
-    if (window.__furaWorkspaceChild || !/\/test\//.test(location.pathname)) return;
+    if (window.__furaWorkspaceChild || window.top !== window.self || !/\/test\//.test(location.pathname)) return; // лише у головному вікні, не в картці-вікні
     const add = () => {
         if (document.getElementById("furaTestBar")) return;
         const b = document.createElement("div");
