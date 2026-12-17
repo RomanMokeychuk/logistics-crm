@@ -585,8 +585,19 @@ const FC = (() => {
         if (!c) return;
         let hit = false;
         [...ROWS, ...SHOWN].forEach((x) => { if (x.c?.id === c.id || (x.k && x.k === keyCode(c.edrpou))) { x.c = c; hit = true; } });
-        if (hit) { render(); if (OPEN) openDrawer(OPEN); }
+        if (hit) keepPlace(() => { render(); if (OPEN) openDrawer(OPEN); });
     });
+    // Перемалювати список, не стрибаючи: рядок, на який ви дивились, лишається на тому самому місці екрана
+    function keepPlace(fn) {
+        const vis = (r) => { const b = r.getBoundingClientRect(); return b.bottom > 140 && b.top < innerHeight - 40; };
+        const sel = document.querySelector(".fc-r.sel");
+        const a = sel && vis(sel) ? sel : [...document.querySelectorAll(".fc-r")].find((r) => r.getBoundingClientRect().top >= 120 && vis(r));
+        const i = a?.dataset.i, before = a?.getBoundingClientRect().top;
+        fn();
+        if (i == null) return;
+        const fix = () => { const el = document.querySelector(`.fc-r[data-i="${i}"]`); if (!el) return; const d = el.getBoundingClientRect().top - before; if (Math.abs(d) > 1) scroller(el).scrollTop += d; };
+        fix(); requestAnimationFrame(fix); setTimeout(fix, 150); setTimeout(fix, 450);
+    }
     function render() {
         $("#fcFound").textContent = `Знайдено ${SHOWN.length}`;
         $("#fcTFound").textContent = `Знайдено ${SHOWN.length}`;
@@ -683,10 +694,18 @@ const FC = (() => {
             </div>`;
         document.body.classList.add("fc-drawer-open");
         if (before != null && !wasOpen) requestAnimationFrame(() => {
-            const el = rowEl(), sc = document.querySelector(".fc-page");
+            const el = rowEl(), sc = scroller(el);
             if (!el || !sc) return;
             sc.scrollTop += el.getBoundingClientRect().top - Math.max(before, 120);
         });
+    }
+    // Хто насправді прокручується: .fc-page, а в робочому просторі / на телефоні — може бути вся сторінка
+    function scroller(el) {
+        for (let n = el?.parentElement; n && n !== document.body; n = n.parentElement) {
+            const oy = getComputedStyle(n).overflowY;
+            if ((oy === "auto" || oy === "scroll") && n.scrollHeight > n.clientHeight + 1) return n;
+        }
+        return document.scrollingElement || document.documentElement;
     }
     function closeDrawer() {
         // тримаємо на місці той рядок, на який ви дивитесь: вибраний (якщо видно) або перший видимий зверху
@@ -696,7 +715,7 @@ const FC = (() => {
         const before = el?.getBoundingClientRect().top ?? null;
         OPEN = null; document.body.classList.remove("fc-drawer-open"); document.querySelectorAll(".fc-r.sel").forEach((r) => r.classList.remove("sel"));
         if (!el || before == null) return;
-        const fix = () => { const sc = document.querySelector(".fc-page"); if (sc && el.isConnected) sc.scrollTop += el.getBoundingClientRect().top - before; };
+        const fix = () => { if (!el.isConnected) return; const d = el.getBoundingClientRect().top - before; if (Math.abs(d) > 1) scroller(el).scrollTop += d; };
         requestAnimationFrame(fix);
         setTimeout(fix, 120); // логотипи й значки телефонів можуть ще змінити висоту рядків
         setTimeout(fix, 400);
