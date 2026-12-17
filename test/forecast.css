@@ -314,3 +314,5 @@ body.fc-drawer-open .fc-colf { display: none; }
 .fd-rel { padding: 8px 0; border-top: 1px dashed #e5dcc8; }
 .fd-rel:first-of-type { border-top: 0; }
 .fd-rel-n { font-weight: 700; margin-bottom: 4px; }
+/* чипи не вилазять у сусідню колонку (перевізник) */
+.fc-c .fc-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
