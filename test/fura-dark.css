@@ -8353,4 +8353,5 @@ html[data-theme="dark"] body.fw-workspace-host, html[data-theme="dark"] body .ma
 /* активні (золоті) пункти — темний текст, як у світлій темі */
 html[data-theme="dark"]:not(#fura-x) body .fura-sidebar .fura-nav-item.active, html[data-theme="dark"]:not(#fura-x) body .fura-sidebar .fura-nav-item.active span:not(.fura-nav-badge), html[data-theme="dark"]:not(#fura-x) body .fura-sidebar .fura-nav-item.active i,
 html[data-theme="dark"]:not(#fura-x) body .fura-market-sw .fura-market-item.active, html[data-theme="dark"]:not(#fura-x) body .fura-market-sw .fura-market-item.active i,
-html[data-theme="dark"]:not(#fura-x) body #furaUserMenu .fura-um-item.active, html[data-theme="dark"]:not(#fura-x) body #furaUserMenu .fura-um-item.active i, html[data-theme="dark"]:not(#fura-x) body #furaUserMenu .fura-um-theme button.on { color: #17212b !important; }
+html[data-theme="dark"]:not(#fura-x) body #furaUserMenu .fura-um-item.active, html[data-theme="dark"]:not(#fura-x) body #furaUserMenu .fura-um-item.active i, html[data-theme="dark"]:not(#fura-x) body #furaUserMenu .fura-um-theme button.on, html[data-theme="dark"]:not(#fura-x) body .fura-topbar .fura-theme-sw button.on { color: #17212b !important; }
+html[data-theme="dark"]:not(#fura-x) body .fura-topbar .fura-theme-sw button.on { background: #d6b46a !important; }

@@ -447,12 +447,6 @@
                 <button type="button" class="fura-dept-sw fura-um-item" hidden role="menuitem" title="Подивитися FURA очима іншого відділу (бачите лише ви)">
                     <i class="bx bx-transfer-alt"></i><span>${builtDept === "cont" ? "Перейти в Авто-відділ" : "Контейнерний відділ"}</span>
                 </button>
-                <div class="fura-um-theme" role="group" aria-label="Тема">
-                    <span class="fura-um-theme-label">Тема</span>
-                    <button type="button" data-theme-set="light" title="Світла"><i class="bx bx-sun"></i><span>Світла</span></button>
-                    <button type="button" data-theme-set="dark" title="Темна"><i class="bx bx-moon"></i><span>Темна</span></button>
-                    <button type="button" data-theme-set="system" title="Як у системі (macOS)"><i class="bx bx-desktop"></i><span>Авто</span></button>
-                </div>
                 <button type="button" class="fura-logout fura-um-item" role="menuitem" title="Вийти"><i class="bx bx-log-out"></i><span>Вийти</span></button>
             </div>
             <div class="fura-user" id="furaUser" role="button" tabindex="0" aria-haspopup="menu" title="Профіль: Співробітники, Як працювати, Вийти">
@@ -480,10 +474,6 @@
         ubox.addEventListener("click", (e) => { e.stopPropagation(); umToggle(); });
         ubox.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); umToggle(); } });
         um.addEventListener("click", (e) => { if (e.target.closest(".fura-um-item")) setTimeout(umClose, 0); });
-        const paintTheme = () => { const m = window.furaTheme?.().mode || "light"; um.querySelectorAll("[data-theme-set]").forEach((x) => x.classList.toggle("on", x.dataset.themeSet === m)); };
-        um.querySelectorAll("[data-theme-set]").forEach((x) => x.addEventListener("click", (e) => { e.stopPropagation(); window.furaSetTheme?.(x.dataset.themeSet); paintTheme(); }));
-        document.addEventListener("fura-theme", paintTheme);
-        paintTheme();
         document.addEventListener("click", (e) => { if (!um.hidden && !um.contains(e.target)) umClose(); });
         document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !um.hidden) umClose(); });
         aside.querySelectorAll("[data-branch-toggle]").forEach((a) => a.addEventListener("click", (e) => {
@@ -541,8 +531,21 @@
             </div>
             <a class="fura-tr-btn${/translate(\.html)?$/.test(location.pathname) ? " on" : ""}" href="translate.html" title="Перекладач: текст, фото або PDF">🌐</a>
             <a href="home.html" class="fw-day-pill" title="Перейти до моїх справ"><span class="fw-day-dot"></span> Мій день <i class="bx bx-chevron-right"></i></a>
+            <div class="fura-theme-sw" role="radiogroup" aria-label="Тема оформлення">
+                <button type="button" data-theme-set="light" role="radio" title="Світла тема"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+                <button type="button" data-theme-set="system" role="radio" title="Як у системі (macOS)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
+                <button type="button" data-theme-set="dark" role="radio" title="Темна тема"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+            </div>
             <div class="fura-date" title="${esc(dateText)}" aria-label="${esc(dateText)}"><i class="bx bx-calendar"></i> ${esc(dateText)}</div>`;
         main.prepend(bar);
+        // Перемикач теми: ☀ світла · 🖥 як у системі · ☾ темна
+        const paintTheme = () => {
+            const m = window.furaTheme?.().mode || "light";
+            bar.querySelectorAll("[data-theme-set]").forEach((x) => { const on = x.dataset.themeSet === m; x.classList.toggle("on", on); x.setAttribute("aria-checked", String(on)); });
+        };
+        bar.querySelectorAll("[data-theme-set]").forEach((x) => x.addEventListener("click", () => { window.furaSetTheme?.(x.dataset.themeSet); paintTheme(); }));
+        document.addEventListener("fura-theme", paintTheme);
+        paintTheme();
         // 🌐 тримаємо поруч із дзвіночком (пошук і дзвіночок додаються пізніше)
         const placeTr = () => {
             const tr = bar.querySelector(".fura-tr-btn");

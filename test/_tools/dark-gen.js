@@ -204,7 +204,8 @@ ${P} body.fw-workspace-host, ${P} body .main-content { background-color: #0f1720
 /* активні (золоті) пункти — темний текст, як у світлій темі */
 ${PX} body .fura-sidebar .fura-nav-item.active, ${PX} body .fura-sidebar .fura-nav-item.active span:not(.fura-nav-badge), ${PX} body .fura-sidebar .fura-nav-item.active i,
 ${PX} body .fura-market-sw .fura-market-item.active, ${PX} body .fura-market-sw .fura-market-item.active i,
-${PX} body #furaUserMenu .fura-um-item.active, ${PX} body #furaUserMenu .fura-um-item.active i, ${PX} body #furaUserMenu .fura-um-theme button.on { color: #17212b !important; }
+${PX} body #furaUserMenu .fura-um-item.active, ${PX} body #furaUserMenu .fura-um-item.active i, ${PX} body #furaUserMenu .fura-um-theme button.on, ${PX} body .fura-topbar .fura-theme-sw button.on { color: #17212b !important; }
+${PX} body .fura-topbar .fura-theme-sw button.on { background: #d6b46a !important; }
 `;
 fs.writeFileSync(OUT, head + outRoot.toString() + tail);
 console.log({ sources: roots.length, rules, decls, bytes: fs.statSync(OUT).size });

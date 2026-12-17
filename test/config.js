@@ -31,7 +31,7 @@ window.FURA_CFG = {
 /* FURA TEST — тема (світла / темна / як у системі). Ставиться ДО показу сторінки, тому світла не блимає.
  * Вибір — у меню профілю; зберігається на цьому комп'ютері й одразу діє в усіх вкладках. */
 (function () {
-    const KEY = "fura_test_theme", CSS = "fura-dark.css?v=20261217d1";
+    const KEY = "fura_test_theme", CSS = "fura-dark.css?v=20261217d2";
     const mq = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
     const mode = () => { try { return localStorage.getItem(KEY) || "light"; } catch (e) { return "light"; } };
     const resolve = (m) => (m === "system" ? (mq && mq.matches ? "dark" : "light") : m === "dark" ? "dark" : "light");
