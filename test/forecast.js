@@ -99,6 +99,17 @@ const FC = (() => {
         }
         return out;
     }
+    // те саме, але по 4 сторінки одночасно (для великих списків — у ~4 рази швидше)
+    async function pageAllPar(build, max = 20000, par = 4) {
+        const out = [];
+        for (let from = 0; from < max; from += 1000 * par) {
+            const parts = await Promise.all(Array.from({ length: par }, (_, i) => from + i * 1000).filter((f) => f < max)
+                .map((f) => build().range(f, f + 999).then(({ data, error }) => { if (error) throw error; return data || []; })));
+            parts.forEach((d) => out.push(...d));
+            if (parts.some((d) => d.length < 1000)) break;
+        }
+        return out;
+    }
     async function inChunks(list, size, fn) {
         const parts = [];
         for (let i = 0; i < list.length; i += size) parts.push(list.slice(i, i + size));
@@ -140,17 +151,30 @@ const FC = (() => {
         ]);
         SYNC = sync;
         const since = new Date(Date.now() - 60 * DAY).toISOString();
-        const [queue, passed] = await Promise.all([
+        const [queue, passedPack] = await Promise.all([
             pageAll(() => {
                 let q = sbClient.from("echerha_queue").select(COLS + ", reg_at");
                 return sync?.sync_id ? q.eq("sync_id", sync.sync_id) : q;
             }).catch(() => pageAll(() => sbClient.from("echerha_queue").select(COLS).eq("sync_id", sync?.sync_id ?? 0))),
-            pageAll(() => sbClient.from("echerha_passed").select(COLS + ", passed_at").gte("passed_at", since).order("passed_at", { ascending: false })).catch(() => []),
+            // 60 днів «проїхали»: стисло — один рядок на тягач + його виїзди (radar_passed.sql).
+            // Без функції — старий спосіб (сирі записи; через ліміт видно лише ~7 останніх днів).
+            pageAllPar(() => sbClient.rpc("radar_passed", { p_days: 60 }), 80000)
+                .then((rows) => ({ rows, packed: true }))
+                .catch(() => pageAll(() => sbClient.from("echerha_passed").select(COLS + ", passed_at").gte("passed_at", since).order("passed_at", { ascending: false }))
+                    .then((rows) => ({ rows, packed: false })).catch(() => ({ rows: [], packed: false }))),
         ]);
-        // один тягач — один рядок (свіжіший запис)
-        // історія виїздів кожного тягача (усі записи «проїхав»), щоб бачити його попередні рейси
+        // історія виїздів кожного тягача (усі записи «проїхали»), щоб бачити його попередні рейси
         HIST = new Map();
-        passed.forEach((t) => { const k = String(t.tractor || "").toUpperCase(); if (!k) return; (HIST.get(k) || HIST.set(k, []).get(k)).push({ at: new Date(t.passed_at), cp: t.checkpoint, country: t.country }); });
+        const passed = passedPack.rows;
+        if (passedPack.packed) {
+            passed.forEach((t) => {
+                const k = String(t.tractor || "").toUpperCase(); if (!k) return;
+                HIST.set(k, (t.hist || []).map(([at, cp, country]) => ({ at: new Date(at), cp, country })));
+            });
+        } else {
+            passed.forEach((t) => { const k = String(t.tractor || "").toUpperCase(); if (!k) return; (HIST.get(k) || HIST.set(k, []).get(k)).push({ at: new Date(t.passed_at), cp: t.checkpoint, country: t.country }); });
+        }
+        // один тягач — один рядок (свіжіший запис)
         const seen = new Set();
         const trucks = [...queue, ...passed].filter((t) => { const k = String(t.tractor || "").toUpperCase(); if (!k || seen.has(k)) return false; seen.add(k); return true; });
 
