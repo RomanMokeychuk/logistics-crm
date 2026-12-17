@@ -225,9 +225,9 @@ const FC = (() => {
     const BODY_UNKNOWN = /^(|інше|невідомо|—|-)$/i;
     function bodyOf(x) {
         const own = String(x.t.trailer_body || "").trim();
-        if (!BODY_UNKNOWN.test(own)) return { text: own.toLowerCase(), guess: false };
+        if (!BODY_UNKNOWN.test(own)) return { text: own.toLowerCase(), guess: false, unknown: false };
         const alt = [x.t.trailer_model, x.c?.trailer_type].filter(Boolean).join(" ").toLowerCase();
-        return { text: alt, guess: !!alt };
+        return { text: alt, guess: !!alt, unknown: true };
     }
     function datesFor(x, country) {
         if (!x.crossed) return { arrive: null, back: null };
@@ -426,7 +426,8 @@ const FC = (() => {
             if (F.fState === "passed" && !x.passed) continue;
             if (F.fExit && String(t.country || "").trim() !== F.fExit) continue;
             if (cps.size && !cps.has(cpShort(t.checkpoint))) continue;
-            if (bodies.size && ![...bodies].some((b) => bodyOf(x).text.includes(b))) continue;
+            // причіп ще не перевірений ботом — показуємо за будь-якого фільтра кузова (з позначкою «?»)
+            if (bodies.size && !bodyOf(x).unknown && ![...bodies].some((b) => bodyOf(x).text.includes(b))) continue;
             const hasPhone = phonesOf(x.c).length > 0;
             if (F.fCheck && x.c && hasPhone) continue; // «треба пробити»: немає в FURA або немає телефону
             if (F.fFura && !x.c) continue;
@@ -524,7 +525,7 @@ const FC = (() => {
         return `<div class="fc-r tone-${tone}${x.passed ? " passed" : ""}${OPEN === x ? " sel" : ""}" data-i="${SHOWN.indexOf(x)}">
             <div class="fc-c c-route"><b>${esc(route)}</b>${p ? `<span class="fc-p">${p}%</span>` : ""}<small>${x.passed ? "проїхав кордон" : "у черзі"}</small></div>
             <div class="fc-c">${x.passed ? `<b>${fmtDT(x.crossed)}</b><small>проїхав</small>` : `<b>${fmtDT(x.crossed)}</b><small>в'їзд на кордон</small>${x.reg ? `<small>у черзі з ${fmt(x.reg)}${x.crossed ? ` · ${Math.max(0, Math.round((x.crossed - x.reg) / DAY))} дн` : ""}</small>` : ""}`}</div>
-            <div class="fc-c"><i class="bx bxs-truck"></i> ${(() => { const own = String(t.trailer_body || "").trim(); if (!BODY_UNKNOWN.test(own)) return `<b>${esc(nice(own))}</b>`; const bo = bodyOf(x); return bo.guess ? `<b title="Бот ще не визначив кузов — взято з марки причепа / картки перевізника">${esc(nice(x.c?.trailer_type || t.trailer_model || ""))}?</b>` : "<b>—</b>"; })()}<small>${x.empty ? "порожній" : "з вантажем"}</small></div>
+            <div class="fc-c"><i class="bx bxs-truck"></i> ${(() => { const own = String(t.trailer_body || "").trim(); if (!BODY_UNKNOWN.test(own)) return `<b>${esc(nice(own))}</b>`; const bo = bodyOf(x); return `<b class="fc-body-unk" title="Причіп ще не перевірений ботом${bo.guess ? " — за карткою перевізника: " + esc(nice(x.c?.trailer_type || t.trailer_model || "")) : ""}">${bo.guess ? esc(nice(x.c?.trailer_type || t.trailer_model || "")) + " ?" : "не перевірено ?"}</b>`; })()}<small>${x.empty ? "порожній" : "з вантажем"}</small></div>
             <div class="fc-c"><span class="fc-pin"><i class="bx bx-map"></i> ${esc(cpShort(t.checkpoint))}</span><small>${esc(nice(t.country || ""))}</small></div>
             <div class="fc-c">${pick ? `<span class="fc-pin"><i class="bx bx-map"></i> <b>${esc(nice(pick.country))}</b>${pick.cities.length ? ` (${esc(pick.cities.slice(0, 3).join(", "))}${pick.cities.length > 3 ? "…" : ""})` : ""}</span>
                 <div class="fc-bar"><i style="width:${p}%"></i></div><small>${esc(why)}</small>
