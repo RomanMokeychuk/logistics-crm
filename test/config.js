@@ -47,10 +47,30 @@ window.FURA_CFG = {
     }
     function apply(sync) {
         const t = resolve(mode());
+        const root = document.documentElement;
         if (t === "dark") ensureCss(sync);
-        document.documentElement.dataset.theme = t;
+        const css = document.getElementById("furaDarkCss");
+        if (css && css.media !== "all") css.media = "all";
+        if (root.dataset.theme && root.dataset.theme !== t) {
+            // миттєва зміна: на мить вимикаємо всі плавні переходи кольорів (інакше сотні елементів «перетікають» по черзі)
+            const st = document.createElement("style");
+            st.textContent = "*,*::before,*::after{transition:none!important;animation-duration:0s!important}";
+            document.head.appendChild(st);
+            root.dataset.theme = t;
+            requestAnimationFrame(() => requestAnimationFrame(() => st.remove()));
+        } else root.dataset.theme = t;
         document.dispatchEvent(new CustomEvent("fura-theme", { detail: { mode: mode(), theme: t } }));
     }
+    // Світла тема: темні стилі тихо завантажуються у фоні, щоб перемикання було миттєвим
+    window.addEventListener("load", () => {
+        const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
+        idle(() => {
+            if (document.getElementById("furaDarkCss")) return;
+            const l = document.createElement("link");
+            l.rel = "stylesheet"; l.id = "furaDarkCss"; l.href = CSS; l.media = "not all"; // не діє, доки не увімкнуть темну
+            document.head.appendChild(l);
+        }, { timeout: 4000 });
+    });
     window.furaTheme = () => ({ mode: mode(), theme: resolve(mode()) });
     window.furaSetTheme = (m) => {
         try { localStorage.setItem(KEY, m); } catch (e) { /* без пам'яті */ }
