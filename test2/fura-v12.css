@@ -1,0 +1,367 @@
+@import url("https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap");
+/* ================================================================= *
+ * FURA TEST2 — новий дизайн за макетами («FURA — новий дизайн»).       *
+ * Підключається ОСТАННІМ на всіх сторінках; лише перефарбовує —        *
+ * логіка й розмітка не змінюються. Теми: світла · темна · «Карпати».   *
+ * Селектори з :root мають більшу вагу, ніж «html body …» у V11.        *
+ * ================================================================= */
+
+:root {
+    --n-bg: #eef0f4;
+    --n-card: #ffffff;
+    --n-card-2: #f5f6f8;
+    --n-line: #e5e7ec;
+    --n-text: #14161a;
+    --n-muted: #6b7079;
+    --n-soft: #9aa0a9;
+    --n-dark: #23262c;
+    --n-dark-2: #2d3138;
+    --n-gold-1: #f2d68e;
+    --n-gold-2: #d6a43c;
+    --n-gold-ink: #2a1f00;
+    --n-shadow: 0 1px 2px rgba(20, 22, 26, 0.04), 0 8px 24px rgba(20, 22, 26, 0.06);
+    --n-radius: 22px;
+    --n-blur: none;
+}
+
+html[data-theme="dark"]:root {
+    --n-bg: #0f1115;
+    --n-card: #1a1d22;
+    --n-card-2: #22262c;
+    --n-line: #2c3037;
+    --n-text: #eceef1;
+    --n-muted: #a0a6b0;
+    --n-soft: #7d838d;
+    --n-dark: #0b0d10;
+    --n-dark-2: #15181d;
+    --n-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+html[data-theme="karpaty"]:root {
+    --n-bg: #e9d6cb;
+    --n-card: rgba(255, 250, 246, 0.66);
+    --n-card-2: rgba(255, 255, 255, 0.55);
+    --n-line: rgba(60, 40, 30, 0.12);
+    --n-text: #1b1714;
+    --n-muted: #594f48;
+    --n-soft: #85776d;
+    --n-dark: rgba(35, 28, 24, 0.82);
+    --n-dark-2: rgba(55, 44, 38, 0.8);
+    --n-blur: blur(18px) saturate(1.2);
+}
+
+/* ---------- Основа ---------- */
+html:root:not(#_) body,
+html:root:not(#_) body * {
+    font-family: "Onest", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+}
+html:root:not(#_) body i.bx,
+html:root:not(#_) body [class^="bx"],
+html:root:not(#_) body [class*=" bx-"] {
+    font-family: "boxicons" !important;
+}
+html:root:not(#_) body {
+    background: var(--n-bg) !important;
+    color: var(--n-text);
+}
+html[data-theme="karpaty"]:root:not(#_) body {
+    background: #e9d6cb url("karpaty.svg") center / cover fixed no-repeat !important;
+}
+
+/* ---------- Бокове меню: плаваюча світла картка з назвами груп ---------- */
+html:root:not(#_) body .sidebar.fura-sidebar {
+    background: var(--n-card) !important;
+    color: var(--n-text) !important;
+    border: 1px solid var(--n-line) !important;
+    border-radius: 26px !important;
+    box-shadow: var(--n-shadow) !important;
+    -webkit-backdrop-filter: var(--n-blur);
+    backdrop-filter: var(--n-blur);
+}
+html:root:not(#_) body .sidebar.fura-sidebar::after { display: none !important; }
+html:root:not(#_) body .fura-sidebar .fura-brand-name { color: var(--n-text) !important; text-shadow: none !important; }
+html:root:not(#_) body .fura-sidebar .fura-brand { border-bottom-color: var(--n-line) !important; }
+html:root:not(#_) body .fura-sidebar .fura-brand-icon {
+    background: linear-gradient(135deg, var(--n-gold-1), var(--n-gold-2)) !important;
+    border-radius: 12px !important;
+}
+html:root:not(#_) body .fura-sidebar .fura-nav-group + .fura-nav-group {
+    border-top: 0 !important;
+    margin-top: 6px !important;
+    padding-top: 0 !important;
+}
+html:root:not(#_) body .fura-sidebar .fura-nav-group::before {
+    content: attr(aria-label);
+    display: block;
+    padding: 10px 12px 4px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--n-soft);
+    letter-spacing: 0;
+}
+html:root:not(#_) body.sidebar-collapsed .fura-sidebar:not(.sb-peek) .fura-nav-group::before { display: none; }
+html:root:not(#_) body .fura-sidebar .fura-nav-item span:not(.fura-nav-badge) { color: var(--n-text) !important; }
+html:root:not(#_) body .fura-sidebar .fura-nav-item {
+    border-color: transparent !important;
+    color: var(--n-text) !important;
+    background: transparent !important;
+    border-radius: 12px !important;
+    font-weight: 500 !important;
+}
+html:root:not(#_) body .fura-sidebar .fura-nav-item i,
+html:root:not(#_) body .fura-sidebar .fura-nav-item svg { color: var(--n-muted) !important; }
+html:root:not(#_) body .fura-sidebar .fura-nav-item:hover { background: var(--n-card-2) !important; }
+html:root:not(#_) body .fura-sidebar .fura-nav-item.active {
+    background: var(--n-card-2) !important;
+    color: var(--n-text) !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+}
+html:root:not(#_) body .fura-sidebar .fura-nav-item.active i,
+html:root:not(#_) body .fura-sidebar .fura-nav-item.active svg { color: var(--n-text) !important; }
+html:root:not(#_) body .fura-sidebar .fura-nav-item.active::after { display: none !important; }
+html:root:not(#_) body .fura-sidebar .fura-nav-badge:not(.nb-green),
+html:root:not(#_) body .fura-sidebar .fura-nav-item.active .fura-nav-badge:not(.nb-green) {
+    background: var(--n-gold-2) !important;
+    color: var(--n-gold-ink) !important;
+}
+html:root:not(#_) body .fura-sidebar .fura-user {
+    border-top: 1px solid var(--n-line) !important;
+    background: transparent !important;
+}
+html:root:not(#_) body .fura-sidebar .fura-user-name { color: var(--n-text) !important; }
+html:root:not(#_) body .fura-sidebar .fura-user-roles { color: var(--n-muted) !important; }
+html:root:not(#_) body .fura-sidebar .fura-avatar { background: var(--n-dark) !important; color: #fff !important; }
+html:root:not(#_) body .fura-sidebar [class*="online"],
+html:root:not(#_) body .fura-sidebar .fura-presence { color: var(--n-muted) !important; border-color: var(--n-line) !important; }
+html:root:not(#_) body .fura-sidebar .fura-dept-sw { background: var(--n-card-2) !important; color: var(--n-text) !important; }
+html:root:not(#_) body #sidebarToggleBtn {
+    background: var(--n-card) !important;
+    color: var(--n-text) !important;
+    border: 1px solid var(--n-line) !important;
+    box-shadow: var(--n-shadow) !important;
+}
+
+/* ---------- Верхня панель: прозора, елементи — білі «пігулки» ---------- */
+html:root:not(#_) body .fura-topbar {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    color: var(--n-text) !important;
+}
+html:root:not(#_) body .fura-topbar .fura-crumbs,
+html:root:not(#_) body .fura-topbar .fura-crumbs a,
+html:root:not(#_) body .fura-topbar .fura-crumbs b { color: var(--n-text) !important; }
+html:root:not(#_) body .fura-topbar .gs,
+html:root:not(#_) body .fura-topbar .fura-theme-sw,
+html:root:not(#_) body .fura-topbar .fura-nav-arrows button,
+html:root:not(#_) body .fura-topbar .fura-bell,
+html:root:not(#_) body .fura-topbar .fura-tr-btn,
+html:root:not(#_) body .fura-topbar .fura-burger {
+    background: var(--n-card) !important;
+    color: var(--n-text) !important;
+    border: 1px solid var(--n-line) !important;
+    box-shadow: var(--n-shadow) !important;
+    -webkit-backdrop-filter: var(--n-blur);
+    backdrop-filter: var(--n-blur);
+}
+html:root:not(#_) body .fura-topbar .gs input { color: var(--n-text) !important; background: transparent !important; }
+html:root:not(#_) body .fura-topbar .gs input::placeholder,
+html:root:not(#_) body .fura-topbar .gs-ico,
+html:root:not(#_) body .fura-topbar .gs-kbd { color: var(--n-soft) !important; border-color: var(--n-line) !important; background: transparent !important; }
+html:root:not(#_) body .fura-topbar .fura-theme-sw { padding: 3px !important; border-radius: 999px !important; }
+html:root:not(#_) body .fura-topbar .fura-theme-sw button { color: var(--n-muted) !important; background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 999px !important; }
+html:root:not(#_) body .fura-topbar .fura-theme-sw button.on { background: var(--n-dark) !important; color: #fff !important; }
+html:root:not(#_) body .fura-topbar button:not(:disabled):hover { background: var(--n-card-2) !important; }
+
+/* «Мій день» — темна пігулка із золотою крапкою, як у макеті */
+html:root:not(#_) body .fw-day-pill {
+    background: #16181d !important;
+    color: #fff !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    box-shadow: 0 8px 24px rgba(20, 22, 26, 0.18) !important;
+}
+html:root:not(#_) body .fw-day-pill i { color: rgba(255, 255, 255, 0.7) !important; }
+html:root:not(#_) body .fw-day-dot { background: var(--n-gold-2) !important; box-shadow: none !important; }
+
+/* Вкладки робочого простору */
+html:root:not(#_) body .fw-tab {
+    background: transparent !important;
+    color: var(--n-muted) !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    clip-path: none !important;
+}
+html:root:not(#_) body .fw-tab::before,
+html:root:not(#_) body .fw-tab::after { display: none !important; }
+html:root:not(#_) body .fw-tab:hover { background: var(--n-card-2) !important; color: var(--n-text) !important; }
+html:root:not(#_) body .fw-tab.active {
+    background: var(--n-card) !important;
+    color: var(--n-text) !important;
+    box-shadow: var(--n-shadow) !important;
+}
+
+/* ---------- Заголовки сторінок ---------- */
+html:root:not(#_) body .main-content h1 { color: var(--n-text) !important; letter-spacing: -0.03em; font-weight: 700 !important; }
+html:root:not(#_) body .fw-greeting,
+html:root:not(#_) body .home-date { color: var(--n-muted) !important; }
+
+/* ---------- Картки ---------- */
+html:root:not(#_) body .fw-panel,
+html:root:not(#_) body .home-page .home-block,
+html:root:not(#_) body .table-card,
+html:root:not(#_) body .rep-card,
+html:root:not(#_) body .card,
+html:root:not(#_) body .modal,
+html:root:not(#_) body .modal-content {
+    background: var(--n-card) !important;
+    color: var(--n-text);
+    border: 1px solid var(--n-line) !important;
+    border-radius: var(--n-radius) !important;
+    box-shadow: var(--n-shadow) !important;
+    -webkit-backdrop-filter: var(--n-blur);
+    backdrop-filter: var(--n-blur);
+}
+html:root:not(#_) body .fw-panel-header h2,
+html:root:not(#_) body .home-h2 { color: var(--n-text) !important; font-weight: 600 !important; }
+html:root:not(#_) body .fw-panel-header a { color: var(--n-text) !important; text-decoration: underline; text-underline-offset: 3px; font-weight: 500; }
+html:root:not(#_) body .fw-muted,
+html:root:not(#_) body .fw-panel p.fw-muted { color: var(--n-muted) !important; }
+
+/* Темні картки (прибуток, запити в роботі) */
+html:root:not(#_) body .fw-panel.fw-dark-card,
+html:root:not(#_) body #fwMarginPanel {
+    background: var(--n-dark) !important;
+    border-color: transparent !important;
+    color: #fff !important;
+}
+html:root:not(#_) body .fw-dark-card *,
+html:root:not(#_) body #fwMarginPanel * { color: inherit; }
+html:root:not(#_) body #fwMarginPanel .fw-panel-header h2,
+html:root:not(#_) body .fw-dark-card .fw-panel-header h2,
+html:root:not(#_) body #fwMarginPanel .fw-panel-header a,
+html:root:not(#_) body .fw-dark-card .fw-panel-header a { color: #fff !important; }
+html:root:not(#_) body .fw-dark-card .fw-big,
+html:root:not(#_) body #fwMarginPanel .fw-big { color: #fff !important; }
+html:root:not(#_) body .fw-dark-card .fw-dark-note,
+html:root:not(#_) body .fw-dark-card .fw-dark-foot,
+html:root:not(#_) body #fwMarginPanel .fw-muted { color: rgba(255, 255, 255, 0.62) !important; }
+html:root:not(#_) body .fw-dark-icon { background: rgba(255, 255, 255, 0.08) !important; color: var(--n-gold-1) !important; border-color: rgba(255, 255, 255, 0.1) !important; }
+
+/* Смуга вкладок робочого простору — не темна */
+html:root:not(#_) body .main-content > .fura-topbar:has(> .fw-worktabs) {
+    --fw-tab-surface: var(--n-bg);
+    background: transparent !important;
+    border: 0 !important;
+}
+
+/* «Активність сьогодні» — одна картка, 4 показники через тонкі роздільники */
+html:root:not(#_) body .fw-metrics {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0 !important;
+    background: var(--n-card) !important;
+    border: 1px solid var(--n-line) !important;
+    border-radius: var(--n-radius) !important;
+    box-shadow: var(--n-shadow) !important;
+    padding: 18px 8px !important;
+    -webkit-backdrop-filter: var(--n-blur);
+    backdrop-filter: var(--n-blur);
+}
+html:root:not(#_) body .fw-metrics .fw-metric {
+    background: transparent !important;
+    color: var(--n-text) !important;
+    border: 0 !important;
+    border-left: 1px solid var(--n-line) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    min-height: 0 !important;
+    padding: 6px 20px !important;
+    display: grid !important;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "num icon" "label label";
+    align-items: center;
+    gap: 2px 8px;
+}
+html:root:not(#_) body .fw-metrics .fw-metric > strong { grid-area: num; text-align: left !important; justify-self: start; }
+html:root:not(#_) body .fw-metrics .fw-metric > .fw-kpi-icon { grid-area: icon; }
+html:root:not(#_) body .fw-metrics .fw-metric > .fw-kpi-label { grid-area: label; }
+html:root:not(#_) body .fw-metrics .fw-metric:first-child { border-left: 0 !important; }
+html:root:not(#_) body .fw-metrics .fw-metric strong { color: var(--n-text) !important; font-size: 40px !important; font-weight: 600 !important; line-height: 1.05 !important; letter-spacing: -0.02em; }
+html:root:not(#_) body .fw-metrics .fw-kpi-label { color: var(--n-muted) !important; font-size: 14px !important; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+html:root:not(#_) body .fw-metrics .fw-kpi-icon {
+    background: var(--n-card-2) !important;
+    color: var(--n-muted) !important;
+    border: 0 !important;
+    width: 28px !important;
+    height: 28px !important;
+    font-size: 15px !important;
+}
+@media (max-width: 900px) {
+    html:root:not(#_) body .fw-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px !important; }
+    html:root:not(#_) body .fw-metrics .fw-metric:nth-child(3) { border-left: 0 !important; }
+}
+
+/* Справи на сьогодні — плитки */
+html:root:not(#_) body .fw-agenda > * {
+    background: var(--n-card-2) !important;
+    border: 1px solid var(--n-line) !important;
+    border-radius: 18px !important;
+    box-shadow: none !important;
+    color: var(--n-text) !important;
+}
+
+/* ---------- Кнопки ---------- */
+html:root:not(#_) body .btn-primary,
+html:root:not(#_) body .main-content .btn-primary {
+    background: linear-gradient(180deg, var(--n-gold-1), var(--n-gold-2)) !important;
+    color: var(--n-gold-ink) !important;
+    border: 1px solid rgba(160, 112, 20, 0.35) !important;
+    border-radius: 12px !important;
+    font-weight: 600 !important;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 4px 12px rgba(214, 164, 60, 0.25) !important;
+}
+html:root:not(#_) body .main-content .btn-primary::after { display: none !important; }
+html:root:not(#_) body .btn-secondary {
+    background: var(--n-card) !important;
+    color: var(--n-text) !important;
+    border: 1px solid var(--n-line) !important;
+    border-radius: 12px !important;
+}
+html:root:not(#_) body .btn-secondary:hover:not(:disabled) { background: var(--n-card-2) !important; }
+
+/* ---------- Таблиці ---------- */
+html:root:not(#_) body table th { color: var(--n-muted) !important; font-weight: 500 !important; background: transparent !important; }
+html:root:not(#_) body table td { border-color: var(--n-line) !important; }
+html:root:not(#_) body table tbody tr:hover td { background: var(--n-card-2) !important; }
+
+/* ---------- Поля вводу ---------- */
+html:root:not(#_) body .main-content input:not([type="checkbox"]):not([type="radio"]),
+html:root:not(#_) body .main-content select,
+html:root:not(#_) body .main-content textarea,
+html:root:not(#_) body .modal input:not([type="checkbox"]):not([type="radio"]),
+html:root:not(#_) body .modal select,
+html:root:not(#_) body .modal textarea {
+    border-radius: 12px !important;
+    border-color: var(--n-line) !important;
+}
+
+/* ---------- «Карпати»: скло трохи щільніше там, де багато тексту ---------- */
+html[data-theme="karpaty"]:root:not(#_) body .table-card,
+html[data-theme="karpaty"]:root:not(#_) body .modal,
+html[data-theme="karpaty"]:root:not(#_) body .modal-content { background: rgba(255, 251, 248, 0.88) !important; }
+html[data-theme="karpaty"]:root:not(#_) body .main-content h1 { text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4); }
+
+/* ---------- Темна тема: дозвіл на темні поля ---------- */
+html[data-theme="dark"]:root:not(#_) body .fw-day-pill { background: #2a2e35 !important; }
+html[data-theme="dark"]:root:not(#_) body .fura-topbar .fura-theme-sw button.on { background: var(--n-gold-2) !important; color: var(--n-gold-ink) !important; }
+
+/* Смужка «ТЕСТ 2» — не заважає */
+html:root:not(#_) body #furaTestBar { background: #16181d !important; }
+
+/* Активний пункт меню — текст завжди читається (у темній темі теж) */
+html:root:not(#_) body .fura-sidebar .fura-nav-item.active span:not(.fura-nav-badge),
+html[data-theme="dark"]:root:not(#_) body .fura-sidebar .fura-nav-item.active span:not(.fura-nav-badge) { color: var(--n-text) !important; }
+html[data-theme="dark"]:root:not(#_),
+html[data-theme="dark"]:root:not(#_) body { background: var(--n-bg) !important; }

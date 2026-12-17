@@ -34,7 +34,7 @@ window.FURA_CFG = {
     const KEY = "fura_test2_theme", CSS = "fura-dark.css?v=20261217d2";
     const mq = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
     const mode = () => { try { return localStorage.getItem(KEY) || "light"; } catch (e) { return "light"; } };
-    const resolve = (m) => (m === "system" ? (mq && mq.matches ? "dark" : "light") : m === "dark" ? "dark" : "light");
+    const resolve = (m) => (m === "system" ? (mq && mq.matches ? "dark" : "light") : m === "dark" ? "dark" : m === "karpaty" ? "karpaty" : "light"); // «Карпати» — світла основа + скло на пейзажі (fura-v12.css)
     function ensureCss(sync) {
         if (document.getElementById("furaDarkCss")) return;
         if (sync && document.readyState === "loading") {
