@@ -243,8 +243,7 @@
                 { href: "requests.html", icon: "bx-list-ul", label: "Запити" },
                 { href: "notebook.html", icon: "bx-notepad", label: "Блокнот" },
                 { href: "deals.html", icon: "bx-file", label: "Угоди" },
-                // Контейнерний відділ — у розробці: бачить лише роль «Розробник» (ставить адмін у «Співробітниках»)
-                { href: "containers.html", icon: "bx-cube", label: "Контейнери", only: ["dev", "cont"] },
+                // «Контейнери» — лише в меню контейнерного відділу (CONT_MENU); в авто-відділі не потрібні (17.12)
                 { href: "echerha.html", svg: "cherga", label: "Черга" },
                 // «Радар» — прогноз, куди їдуть машини з Черги і коли повернуться (у розробці: лише «Розробник»)
                 { href: "forecast.html", icon: "bx-radar", label: "Радар", only: ["dev"] },
