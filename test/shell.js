@@ -276,6 +276,13 @@
         },
     ];
 
+    // Рідко потрібні розділи — у меню профілю (клік на своє ім'я внизу), а не в загальному списку
+    const PROFILE_LINKS = [
+        { href: "staff.html", icon: "bx-id-card", label: "Співробітники" },
+        { href: "guide.html", icon: "bx-help-circle", label: "Як працювати" },
+    ];
+    const PROFILE_PAGES = PROFILE_LINKS.map((p) => p.href);
+
     // Меню КОНТЕЙНЕРНОГО відділу (поки бачить лише «Розробник» — перемикач унизу меню).
     // Без Перевізників і Черги — їм не потрібні.
     const CONT_MENU = [
@@ -381,12 +388,11 @@
             ["База", ["leads.html","clients.html","carriers.html"]],
             ["Ринок", ["echerha.html","lardi","forecast.html","dispatch.html"]],
             ["Аналітика", ["reports.html","rop.html"]],
-            ["Система", ["staff.html","guide.html"]],
         ].map(([group, keys]) => ({group, items:keys.map(byKey).filter(Boolean)}));
         // Do not silently lose a future menu item.
-        const remainder=items.filter(it=>!grouped.some(g=>g.items.includes(it)));
+        const remainder=items.filter(it=>!grouped.some(g=>g.items.includes(it)) && !PROFILE_PAGES.includes(it.href));
         if(remainder.length) grouped.push({group:"Інше",items:remainder});
-        const MENU_NOW = builtDept === "cont" ? CONT_MENU : grouped;
+        const MENU_NOW = (builtDept === "cont" ? CONT_MENU : grouped).filter((g) => g.group !== "Система");
         const groups = MENU_NOW.map((g) => {
             const links = g.items
                 .map((it) => {
@@ -414,11 +420,8 @@
                 })
                 .join("");
             // Групи «Довідники» і «Система» за замовчуванням згорнуті; клік по назві — розгорнути/згорнути (пам'ятаємо)
-            const gk = g.group;
-            let closed = false;
-            try { const v = localStorage.getItem("fura_test_nav_grp_v4_" + gk); if (v !== null) closed = v === "0"; } catch (e) { /* без пам'яті */ }
-            if (/class="fura-nav-item[^"]*\bactive\b/.test(links)) closed = false; // тут відкрита сторінка — показуємо
-            return `<div class="fura-nav-group${closed ? " fura-grp-closed" : ""}" data-grp="${gk}"><div class="fura-nav-title fura-grp-toggle" title="Показати / сховати">${g.group}<i class="bx bx-chevron-down fura-grp-caret"></i></div>${links}</div>`;
+            // Компактне меню (17.12): замість назви групи — тонка лінія; групи не згортаються
+            return `<div class="fura-nav-group" data-grp="${g.group}" aria-label="${g.group}">${links}</div>`;
         }).join("");
 
         aside.classList.add("fura-sidebar");
@@ -431,23 +434,40 @@
                 ${builtDept === "cont" ? `<span class="fura-dept-tag">Контейнери</span>` : ""}
             </a>
             <nav class="fura-nav">${groups}</nav>
-            <button type="button" class="fura-dept-sw" hidden title="Подивитися FURA очима іншого відділу (бачите лише ви)">
-                <i class="bx bx-transfer-alt"></i><span>${builtDept === "cont" ? "Перейти в Авто-відділ" : "Контейнерний відділ"}</span>
-            </button>
-            <div class="fura-user" id="furaUser">
+            <div class="fura-user-menu" id="furaUserMenu" hidden role="menu">
+                ${PROFILE_LINKS.map((p) => `<a href="${p.href}" class="fura-nav-item fura-um-item${p.href === page ? " active" : ""}" role="menuitem" title="${p.label}"><i class="bx ${p.icon}"></i><span>${p.label}</span></a>`).join("")}
+                <button type="button" class="fura-dept-sw fura-um-item" hidden role="menuitem" title="Подивитися FURA очима іншого відділу (бачите лише ви)">
+                    <i class="bx bx-transfer-alt"></i><span>${builtDept === "cont" ? "Перейти в Авто-відділ" : "Контейнерний відділ"}</span>
+                </button>
+                <button type="button" class="fura-logout fura-um-item" role="menuitem" title="Вийти"><i class="bx bx-log-out"></i><span>Вийти</span></button>
+            </div>
+            <div class="fura-user" id="furaUser" role="button" tabindex="0" aria-haspopup="menu" title="Профіль: Співробітники, Як працювати, Вийти">
                 <span class="fura-avatar">…</span>
                 <span class="fura-user-text">
                     <span class="fura-user-name">&nbsp;</span>
                     <span class="fura-user-roles">&nbsp;</span>
                 </span>
-                <button type="button" class="fura-logout" title="Вийти"><i class="bx bx-log-out"></i></button>
+                <i class="bx bx-chevron-up fura-user-caret"></i>
             </div>`;
 
-        aside.querySelectorAll(".fura-grp-toggle").forEach((t) => t.addEventListener("click", () => {
-            const g = t.closest(".fura-nav-group");
-            const closed = g.classList.toggle("fura-grp-closed");
-            try { localStorage.setItem("fura_test_nav_grp_v4_" + g.dataset.grp, closed ? "0" : "1"); } catch (err) { /* без пам'яті */ }
-        }));
+        // Меню профілю: відкривається над рядком користувача (у згорнутому меню — праворуч від аватарки)
+        // меню профілю живе в <body>, щоб бокова панель його не обрізала
+        document.querySelectorAll("body > #furaUserMenu").forEach((x) => x.remove());
+        const um = aside.querySelector("#furaUserMenu"), ubox = aside.querySelector("#furaUser");
+        document.body.append(um);
+        const umClose = () => { um.hidden = true; ubox.classList.remove("open"); };
+        const umToggle = () => {
+            if (!um.hidden) return umClose();
+            const r = ubox.getBoundingClientRect();
+            um.style.left = Math.round(r.left + 6) + "px";
+            um.style.bottom = Math.round(window.innerHeight - r.top + 6) + "px";
+            um.hidden = false; ubox.classList.add("open");
+        };
+        ubox.addEventListener("click", (e) => { e.stopPropagation(); umToggle(); });
+        ubox.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); umToggle(); } });
+        um.addEventListener("click", (e) => { if (e.target.closest(".fura-um-item")) setTimeout(umClose, 0); });
+        document.addEventListener("click", (e) => { if (!um.hidden && !um.contains(e.target)) umClose(); });
+        document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !um.hidden) umClose(); });
         aside.querySelectorAll("[data-branch-toggle]").forEach((a) => a.addEventListener("click", (e) => {
             e.preventDefault();
             const br = a.closest(".fura-nav-branch");
@@ -459,12 +479,12 @@
             if (typeof openShlyahModal === "function") openShlyahModal();
             else window.open("https://shlyah.dsbt.gov.ua/lc.html", "_blank", "noopener");
         });
-        aside.querySelector(".fura-dept-sw").addEventListener("click", () => {
+        um.querySelector(".fura-dept-sw").addEventListener("click", () => {
             const toCont = builtDept !== "cont";
-            try { localStorage.setItem("fura_test_dept", toCont ? "cont" : "auto"); sessionStorage.removeItem("fura_test_sb_v4"); } catch (e) { /* без пам'яті */ }
+            try { localStorage.setItem("fura_test_dept", toCont ? "cont" : "auto"); sessionStorage.removeItem("fura_test_sb_v5"); } catch (e) { /* без пам'яті */ }
             location.href = window.FuraWorkspace ? "workspace.html" : "home.html";
         });
-        aside.querySelector(".fura-logout").addEventListener("click", () => {
+        um.querySelector(".fura-logout").addEventListener("click", () => {
             forgetWorkspace();
             if (typeof logout === "function") logout();
         });
@@ -528,7 +548,7 @@
         const topbar = document.querySelector("main.main-content > .fura-topbar");
         if (!topbar) return;
         const allowed = new Map();
-        document.querySelectorAll(".fura-nav .fura-nav-item[href]").forEach(a => {
+        document.querySelectorAll(".fura-nav .fura-nav-item[href], .fura-user-menu .fura-nav-item[href]").forEach(a => {
             const page = a.getAttribute("href");
             if (a.hidden || !/^[a-z][a-z0-9-]*\.html$/.test(page || "")) return;
             const label = a.querySelector("span")?.textContent?.trim();
@@ -879,7 +899,7 @@
         addEventListener("pagehide", () => {
             try { sessionStorage.setItem("fura_test_nav_scroll", String(nav.scrollTop)); } catch (e) { /* ні */ }
             // Готове меню — у пам'ять вкладки: наступна сторінка покаже його миттєво, ще до завантаження решти
-            try { sessionStorage.setItem("fura_test_sb_v4", document.querySelector("aside.sidebar")?.innerHTML || ""); } catch (e) { /* ні */ }
+            try { sessionStorage.setItem("fura_test_sb_v5", document.querySelector("aside.sidebar")?.innerHTML || ""); } catch (e) { /* ні */ }
         });
     }
 

@@ -2376,3 +2376,75 @@ html body .fura-sidebar .fura-nav-item::after {
     transition: none !important;
     animation: none !important;
 }
+
+/* ===== Компактне бокове меню (17.12) ===== */
+/* Назви груп прибрано — групи розділяє тонка лінія */
+html body .fura-sidebar .fura-nav-title { display: none !important; }
+html body .fura-sidebar .fura-nav-group { margin: 0 !important; padding: 0 !important; }
+html body .fura-sidebar .fura-nav-group + .fura-nav-group {
+    border-top: 1px solid rgba(255, 255, 255, .09);
+    margin-top: 6px !important;
+    padding-top: 6px !important;
+}
+/* Нижчі рядки: 41 → 34 px */
+html body .fura-sidebar .fura-nav-item {
+    min-height: 34px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    margin-bottom: 1px;
+}
+html:not(.fura-embed) body.sidebar-collapsed .fura-sidebar:not(.sb-peek) .fura-nav-item {
+    padding-top: 7px !important;
+    padding-bottom: 7px !important;
+}
+/* Рядок користувача — кнопка, що відкриває меню профілю */
+html body .fura-sidebar .fura-user { cursor: pointer; border-radius: 10px; }
+html body .fura-sidebar .fura-user:hover,
+html body .fura-sidebar .fura-user.open { background: rgba(255, 255, 255, .06); }
+html body .fura-sidebar .fura-user-caret { margin-left: auto; font-size: 18px; color: #94a3b8; transition: none; }
+html body .fura-sidebar .fura-user.open .fura-user-caret { transform: rotate(180deg); }
+html:not(.fura-embed) body.sidebar-collapsed .fura-sidebar:not(.sb-peek) .fura-user-caret { display: none; }
+/* Меню профілю (лежить у <body>, поза боковою панеллю) */
+#furaUserMenu {
+    position: fixed;
+    z-index: 3000;
+    width: 230px;
+    padding: 6px;
+    border-radius: 12px;
+    background: #1b2633;
+    border: 1px solid rgba(255, 255, 255, .1);
+    box-shadow: 0 14px 34px rgba(2, 8, 20, .45);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-family: inherit;
+}
+#furaUserMenu[hidden], #furaUserMenu .fura-um-item[hidden] { display: none !important; }
+#furaUserMenu .fura-um-item {
+    display: flex !important;
+    align-items: center;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    width: 100%;
+    margin: 0 !important;
+    padding: 8px 10px !important;
+    min-height: 34px;
+    border: 0 !important;
+    border-radius: 8px !important;
+    background: none !important;
+    box-shadow: none !important;
+    color: #e2e8f0 !important;
+    font-family: inherit;
+    font-size: 14px !important;
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+#furaUserMenu .fura-um-item span { display: inline !important; color: inherit !important; }
+#furaUserMenu .fura-um-item i { font-size: 18px; color: #f0cd78 !important; display: inline-block !important; }
+#furaUserMenu .fura-um-item:hover { background: rgba(255, 255, 255, .08) !important; }
+#furaUserMenu .fura-um-item.active { background: #d6b46a !important; color: #17212b !important; }
+#furaUserMenu .fura-um-item.active i { color: #17212b !important; }
+#furaUserMenu .fura-logout { border-top: 1px solid rgba(255, 255, 255, .08) !important; border-radius: 0 0 8px 8px !important; margin-top: 4px !important; padding-top: 10px !important; }
