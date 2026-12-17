@@ -221,6 +221,14 @@ const FC = (() => {
     }
 
     // Дати для конкретної країни — як у «Карті маршруту» запиту: норми водія, черги на кордонах, 48 год розвантаження + 48 год завантаження
+    // Кузов: з «Черги» (бот: carplates); якщо бот ще не визначив — з марки причепа або з картки перевізника у FURA
+    const BODY_UNKNOWN = /^(|інше|невідомо|—|-)$/i;
+    function bodyOf(x) {
+        const own = String(x.t.trailer_body || "").trim();
+        if (!BODY_UNKNOWN.test(own)) return { text: own.toLowerCase(), guess: false };
+        const alt = [x.t.trailer_model, x.c?.trailer_type].filter(Boolean).join(" ").toLowerCase();
+        return { text: alt, guess: !!alt };
+    }
     function datesFor(x, country) {
         if (!x.crossed) return { arrive: null, back: null };
         const plan = L.tripPlan ? L.tripPlan(x.t, country) : null;
@@ -300,7 +308,7 @@ const FC = (() => {
         // кузови — з «Черги», з кількістю машин
         const BODY = [["тент", "Тент"], ["реф", "Реф"], ["ізотерм", "Ізотерм"], ["фургон", "Фургон / цільномет"], ["платформ", "Платформа"], ["контейнер", "Контейнеровоз"],
             ["цистерн", "Цистерна"], ["автовоз", "Автовоз"], ["самоскид", "Самоскид"], ["зерновоз", "Зерновоз"], ["лісовоз", "Лісовоз"], ["бортов", "Бортовий"], ["трал", "Трал"]];
-        msOptions("fBody", BODY.map(([v, label]) => ({ v, label, n: ROWS.filter((x) => String(x.t.trailer_body || "").toLowerCase().includes(v)).length })).filter((o) => o.n));
+        msOptions("fBody", BODY.map(([v, label]) => ({ v, label, n: ROWS.filter((x) => bodyOf(x).text.includes(v)).length })).filter((o) => o.n));
     }
 
 
@@ -418,7 +426,7 @@ const FC = (() => {
             if (F.fState === "passed" && !x.passed) continue;
             if (F.fExit && String(t.country || "").trim() !== F.fExit) continue;
             if (cps.size && !cps.has(cpShort(t.checkpoint))) continue;
-            if (bodies.size && ![...bodies].some((b) => String(t.trailer_body || "").toLowerCase().includes(b))) continue;
+            if (bodies.size && ![...bodies].some((b) => bodyOf(x).text.includes(b))) continue;
             const hasPhone = phonesOf(x.c).length > 0;
             if (F.fCheck && x.c && hasPhone) continue; // «треба пробити»: немає в FURA або немає телефону
             if (F.fFura && !x.c) continue;
@@ -516,7 +524,7 @@ const FC = (() => {
         return `<div class="fc-r tone-${tone}${x.passed ? " passed" : ""}${OPEN === x ? " sel" : ""}" data-i="${SHOWN.indexOf(x)}">
             <div class="fc-c c-route"><b>${esc(route)}</b>${p ? `<span class="fc-p">${p}%</span>` : ""}<small>${x.passed ? "проїхав кордон" : "у черзі"}</small></div>
             <div class="fc-c">${x.passed ? `<b>${fmtDT(x.crossed)}</b><small>проїхав</small>` : `<b>${fmtDT(x.crossed)}</b><small>в'їзд на кордон</small>${x.reg ? `<small>у черзі з ${fmt(x.reg)}${x.crossed ? ` · ${Math.max(0, Math.round((x.crossed - x.reg) / DAY))} дн` : ""}</small>` : ""}`}</div>
-            <div class="fc-c"><i class="bx bxs-truck"></i> <b>${esc(nice(t.trailer_body || "—"))}</b><small>${x.empty ? "порожній" : "з вантажем"}</small></div>
+            <div class="fc-c"><i class="bx bxs-truck"></i> ${(() => { const own = String(t.trailer_body || "").trim(); if (!BODY_UNKNOWN.test(own)) return `<b>${esc(nice(own))}</b>`; const bo = bodyOf(x); return bo.guess ? `<b title="Бот ще не визначив кузов — взято з марки причепа / картки перевізника">${esc(nice(x.c?.trailer_type || t.trailer_model || ""))}?</b>` : "<b>—</b>"; })()}<small>${x.empty ? "порожній" : "з вантажем"}</small></div>
             <div class="fc-c"><span class="fc-pin"><i class="bx bx-map"></i> ${esc(cpShort(t.checkpoint))}</span><small>${esc(nice(t.country || ""))}</small></div>
             <div class="fc-c">${pick ? `<span class="fc-pin"><i class="bx bx-map"></i> <b>${esc(nice(pick.country))}</b>${pick.cities.length ? ` (${esc(pick.cities.slice(0, 3).join(", "))}${pick.cities.length > 3 ? "…" : ""})` : ""}</span>
                 <div class="fc-bar"><i style="width:${p}%"></i></div><small>${esc(why)}</small>
