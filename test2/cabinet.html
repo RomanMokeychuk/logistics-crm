@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="uk">
+    <head>
+        <script src="config.js?v=20261217d3"></script>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+        <meta name="robots" content="noindex" />
+        <title>Кабінет Грандар</title>
+        <link rel="icon" href="favicon.ico?v=3" />
+        <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3" />
+        <link rel="manifest" href="manifest.webmanifest" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="FURA" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+        <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" />
+        <link rel="stylesheet" href="cabinet.css?v=202611302205" />
+        <script src="https://telegram.org/js/telegram-web-app.js"></script>
+        <link rel="stylesheet" href="gd-logo.css?v=202611302205" />
+    </head>
+    <body>
+        <div class="cb-shell" id="cbShell" hidden>
+            <aside class="cb-side" id="cbSide">
+                <div class="cb-brand">
+                    <img src="company-logo.svg" alt="" />
+                    <div><b>ГРАНДАР</b><span id="cbKind">Кабінет</span></div>
+                </div>
+                <nav class="cb-nav" id="cbNav"></nav>
+                <div class="cb-me">
+                    <div class="cb-avatar" id="cbAvatar">?</div>
+                    <div class="cb-me-text"><b id="cbCompany"></b><span id="cbName"></span></div>
+                    <button type="button" class="cb-icon-btn" id="cbLogout" title="Вийти"><i class="bx bx-log-out"></i></button>
+                </div>
+            </aside>
+            <div class="cb-dim" id="cbDim"></div>
+            <div class="cb-body">
+                <header class="cb-bar">
+                    <button type="button" class="cb-icon-btn cb-burger" id="cbBurger" title="Меню"><i class="bx bx-menu"></i></button>
+                    <div class="cb-crumbs" id="cbCrumbs"></div>
+                    <div class="cb-bar-right">
+                        <button type="button" class="cb-btn cb-btn-primary" id="cbBarAction" hidden></button>
+                        <span class="cb-date" id="cbDate"></span>
+                    </div>
+                </header>
+                <main id="app" class="cb-main"></main>
+            </div>
+        </div>
+        <div id="cbLogin" class="cb-login-wrap">
+            <div class="cb-loading"><i class="bx bx-loader-alt bx-spin"></i> Завантаження…</div>
+        </div>
+        <div class="cb-toast" id="cbToast" hidden></div>
+        <script src="cabinet.js?v=12101030"></script>
+            <script src="gd-logo.js?v=202611302205"></script>
+    </body>
+</html>

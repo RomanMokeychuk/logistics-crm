@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="uk">
+    <head>
+        <script src="config.js?v=20261217d3"></script>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>FURA — Черга</title>
+        <style>
+            body {
+                visibility: hidden;
+            }
+        </style>
+        <link rel="icon" href="favicon.ico?v=3" sizes="any" />
+        <link rel="icon" href="logo.svg?v=3" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3" />
+        <link rel="manifest" href="manifest.webmanifest" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="FURA" />
+        <link rel="preconnect" href="https://prbfscwmemshwigiftha.supabase.co" crossorigin />
+        <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+        <link rel="preconnect" href="https://unpkg.com" crossorigin />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
+        <link rel="stylesheet" href="style.css?v=202612071615" />
+        <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" />
+        <link rel="stylesheet" href="theme.css?v=202611302205" />
+        <link rel="stylesheet" href="echerha.css?v=202612091525" />
+        <link rel="stylesheet" href="design.css?v=202612030315" />
+
+        <link rel="stylesheet" href="fura-theme.css?v=20261216m1" />
+        <link rel="stylesheet" href="fura-components.css?v=20261217r1" />
+        <link rel="stylesheet" href="fura-workspace.css?v=20261217d2" />
+</head>
+    <body>
+        <aside class="sidebar"></aside>
+        <script>/* FURA: меню з пам'яті вкладки — одразу, без «блимання» (shell.js потім оновить його) */try{var a=document.querySelector("aside.sidebar"),h=sessionStorage.getItem("fura_test_sb_v5");if(a&&h&&innerWidth>900){a.innerHTML=h;a.classList.add("fura-sidebar");var p=(location.pathname.split("/").pop()||"home.html").toLowerCase();if(p.indexOf(".")<0)p+=".html";a.querySelectorAll(".fura-nav-item.active").forEach(function(x){x.classList.remove("active")});var l=a.querySelector('.fura-nav-item[href="'+p+'"]');if(l)l.classList.add("active");var n=a.querySelector(".fura-nav");if(n)n.scrollTop=+sessionStorage.getItem("fura_test_nav_scroll")||0}}catch(e){}</script>
+
+        <button type="button" id="sidebarToggleBtn" class="sidebar-toggle-btn" onclick="toggleSidebar()" title="Сховати/показати бічну панель">
+            <i class="bx bx-chevron-left"></i>
+        </button>
+
+        <main class="main-content eq-page">
+            <header class="top-bar eq-head">
+                <div class="eq-title">
+                    <span class="eq-logo">Черга</span>
+                    <span class="eq-sub">машини на кордоні зараз</span>
+                </div>
+                <div class="eq-search">
+                    <i class="bx bx-search"></i>
+                    <input id="eqQ" type="search" placeholder="Номер, перевізник, ЄДРПОУ, керівник, телефон…" autocomplete="off" />
+                </div>
+                <div class="eq-sync" id="eqSync">Завантаження…</div>
+            </header>
+
+            <div class="eq-scroll">
+                <div class="eq-toolbar">
+                    <div class="eq-views" id="eqViews">
+                        <button type="button" data-v="trucks" class="active"><i class="bx bxs-truck"></i> Машини</button>
+                        <button type="button" data-v="carriers"><i class="bx bx-buildings"></i> Перевізники</button>
+                        <button type="button" data-v="cps"><i class="bx bx-map-pin"></i> Пункти</button>
+                        <button type="button" data-v="watch"><span class="eq-star-ico">★</span> Обрані <b class="eq-watch-n" id="eqWatchN"></b></button>
+                    </div>
+                    <button type="button" class="eq-filters-toggle" id="eqFiltersToggle" aria-expanded="false" title="Показати / сховати фільтри"><i class="bx bx-slider-alt"></i> Фільтри <b id="eqFiltersN"></b><i class="bx bx-chevron-down"></i></button>
+                    <div class="eq-kpis" id="eqKpis"></div>
+                </div>
+
+                <div class="eq-filters eq-collapsed" id="eqFilters">
+                    <div class="eq-msel" id="eqCp">
+                        <button type="button" class="eq-msel-btn" id="eqCpBtn">Усі пункти ▾</button>
+                        <div class="eq-msel-panel hidden" id="eqCpPanel"></div>
+                    </div>
+                    <div class="eq-msel" id="eqCountryM" title="Можна обрати кілька країн"></div>
+                    <div class="eq-msel" id="eqOblastM" title="Область перевізника (з його картки у FURA) — можна кілька"></div>
+                    <div class="eq-msel" id="eqQtypeM" title="Тип черги — можна кілька"></div>
+                    <div class="eq-msel" id="eqFreshM" title="Скільки часу тому машина стала в чергу — можна кілька проміжків"></div>
+                    <div class="eq-msel" id="eqSortM" title="Порядок списку машин"></div>
+                    <div class="eq-chips" id="eqBodies"></div>
+                    <label class="eq-check"><input type="checkbox" id="eqUa" checked /> Лише українські тягачі</label>
+                    <label class="eq-check"><input type="checkbox" id="eqNotInFura" /> Немає у FURA</label>
+                    <label class="eq-check"><input type="checkbox" id="eqNew" /> Нові перевізники</label>
+                    <label class="eq-check"><input type="checkbox" id="eqStarred" /> ★ Лише обрані</label>
+                    <label class="eq-check" title="Машини, чий орієнтовний в'їзд минув понад 3 години тому, — найімовірніше, вже проїхали кордон (дані пункту ще не оновились)"><input type="checkbox" id="eqGone" /> + ймовірно вже проїхали<span id="eqGoneN"></span></label>
+                    <button type="button" class="eq-link" id="eqReset">Скинути</button>
+                </div>
+
+                <div class="eq-card">
+                    <div class="eq-foot eq-foot-top">
+                        <div class="pager" id="eqPagerTop"></div>
+                        <span id="eqCountTop" class="eq-muted"></span>
+                    </div>
+                    <div class="eq-table-wrap"><table class="eq-table" id="eqTable"></table></div>
+                    <div class="eq-foot">
+                        <div class="pager" id="eqPager"></div>
+                        <span id="eqCount"></span>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="echerha.js?v=20261216-v10"></script>
+        <script src="geo-places.js?v=20261216-v10"></script>
+        <script src="staff-activity.js?v=20261216-v10"></script>
+        <script src="shell.js?v=20261217f1"></script>
+        <script src="notify.js?v=12090811"></script>
+        <script src="lock.js?v=20261216-v10"></script>
+    </body>
+</html>
