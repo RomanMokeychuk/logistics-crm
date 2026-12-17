@@ -244,16 +244,8 @@
                 { href: "notebook.html", icon: "bx-notepad", label: "Блокнот" },
                 { href: "deals.html", icon: "bx-file", label: "Угоди" },
                 // «Контейнери» — лише в меню контейнерного відділу (CONT_MENU); в авто-відділі не потрібні (17.12)
-                { href: "echerha.html", svg: "cherga", label: "Черга" },
-                // «Радар» — прогноз, куди їдуть машини з Черги і коли повернуться (у розробці: лише «Розробник»)
-                { href: "forecast.html", icon: "bx-radar", label: "Радар", only: ["dev"] },
-                {
-                    icon: "bx-line-chart", label: "Ларді", key: "lardi",
-                    children: [
-                        { href: "lardi.html", icon: "bx-package", label: "Вантажі" },
-                        { href: "lardi-trucks.html", icon: "bxs-truck", label: "Авто" },
-                    ],
-                },
+                // «Ринок» (17.12) — один пункт замість Черги, Радару й Ларді; перемикач розділів — угорі сторінки
+                { href: "echerha.html", icon: "bx-line-chart", label: "Ринок", group: "market" },
                 { href: "mail.html", icon: "bx-mail-send", label: "Пошта" },
                 // { href: "sales-agent.html", icon: "bx-envelope", label: "AI-продажі" },  // сховано з меню до підключення (аудит, 13.12)
                 // { href: "comms.html", icon: "bx-chat", label: "Переписка", only: ["head", "admin"] }, // поки канали не підключено — лише керівнику; потім прибрати only  // сховано з меню до підключення (аудит, 13.12)
@@ -275,6 +267,15 @@
             ],
         },
     ];
+
+    // Розділи «Ринку»: один пункт меню, усередині — перемикач (порядок = порядок кнопок)
+    const MARKET = [
+        { href: "echerha.html", icon: "bx-time-five", label: "Черга" },
+        { href: "forecast.html", icon: "bx-radar", label: "Радар", only: ["dev"] },
+        { href: "lardi.html", icon: "bx-package", label: "Ларді · Вантажі" },
+        { href: "lardi-trucks.html", icon: "bxs-truck", label: "Ларді · Авто" },
+    ];
+    window.FURA_MARKET_PAGES = MARKET.map((m) => m.href);
 
     // Рідко потрібні розділи — у меню профілю (клік на своє ім'я внизу), а не в загальному списку
     const PROFILE_LINKS = [
@@ -386,7 +387,7 @@
         const grouped = [
             ["Робота", ["home.html","requests.html","notebook.html","deals.html","mail.html","containers.html"]],
             ["База", ["leads.html","clients.html","carriers.html"]],
-            ["Ринок", ["echerha.html","lardi","forecast.html","dispatch.html"]],
+            ["Ринок", ["echerha.html","dispatch.html"]],
             ["Аналітика", ["reports.html","rop.html"]],
         ].map(([group, keys]) => ({group, items:keys.map(byKey).filter(Boolean)}));
         // Do not silently lose a future menu item.
@@ -407,6 +408,13 @@
                         return `<div class="fura-nav-branch${open ? " open" : ""}${child ? " has-active" : ""}" data-branch="${it.key}">
                             <a href="#" class="fura-nav-item fura-nav-parent" data-branch-toggle="${it.key}" title="${it.label}"><i class="bx ${it.icon}"></i><span>${it.label}</span><i class="bx bx-chevron-down fura-nav-caret"></i></a>
                             <div class="fura-nav-sub">${subs}</div></div>`;
+                    }
+                    if (it.group) {
+                        const subs = MARKET.filter((m) => m.href);
+                        const cur = subs.find((m) => m.href === page);
+                        if (cur) activeLabel = cur.label;
+                        const hidden = subs.map((m) => `<a href="${m.href}" class="fura-nav-item fura-nav-groupsub" style="display:none !important"${m.only ? ` data-only="${m.only.join(",")}" hidden` : ""} tabindex="-1" aria-hidden="true"><i class="bx ${m.icon}"></i><span>${m.label}</span></a>`).join("");
+                        return `<a href="${it.href}" class="fura-nav-item${cur ? " active" : ""}" data-group="${it.group}" title="${it.label}: Черга, Радар, Ларді"><i class="bx ${it.icon}"></i><span>${it.label}</span></a>${hidden}`;
                     }
                     const active = it.href === page;
                     if (active) activeLabel = it.label;
@@ -489,6 +497,21 @@
             if (typeof logout === "function") logout();
         });
         return activeLabel;
+    }
+
+    // Перемикач «Черга | Радар | Ларді · Вантажі | Ларді · Авто» угорі кожної сторінки Ринку
+    function mountMarketSwitch() {
+        const page = (location.pathname.split("/").pop() || "").toLowerCase();
+        if (!MARKET.some((m) => m.href === page)) return;
+        const main = document.querySelector("main.main-content");
+        if (!main || main.querySelector(".fura-market-sw")) return;
+        const roles = cachedRoles();
+        const bar = document.createElement("nav");
+        bar.className = "fura-market-sw";
+        bar.setAttribute("aria-label", "Розділи ринку");
+        bar.innerHTML = MARKET.map((m) => `<a href="${m.href}" class="fura-market-item${m.href === page ? " active" : ""}"${m.only ? ` data-only="${m.only.join(",")}"` : ""}${m.only && !m.only.some((r) => roles.includes(r)) ? " hidden" : ""}${m.href === page ? ' aria-current="page"' : ""}><i class="bx ${m.icon}"></i><span>${m.label}</span></a>`).join("");
+        const top = main.querySelector(":scope > .fura-topbar");
+        if (top) top.after(bar); else main.prepend(bar);
     }
 
     function buildTopbar(activeLabel) {
@@ -693,7 +716,7 @@
         box.querySelector(".fura-user-name").textContent = name || "";
         box.querySelector(".fura-user-name").title = name || "";
         box.querySelector(".fura-user-roles").textContent = roles.map((r) => ROLE_LABELS[r] || r).join(" · ") || "—";
-        document.querySelectorAll(".fura-nav-item[data-only]").forEach((a) => {
+        document.querySelectorAll(".fura-nav-item[data-only], .fura-market-item[data-only]").forEach((a) => {
             a.hidden = !a.dataset.only.split(",").some((r) => roles.includes(r));
         });
         const sw = document.querySelector(".fura-dept-sw");
@@ -948,6 +971,7 @@
 
     function init() {
         if (!window.furaCarrierPopup) addScript("carrier-popup.js?v=20261216-v10");
+        mountMarketSwitch(); // і у звичайному режимі, і у вкладці робочого простору
         if (!workspaceHost) {
             keepSessionFresh();
             checkClock();

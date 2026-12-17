@@ -30,6 +30,15 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
             return { page, key: page + u.search + u.hash, url: u.href, detail: !!(u.search || u.hash) };
         } catch (_) { return null; }
     }
+    // «Ринок»: Черга, Радар і Ларді — одна вкладка вгорі; усередині кожна сторінка живе окремо (свій стан)
+    const GROUPS = { market: { label: "Ринок", pages: ["echerha.html", "forecast.html", "lardi.html", "lardi-trucks.html"] } };
+    const groupCur = {};
+    function groupOf(t) {
+        if (!t || t.detail) return null;
+        for (const [g, def] of Object.entries(GROUPS)) if (def.pages.includes(t.page)) return g;
+        return null;
+    }
+    function groupKeys(g) { return [...tabs.values()].filter(t => groupOf(t) === g).map(t => t.key); }
     function persist() {
         if (!owner) return;
         try {
@@ -52,8 +61,9 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
     function updateMenu() {
         const t = tabs.get(active);
         if (!t) return;
+        const g = groupOf(t);
         document.querySelectorAll(".fura-nav .fura-nav-item[href]").forEach(a => {
-            const current = a.getAttribute("href") === t.page;
+            const current = a.dataset.group ? a.dataset.group === g : a.getAttribute("href") === t.page;
             a.classList.toggle("active", current);
             if (current && a.closest(".fura-nav-branch")) a.closest(".fura-nav-branch").classList.add("open");
         });
@@ -66,9 +76,16 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
         const scroll = nav.scrollLeft;
         nav.replaceChildren();
         for (const [key, t] of tabs) {
-            const def = allowed.get(t.page), label = def.title + (t.detail ? " · запис" : "");
+            const g = groupOf(t);
+            if (g) {
+                const keys = groupKeys(g);
+                const shown = keys.includes(groupCur[g]) ? groupCur[g] : keys[0];
+                if (key !== shown) continue;
+            }
+            const def = allowed.get(t.page), label = g ? GROUPS[g].label + " · " + def.title : def.title + (t.detail ? " · запис" : "");
             const box = document.createElement("div");
             box.className = "fw-worktab" + (key === active ? " is-current" : "");
+            if (g) box.dataset.group = g;
             const a = document.createElement("a");
             a.className = "fw-worktab-link";
             a.href = t.url; a.title = label;
@@ -84,7 +101,7 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
             x.type = "button"; x.className = "fw-worktab-close"; x.textContent = "×";
             x.title = "Закрити: " + label; x.setAttribute("aria-label", x.title);
             x.disabled = key === "home.html" && tabs.size === 1;
-            x.addEventListener("click", () => closeTab(key));
+            x.addEventListener("click", () => g ? closeGroup(g) : closeTab(key));
             box.append(a, x); nav.append(box);
         }
         nav.scrollLeft = scroll;
@@ -156,6 +173,8 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
             trail = trail.slice(0, cursor + 1); trail.push(key); cursor = trail.length - 1;
         }
         active = key;
+        const g = groupOf(t);
+        if (g) groupCur[g] = key;
         // Existing documents stay attached and retain DOM, scroll position, inputs, and listeners.
         if (!t.frame) create(t);
         syncFrames();
@@ -201,6 +220,13 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
             const next = [...tabs.keys()][Math.min(index, tabs.size - 1)];
             activate(next);
         } else { paint(); persist(); }
+    }
+    function closeGroup(g) {
+        const keys = groupKeys(g);
+        if (keys.some(k => tabs.get(k)?.edited) && !confirm("У вкладці могли залишитися незбережені зміни. Закрити її?")) return;
+        keys.forEach(k => { const t = tabs.get(k); if (t) t.edited = false; });
+        // спершу неактивні, активну — останньою (так closeTab вибере сусідню вкладку)
+        keys.sort((a, b) => (a === active) - (b === active)).forEach(k => closeTab(k));
     }
     function step(dir) {
         if (locked || ended) return;
@@ -292,6 +318,8 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
         const a = e.target.closest?.("a[href]");
         if (!a || a.hasAttribute("download") || (a.target && a.target !== "_self")) return;
         if (route(a.href) && (locked || ended)) { e.preventDefault(); return; }
+        const grp = a.dataset.group;
+        if (grp && configured && tabs.has(groupCur[grp])) { e.preventDefault(); activate(groupCur[grp]); return; }
         if (openUrl(a.href)) e.preventDefault();
     });
     window.navigation?.addEventListener("navigate", e => {
