@@ -28,6 +28,39 @@ window.FURA_CFG = {
     } catch (e) { /* без переходу */ }
 })();
 
+/* FURA TEST — тема (світла / темна / як у системі). Ставиться ДО показу сторінки, тому світла не блимає.
+ * Вибір — у меню профілю; зберігається на цьому комп'ютері й одразу діє в усіх вкладках. */
+(function () {
+    const KEY = "fura_test_theme", CSS = "fura-dark.css?v=20261217d1";
+    const mq = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
+    const mode = () => { try { return localStorage.getItem(KEY) || "light"; } catch (e) { return "light"; } };
+    const resolve = (m) => (m === "system" ? (mq && mq.matches ? "dark" : "light") : m === "dark" ? "dark" : "light");
+    function ensureCss(sync) {
+        if (document.getElementById("furaDarkCss")) return;
+        if (sync && document.readyState === "loading") {
+            document.write('<link rel="stylesheet" id="furaDarkCss" href="' + CSS + '">'); // блокує показ, доки темні стилі не завантажені
+        } else {
+            const l = document.createElement("link");
+            l.rel = "stylesheet"; l.id = "furaDarkCss"; l.href = CSS;
+            document.head.appendChild(l);
+        }
+    }
+    function apply(sync) {
+        const t = resolve(mode());
+        if (t === "dark") ensureCss(sync);
+        document.documentElement.dataset.theme = t;
+        document.dispatchEvent(new CustomEvent("fura-theme", { detail: { mode: mode(), theme: t } }));
+    }
+    window.furaTheme = () => ({ mode: mode(), theme: resolve(mode()) });
+    window.furaSetTheme = (m) => {
+        try { localStorage.setItem(KEY, m); } catch (e) { /* без пам'яті */ }
+        apply(false);
+    };
+    window.addEventListener("storage", (e) => { if (e.key === KEY) apply(false); });
+    if (mq && mq.addEventListener) mq.addEventListener("change", () => { if (mode() === "system") apply(false); });
+    apply(true);
+})();
+
 /* Пауза у фоні: коли вкладка схована, періодичні перевірки (setInterval) виконуються не частіше
  * ніж раз на 5 хв — менше навантаження на базу, а сповіщення про пошту все одно приходять. */
 (function () {

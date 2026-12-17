@@ -2408,7 +2408,7 @@ html:not(.fura-embed) body.sidebar-collapsed .fura-sidebar:not(.sb-peek) .fura-u
 #furaUserMenu {
     position: fixed;
     z-index: 3000;
-    width: 230px;
+    width: 262px;
     padding: 6px;
     border-radius: 12px;
     background: #1b2633;
@@ -2448,3 +2448,10 @@ html:not(.fura-embed) body.sidebar-collapsed .fura-sidebar:not(.sb-peek) .fura-u
 #furaUserMenu .fura-um-item.active { background: #d6b46a !important; color: #17212b !important; }
 #furaUserMenu .fura-um-item.active i { color: #17212b !important; }
 #furaUserMenu .fura-logout { border-top: 1px solid rgba(255, 255, 255, .08) !important; border-radius: 0 0 8px 8px !important; margin-top: 4px !important; padding-top: 10px !important; }
+/* Перемикач теми в меню профілю */
+#furaUserMenu .fura-um-theme { display: flex; align-items: center; gap: 4px; padding: 8px 6px 6px 10px; margin-top: 2px; border-top: 1px solid rgba(255, 255, 255, .08); }
+#furaUserMenu .fura-um-theme-label { color: #94a3b8; font-size: 12px; font-weight: 600; margin-right: auto; }
+#furaUserMenu .fura-um-theme button { display: inline-flex; align-items: center; gap: 4px; padding: 5px 7px; border: 0; border-radius: 7px; background: rgba(255, 255, 255, .06); color: #cbd5e1; font: 600 11.5px/1 inherit; font-family: inherit; cursor: pointer; }
+#furaUserMenu .fura-um-theme button i { font-size: 14px; }
+#furaUserMenu .fura-um-theme button:hover { background: rgba(255, 255, 255, .12); }
+#furaUserMenu .fura-um-theme button.on { background: #d6b46a; color: #17212b; }

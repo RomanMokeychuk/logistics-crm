@@ -447,6 +447,12 @@
                 <button type="button" class="fura-dept-sw fura-um-item" hidden role="menuitem" title="Подивитися FURA очима іншого відділу (бачите лише ви)">
                     <i class="bx bx-transfer-alt"></i><span>${builtDept === "cont" ? "Перейти в Авто-відділ" : "Контейнерний відділ"}</span>
                 </button>
+                <div class="fura-um-theme" role="group" aria-label="Тема">
+                    <span class="fura-um-theme-label">Тема</span>
+                    <button type="button" data-theme-set="light" title="Світла"><i class="bx bx-sun"></i><span>Світла</span></button>
+                    <button type="button" data-theme-set="dark" title="Темна"><i class="bx bx-moon"></i><span>Темна</span></button>
+                    <button type="button" data-theme-set="system" title="Як у системі (macOS)"><i class="bx bx-desktop"></i><span>Авто</span></button>
+                </div>
                 <button type="button" class="fura-logout fura-um-item" role="menuitem" title="Вийти"><i class="bx bx-log-out"></i><span>Вийти</span></button>
             </div>
             <div class="fura-user" id="furaUser" role="button" tabindex="0" aria-haspopup="menu" title="Профіль: Співробітники, Як працювати, Вийти">
@@ -474,6 +480,10 @@
         ubox.addEventListener("click", (e) => { e.stopPropagation(); umToggle(); });
         ubox.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); umToggle(); } });
         um.addEventListener("click", (e) => { if (e.target.closest(".fura-um-item")) setTimeout(umClose, 0); });
+        const paintTheme = () => { const m = window.furaTheme?.().mode || "light"; um.querySelectorAll("[data-theme-set]").forEach((x) => x.classList.toggle("on", x.dataset.themeSet === m)); };
+        um.querySelectorAll("[data-theme-set]").forEach((x) => x.addEventListener("click", (e) => { e.stopPropagation(); window.furaSetTheme?.(x.dataset.themeSet); paintTheme(); }));
+        document.addEventListener("fura-theme", paintTheme);
+        paintTheme();
         document.addEventListener("click", (e) => { if (!um.hidden && !um.contains(e.target)) umClose(); });
         document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !um.hidden) umClose(); });
         aside.querySelectorAll("[data-branch-toggle]").forEach((a) => a.addEventListener("click", (e) => {
