@@ -829,10 +829,12 @@ document.addEventListener("DOMContentLoaded", async () => {
             .join("");
 
     const onlyMail = document.body.classList.contains("sa-only-mail");
-    let tab = "approve";
+    // «Пошук клієнтів»: Sales починають із бази компаній; «Пошта» — окремий розділ меню
+    let tab = "pool";
     try {
-        tab = localStorage.getItem("fura-sales-tab") || "approve";
+        tab = localStorage.getItem("fura-sales-tab") || "pool";
     } catch (_) {}
+    if (!onlyMail && (tab === "mail" || !document.querySelector(`.sa-tab[data-tab="${tab}"]`))) tab = "pool";
     if (onlyMail) tab = "mail";
     showTab(tab);
 

@@ -249,7 +249,7 @@
                 // «Ринок» (17.12) — один пункт замість Черги, Радару й Ларді; перемикач розділів — угорі сторінки
                 { href: "echerha.html", icon: "bx-line-chart", label: "Ринок", group: "market", only: ["logist", ...BOSS] },
                 { href: "mail.html", icon: "bx-mail-send", label: "Пошта" },
-                // { href: "sales-agent.html", icon: "bx-envelope", label: "AI-продажі" },  // сховано з меню до підключення (аудит, 13.12)
+                // «Пошук клієнтів» (колишні «AI-продажі») — тепер у групі «База» для Sales
                 // { href: "comms.html", icon: "bx-chat", label: "Переписка", only: ["head", "admin"] }, // поки канали не підключено — лише керівнику; потім прибрати only  // сховано з меню до підключення (аудит, 13.12)
             ],
         },
@@ -258,6 +258,7 @@
             items: [
                 { href: "clients.html", icon: "bx-buildings", label: "Клієнти", only: ["sales", ...BOSS] },
                 { href: "leads.html", icon: "bx-briefcase-alt-2", label: "Ліди", only: ["sales", ...BOSS] },
+                { href: "sales-agent.html", icon: "bx-search-alt", label: "Пошук клієнтів", only: ["sales", ...BOSS] },
                 { href: "carriers.html", icon: "bx-group", label: "Перевізники", only: ["logist", ...BOSS] },
             ],
         },
@@ -388,7 +389,7 @@
         const byKey = key => items.find(it => (it.href || it.key) === key);
         const grouped = [
             ["Робота", ["home.html","requests.html","notebook.html","deals.html","mail.html","containers.html"]],
-            ["База", ["leads.html","clients.html","carriers.html"]],
+            ["База", ["leads.html","clients.html","sales-agent.html","carriers.html"]],
             ["Ринок", ["echerha.html","dispatch.html"]],
             ["Аналітика", ["reports.html","rop.html"]],
         ].map(([group, keys]) => ({group, items:keys.map(byKey).filter(Boolean)}));
