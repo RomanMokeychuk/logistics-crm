@@ -29,6 +29,12 @@
 .fura-online-title{display:flex;align-items:center;gap:6px;color:#8392b4;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
 .fura-online-title b{background:rgba(46,204,113,.18);color:#2ecc71;border-radius:9px;padding:0 7px;font-size:11px}
 .fura-online-list{display:flex;flex-direction:column;gap:4px;max-height:210px;overflow-y:auto}
+.fura-online-title{width:100%;border:0;background:none;cursor:pointer;padding:4px 0;font-family:inherit;text-align:left;border-radius:8px}
+.fura-online-title:hover{color:inherit}
+.fura-online-chev{margin-left:auto;font-size:16px;transition:transform .15s}
+.fura-online.open .fura-online-chev{transform:rotate(180deg)}
+.fura-online:not(.open) .fura-online-list{display:none}
+.fura-online:not(.open) .fura-online-title{margin-bottom:0}
 .fura-online-item{display:flex;align-items:center;gap:8px;min-width:0;padding:3px 0}
 .fura-online-av{position:relative;width:28px;height:28px;flex-shrink:0;border-radius:50%;background:#2b3a5c;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .fura-online-av::after{content:"";position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:#2ecc71;border:2px solid #14213d}
@@ -50,8 +56,18 @@ body.sidebar-collapsed .fura-sidebar:not(.sb-peek) .fura-online-item{justify-con
         box = document.createElement("div");
         box.className = "fura-online";
         box.id = "furaOnline";
-        box.innerHTML = `<div class="fura-online-title"><i class="bx bx-wifi"></i><span>Зараз у FURA</span> <b>…</b></div>
+        box.innerHTML = `<button type="button" class="fura-online-title" aria-expanded="false" title="Показати / сховати, хто зараз у FURA"><i class="bx bx-wifi"></i><span>Зараз у FURA</span> <b>…</b><i class="bx bx-chevron-down fura-online-chev"></i></button>
                          <div class="fura-online-list"></div>`;
+        // Розкривний список: за замовчуванням згорнутий, стан пам'ятаємо
+        let open = false;
+        try { open = localStorage.getItem("fura_online_open") === "1"; } catch (_) {}
+        const setOpen = (v) => {
+            box.classList.toggle("open", v);
+            box.querySelector(".fura-online-title").setAttribute("aria-expanded", v ? "true" : "false");
+            try { localStorage.setItem("fura_online_open", v ? "1" : "0"); } catch (_) {}
+        };
+        setOpen(open);
+        box.querySelector(".fura-online-title").addEventListener("click", () => setOpen(!box.classList.contains("open")));
         user.parentNode.insertBefore(box, user);
         return box;
     }

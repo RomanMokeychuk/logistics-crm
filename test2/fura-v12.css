@@ -1044,3 +1044,6 @@ html[data-theme="dark"]:root:not(#_) body .eq-rep-bar { background: transparent 
 /* Запити: таблиця вміщується на ноутбуці — компактніші бокові відступи клітинок */
 html:root:not(#_) body .requests-table th,
 html:root:not(#_) body .requests-table td { padding-left: 8px !important; padding-right: 8px !important; }
+/* «Зараз у FURA» — розкривний рядок у стилі меню */
+html:root:not(#_) body .fura-sidebar .fura-online-title { color: var(--n-soft) !important; }
+html:root:not(#_) body .fura-sidebar .fura-online-title:hover { background: var(--n-card-2) !important; }
