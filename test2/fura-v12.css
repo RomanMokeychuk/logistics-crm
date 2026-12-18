@@ -12,8 +12,10 @@
     --n-card-2: #f5f6f8;
     --n-line: #e5e7ec;
     --n-text: #14161a;
-    --n-muted: #6b7079;
-    --n-soft: #9aa0a9;
+    --n-muted: #5d636c;
+    --n-soft: #80868f;
+    --n-link: #8a6312;
+    --n-blue: #2456c7;
     --n-dark: #23262c;
     --n-dark-2: #2d3138;
     --n-gold-1: #f2d68e;
@@ -30,8 +32,10 @@ html[data-theme="dark"]:root {
     --n-card-2: #22262c;
     --n-line: #2c3037;
     --n-text: #eceef1;
-    --n-muted: #a0a6b0;
-    --n-soft: #7d838d;
+    --n-muted: #a6acb6;
+    --n-soft: #8a909a;
+    --n-link: #e8c06a;
+    --n-blue: #8fb3ff;
     --n-dark: #0b0d10;
     --n-dark-2: #15181d;
     --n-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
@@ -43,8 +47,9 @@ html[data-theme="karpaty"]:root {
     --n-card-2: rgba(255, 255, 255, 0.55);
     --n-line: rgba(60, 40, 30, 0.12);
     --n-text: #1b1714;
-    --n-muted: #594f48;
-    --n-soft: #85776d;
+    --n-muted: #4f4640;
+    --n-soft: #6f625a;
+    --n-link: #7a560c;
     --n-dark: rgba(35, 28, 24, 0.82);
     --n-dark-2: rgba(55, 44, 38, 0.8);
     --n-blur: blur(18px) saturate(1.2);
@@ -558,9 +563,7 @@ html:root:not(#_) body .main-content > header h1,
 html:root:not(#_) body .main-content h1 { font-size: 30px !important; }
 
 /* 5. Панелі фільтрів і пошуку — білі, з однаковим заокругленням */
-html:root:not(#_) body .filters-bar,
 html:root:not(#_) body .eq-filters,
-html:root:not(#_) body .trip-chips,
 html:root:not(#_) body .sa-status {
     background: var(--n-card) !important;
     border: 1px solid var(--n-line) !important;
@@ -679,3 +682,365 @@ html:root:not(#_) body .main-content .btn-primary * { color: inherit !important;
 /* Пошта: фільтри над списком листів дублюють картки-показники зверху — ховаємо.
    Кнопки лишаються в розмітці, бо клік по картці «Усі / Непрочитані / Важливі / З вкладеннями» натискає саме їх. */
 html:root:not(#_) body .ml-filters { display: none !important; }
+
+
+/* ================================================================= *
+ * ЧИТАБЕЛЬНІСТЬ (аудит контрасту 18.12): усі тексти ≥ 4.5:1 у 3 темах *
+ * ================================================================= */
+
+/* Статуси — однакова палітра скрізь; у темній темі — темна підкладка зі світлим текстом */
+html:root:not(#_):not(#__) body .status-badge.status-request { background: #e8f0fb !important; color: #1f4f86 !important; border-color: #d3e2f6 !important; }
+html[data-theme="dark"]:root:not(#_):not(#__) body .status-badge.status-request { background: rgba(120,167,219,.14) !important; color: #9cc3f0 !important; border-color: rgba(120,167,219,.3) !important; }
+html:root:not(#_):not(#__) body .status-badge.status-quote { background: #e8f0fb !important; color: #1f4f86 !important; border-color: #d3e2f6 !important; }
+html[data-theme="dark"]:root:not(#_):not(#__) body .status-badge.status-quote { background: rgba(120,167,219,.14) !important; color: #9cc3f0 !important; border-color: rgba(120,167,219,.3) !important; }
+html:root:not(#_):not(#__) body .status-badge.status-offer { background: #e3f3f5 !important; color: #1b5c65 !important; border-color: #cde8ec !important; }
+html[data-theme="dark"]:root:not(#_):not(#__) body .status-badge.status-offer { background: rgba(137,209,219,.13) !important; color: #9fdde6 !important; border-color: rgba(137,209,219,.28) !important; }
+html:root:not(#_):not(#__) body .status-badge.status-progress { background: #fbf0d6 !important; color: #6b4d10 !important; border-color: #f0deb7 !important; }
+html[data-theme="dark"]:root:not(#_):not(#__) body .status-badge.status-progress { background: rgba(230,195,132,.14) !important; color: #ecc98a !important; border-color: rgba(230,195,132,.3) !important; }
+html:root:not(#_):not(#__) body .status-badge.status-confirmed { background: #e4f3e9 !important; color: #1b5e3a !important; border-color: #cfe8d8 !important; }
+html[data-theme="dark"]:root:not(#_):not(#__) body .status-badge.status-confirmed { background: rgba(148,220,182,.13) !important; color: #a3e3c1 !important; border-color: rgba(148,220,182,.28) !important; }
+html:root:not(#_):not(#__) body .status-badge.status-rejected { background: #eef0f3 !important; color: #4a5562 !important; border-color: #dde2e8 !important; }
+html[data-theme="dark"]:root:not(#_):not(#__) body .status-badge.status-rejected { background: rgba(152,164,177,.13) !important; color: #b6c0cb !important; border-color: rgba(152,164,177,.28) !important; }
+html:root:not(#_):not(#__) body .status-badge.status-overdue { background: #fbe9ec !important; color: #962437 !important; border-color: #f5d9df !important; }
+html[data-theme="dark"]:root:not(#_):not(#__) body .status-badge.status-overdue { background: rgba(214,110,126,.15) !important; color: #f0a0ac !important; border-color: rgba(214,110,126,.32) !important; }
+
+/* Другорядний текст (лічильники, підписи, порожні стани, номери рядків) — темніший сірий */
+html:root:not(#_) body .carriers-count-bar,
+html:root:not(#_) body .carriers-count-bar *,
+html:root:not(#_) body .legend-item,
+html:root:not(#_) body .ag-sub,
+html:root:not(#_) body .ag-empty,
+html:root:not(#_) body .ld-sub,
+html:root:not(#_) body .ld-muted,
+html:root:not(#_) body .eq-sub,
+html:root:not(#_) body .rep-scope,
+html:root:not(#_) body .rop-meta,
+html:root:not(#_) body .trips-empty,
+html:root:not(#_) body .tr-sub,
+html:root:not(#_) body .tr-muted,
+html:root:not(#_) body .tr-empty,
+html:root:not(#_) body .tr-copy,
+html:root:not(#_) body .nb-count,
+html:root:not(#_) body .nb-date,
+html:root:not(#_) body #fcTFound,
+html:root:not(#_) body .fc-side-empty,
+html:root:not(#_) body .fc-ms-empty,
+html:root:not(#_) body .rep-empty,
+html:root:not(#_) body .eq-empty,
+html:root:not(#_) body .eq-rep-tgl,
+html:root:not(#_) body .empty-row,
+html:root:not(#_) body .m-empty,
+html:root:not(#_) body .cell-num,
+html:root:not(#_) body .offer-muted,
+html:root:not(#_) body .card-row-label,
+html:root:not(#_) body .dv-label,
+html:root:not(#_) body .dv-rc-title,
+html:root:not(#_) body .dv-block-title,
+html:root:not(#_) body .dv-tab:not(.active),
+html:root:not(#_) body .fw-greeting,
+html:root:not(#_) body .home-date,
+html:root:not(#_) body .main-content small,
+html:root:not(#_) body .modal small,
+html:root:not(#_) body .modal label,
+html:root:not(#_) body .main-content table td:first-child,
+html:root:not(#_) body .gs-kbd { color: var(--n-muted) !important; }
+html:root:not(#_) body .tr-big.tr-muted { color: var(--n-muted) !important; }
+html:root:not(#_) body .nb-status.st-none { color: var(--n-text) !important; background: var(--n-card-2) !important; }
+
+/* Неактивні співробітники — сірі, але читаються */
+html:root:not(#_) body tr.inactive td,
+html:root:not(#_) body tr.inactive strong,
+html:root:not(#_) body .staff-inactive,
+html:root:not(#_) body .staff-inactive * { color: var(--n-muted) !important; opacity: 1 !important; }
+
+/* Золото як ТЕКСТ (посилання, підзаголовки) — темніше на світлому, світліше на темному */
+html:root:not(#_) body .ag-link,
+html:root:not(#_) body .ld-link,
+html:root:not(#_) body .rq-sub,
+html:root:not(#_) body .main-content summary:not(.fc-ms > summary),
+html:root:not(#_) body .modal summary,
+html:root:not(#_) body .eq-warn,
+html:root:not(#_) body .fc-dev { color: var(--n-link) !important; }
+
+/* Синій як текст-акцент — читається в обох темах */
+html:root:not(#_) body .badge-country,
+
+html:root:not(#_) body .cf-coll-all,
+html:root:not(#_) body .pack-add,
+html:root:not(#_) body .dv-avatar,
+html:root:not(#_) body .dv-tab-active-unused,
+html:root:not(#_) body .role-badge.role-sales { color: var(--n-blue) !important; }
+html[data-theme="dark"]:root:not(#_) body .badge-country,
+html[data-theme="dark"]:root:not(#_) body .role-badge.role-sales { background: rgba(143, 179, 255, 0.12) !important; border-color: rgba(143, 179, 255, 0.28) !important; }
+html:root:not(#_) body .role-badge.role-logist { color: #17663a !important; }
+html[data-theme="dark"]:root:not(#_) body .role-badge.role-logist { color: #8fe0b0 !important; background: rgba(143, 224, 176, 0.12) !important; }
+html[data-theme="dark"]:root:not(#_) body .rq-bc-btn,
+html[data-theme="dark"]:root:not(#_) body .btn-qmatch { color: #c4b5fd !important; }
+html[data-theme="dark"]:root:not(#_) body .dv-baf-btn { color: var(--n-muted) !important; }
+
+/* Зелені кнопки «Дати відповідь», «Текст перевізнику» — темніший зелений під білий текст */
+html:root:not(#_) body .btn-answer:not(.rq-bc-btn) { background: #0f7a55 !important; border-color: #0f7a55 !important; color: #fff !important; }
+html:root:not(#_) body .btn-answer:not(.rq-bc-btn):hover { background: #0b6647 !important; }
+
+/* Лічильники в пігулках: неактивна — сірий на світлому, активна — у колір пігулки */
+html:root:not(#_) body .trip-chip .n,
+html:root:not(#_) body .lead-tab .lead-tab-count,
+html:root:not(#_) body .ag-count,
+html:root:not(#_) body .fw-filter-tabs .fw-tab > span,
+html:root:not(#_) body .sa-tab .ag-count {
+    background: var(--n-card-2) !important;
+    color: var(--n-muted) !important;
+    border-radius: 999px !important;
+    padding: 0 6px !important;
+    font-weight: 600 !important;
+}
+html:root:not(#_) body .trip-chip[aria-pressed="true"] .n,
+html:root:not(#_) body .lead-tab.active .lead-tab-count,
+html:root:not(#_) body .sa-tab.active .ag-count,
+html:root:not(#_) body .fw-filter-tabs .fw-tab.active > span { background: rgba(255, 255, 255, 0.2) !important; color: #fff !important; }
+html[data-theme="dark"]:root:not(#_) body .trip-chip[aria-pressed="true"] .n,
+html[data-theme="dark"]:root:not(#_) body .lead-tab.active .lead-tab-count,
+html[data-theme="dark"]:root:not(#_) body .sa-tab.active .ag-count,
+html[data-theme="dark"]:root:not(#_) body .fw-filter-tabs .fw-tab.active > span { background: rgba(0, 0, 0, 0.14) !important; color: var(--n-gold-ink) !important; }
+
+/* «Зараз у FURA»: лічильник онлайн */
+html:root:not(#_) body .fura-sidebar .fura-online-title b,
+html:root:not(#_) body .fura-sidebar [class*="online"] b { color: #17663a !important; background: #e1f3e8 !important; }
+html[data-theme="dark"]:root:not(#_) body .fura-sidebar .fura-online-title b,
+html[data-theme="dark"]:root:not(#_) body .fura-sidebar [class*="online"] b { color: #8fe0b0 !important; background: rgba(143, 224, 176, 0.14) !important; }
+
+/* Черга: лічильник машин */
+html[data-theme="dark"]:root:not(#_) body #eqCount { background: var(--n-card-2) !important; color: var(--n-text) !important; }
+
+/* «Карпати»: робоча зона — матова підкладка, щоб текст ніколи не лежав прямо на пейзажі */
+html[data-theme="karpaty"]:root:not(#_) body .main-content {
+    background: rgba(255, 250, 246, 0.5) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(1.1);
+    backdrop-filter: blur(14px) saturate(1.1);
+    border-radius: 26px !important;
+}
+html[data-theme="karpaty"]:root:not(#_) body .fura-sidebar .fura-online-title b { background: #d9efe0 !important; }
+html:root:not(#_) body .dv-route,
+html:root:not(#_) body .pg-count,
+html:root:not(#_) body .logist-hint { color: var(--n-muted) !important; }
+
+html:root:not(#_) body .nb-addc,
+html:root:not(#_) body .nb-addc span { color: var(--n-link) !important; }
+html[data-theme="dark"]:root:not(#_) body .deal-st-road,
+html[data-theme="dark"]:root:not(#_) body .deal-st-road * { color: #c4b5fd !important; }
+html:root:not(#_) body .kpi-trend:not(.up):not(.down),
+html:root:not(#_) body .rep-sub,
+html:root:not(#_) body .sa-status,
+html:root:not(#_) body .request-card-created,
+html:root:not(#_) body .pack-unit,
+html:root:not(#_) body .trip-empty,
+html:root:not(#_) body .trips-detail-empty { color: var(--n-muted) !important; }
+
+/* Верхні рядки сторінок: якщо кнопки не вміщаються — переносяться, а не обрізаються за краєм */
+html:root:not(#_) body .main-content > .top-bar,
+html:root:not(#_) body .main-content > header.top-bar { flex-wrap: wrap !important; row-gap: 10px !important; }
+html:root:not(#_) body .main-content > .top-bar .filters-bar { flex-wrap: wrap !important; }
+/* «Згорнути все» у формах — другорядна кнопка */
+html:root:not(#_) body .cf-coll-all {
+    background: var(--n-card) !important;
+    border: 1px solid var(--n-line) !important;
+    border-radius: 999px !important;
+    color: var(--n-text) !important;
+}
+
+/* Пошук у Контейнерах — одна рамка, без подвійної */
+html:root:not(#_) body .ct-search {
+    background: var(--n-card) !important;
+    border: 1px solid var(--n-line) !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+}
+html:root:not(#_) body .ct-search input,
+html:root:not(#_) body .ct-search input:focus { border: 0 !important; box-shadow: none !important; background: transparent !important; }
+html:root:not(#_) body .ct-search:focus-within { border-color: var(--n-gold-2) !important; box-shadow: 0 0 0 3px rgba(214, 164, 60, 0.18) !important; }
+/* Головні кнопки розділів, що мають власний клас, — як .btn-primary */
+html:root:not(#_) body .ct-btn {
+    background: linear-gradient(180deg, var(--n-gold-1), var(--n-gold-2)) !important;
+    color: var(--n-gold-ink) !important;
+    border: 1px solid rgba(160, 112, 20, 0.35) !important;
+    border-radius: 12px !important;
+    font-weight: 600 !important;
+    font-size: 14px !important;
+    padding: 9px 16px !important;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 4px 12px rgba(214, 164, 60, 0.25) !important;
+}
+/* Контейнер фільтрів-пігулок — без власної картки (як у «Запитах») */
+html:root:not(#_) body .fw-filter-tabs:not(.fw-view-switch) {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+/* Верхній пошук — підказка видна повністю */
+@media (min-width: 1300px) {
+    html:root:not(#_) body .fura-topbar .gs { min-width: 250px !important; }
+}
+/* Вкладки картки угоди: активна — темний текст із золотою лінією */
+html:root:not(#_) body .dv-tab.active { color: var(--n-text) !important; border-bottom-color: var(--n-gold-2) !important; box-shadow: inset 0 -2px 0 var(--n-gold-2) !important; }
+
+/* Радар: багатовибір (.fc-ms) — як звичайний випадний список */
+html:root:not(#_) body .fc-ms > summary {
+    background: var(--n-card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a909a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center / 12px !important;
+    color: var(--n-text) !important;
+    border: 1px solid var(--n-line) !important;
+    border-radius: 12px !important;
+    padding-right: 30px !important;
+    list-style: none !important;
+}
+html:root:not(#_) body .fc-ms > summary::-webkit-details-marker { display: none; }
+html:root:not(#_) body .fc-ms > summary::after,
+html:root:not(#_) body .fc-ms > summary::before { display: none !important; content: none !important; }
+html[data-theme="karpaty"]:root:not(#_) body .fc-ms > summary { background-color: rgba(255, 255, 255, 0.8) !important; }
+/* Радар: «Знайти» — головна (золота) кнопка; шапка таблиці — світла, як в інших таблицях */
+html:root:not(#_) body .fc-btn:not(.ghost) {
+    background: linear-gradient(180deg, var(--n-gold-1), var(--n-gold-2)) !important;
+    color: var(--n-gold-ink) !important;
+    border: 1px solid rgba(160, 112, 20, 0.35) !important;
+    border-radius: 12px !important;
+    font-weight: 600 !important;
+}
+html:root:not(#_) body .fc-thead,
+html:root:not(#_) body .fc-thead2 {
+    background: var(--n-card-2) !important;
+    color: var(--n-muted) !important;
+    border-bottom: 1px solid var(--n-line) !important;
+}
+html:root:not(#_) body .fc-thead *,
+html:root:not(#_) body .fc-thead2 * { color: inherit !important; }
+/* Перемикач «Ринок» і перемикач виду Черги — без власної картки навколо пігулок */
+html:root:not(#_) body .fura-market-sw,
+html:root:not(#_) body .eq-views,
+html:root:not(#_) body .ld-views {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    gap: 6px !important;
+}
+html:root:not(#_) body .lead-tabs {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+/* Заголовки карток — один розмір */
+html:root:not(#_) body .fw-panel > h2,
+html:root:not(#_) body .fw-panel > h3,
+html:root:not(#_) body .fw-panel-header h2,
+html:root:not(#_) body .fw-panel .ag-title,
+html:root:not(#_) body .home-h2 { font-size: 17px !important; letter-spacing: -0.01em; }
+
+/* Чипи-галочки у формах (тип транспорту, як вантажити) — компактні пігулки */
+html:root:not(#_) body .form-group .loading-chip {
+    min-height: 0 !important;
+    height: auto !important;
+    padding: 6px 12px !important;
+    margin: 0 !important;
+    border: 1px solid var(--n-line) !important;
+    border-radius: 999px !important;
+    background: var(--n-card) !important;
+    color: var(--n-text) !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    line-height: 1.2 !important;
+}
+html:root:not(#_) body .form-group .loading-chip:has(input:checked) {
+    background: #16181d !important;
+    border-color: #16181d !important;
+    color: #fff !important;
+}
+html[data-theme="dark"]:root:not(#_) body .form-group .loading-chip:has(input:checked) {
+    background: var(--n-gold-2) !important;
+    border-color: var(--n-gold-2) !important;
+    color: var(--n-gold-ink) !important;
+}
+html:root:not(#_) body .form-group .loading-chip input { accent-color: var(--n-gold-2); }
+html:root:not(#_) body .modal select.transport-more {
+    height: auto !important;
+    min-height: 0 !important;
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+    border-radius: 999px !important;
+    font-size: 13px !important;
+    width: auto !important;
+}
+
+html:root:not(#_) body .trip-chips {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    gap: 6px !important;
+}
+html:root:not(#_) body .sa-tab .ag-count:empty,
+html:root:not(#_) body .sa-tab span:empty { display: none !important; }
+html:root:not(#_) body .pg-seg .pg-label { color: var(--n-text) !important; }
+html[data-theme="dark"]:root:not(#_) body .pg-seg .pg-label { color: #fff !important; }
+html:root:not(#_) body .fc-btn.ghost {
+    background: var(--n-card) !important;
+    color: var(--n-text) !important;
+    border: 1px solid var(--n-line) !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+}
+/* Ларді: «Оновити все» — головна кнопка, текст завжди видно */
+html:root:not(#_) body .ld-btn.ld-btn-main,
+html:root:not(#_) body .ld-btn.ld-btn-main * {
+    color: var(--n-gold-ink) !important;
+    -webkit-text-fill-color: var(--n-gold-ink) !important;
+}
+html:root:not(#_) body .ld-btn.ld-btn-main {
+    background: linear-gradient(180deg, var(--n-gold-1), var(--n-gold-2)) !important;
+    border: 1px solid rgba(160, 112, 20, 0.35) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 2px 8px rgba(214, 164, 60, 0.22) !important;
+}
+
+/* Верхній рядок: блок фільтрів не малює порожню білу «плашку» (пошук тут прихований) */
+html:root:not(#_) body .main-content > .top-bar > .filters-bar {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    flex: 0 1 auto !important;
+    gap: 8px !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+/* Кнопка «Колонки» — ширина під текст */
+html:root:not(#_) body .fura-cols-btn {
+    width: auto !important;
+    min-width: 40px !important;
+    padding: 0 12px !important;
+    gap: 6px !important;
+    white-space: nowrap !important;
+    background: var(--n-card) !important;
+    color: var(--n-text) !important;
+    border: 1px solid var(--n-line) !important;
+    border-radius: 12px !important;
+}
+
+/* Шапки таблиць, підвали списків і наведення на рядок — у кольорах теми (у темній не біліють) */
+html:root:not(#_) body .main-content thead,
+html:root:not(#_) body .eq-table thead,
+html:root:not(#_) body .eq-foot { background: var(--n-card-2) !important; }
+html:root:not(#_) body .eq-foot,
+html:root:not(#_) body .eq-foot * { color: var(--n-muted) !important; }
+html:root:not(#_) body .main-content tbody tr:hover { background: var(--n-card-2) !important; }
+html:root:not(#_) body .eq-rep-tgl { background: transparent !important; color: var(--n-muted) !important; border: 0 !important; }
+html[data-theme="dark"]:root:not(#_) body .eq-rep-tgl ~ *,
+html[data-theme="dark"]:root:not(#_) body .eq-rep-bar { background: transparent !important; }
+/* Запити: таблиця вміщується на ноутбуці — компактніші бокові відступи клітинок */
+html:root:not(#_) body .requests-table th,
+html:root:not(#_) body .requests-table td { padding-left: 8px !important; padding-right: 8px !important; }
