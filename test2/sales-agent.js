@@ -234,9 +234,11 @@ function filteredProspects() {
     });
 }
 
+// Показуємо порціями по 300 — «Показати ще» дописує наступні (уся база доступна гортанням)
+let poolLimit = 300;
 function renderPool() {
     const list = filteredProspects();
-    const LIMIT = 300;
+    const LIMIT = poolLimit;
     const shown = list.slice(0, LIMIT);
     shownIds = shown.map((p) => p.id);
     $("poolBody").innerHTML = shown.length
@@ -251,11 +253,16 @@ function renderPool() {
             <td>${escapeHtml(firstCountry(p))}</td>
             <td class="sa-cargo" title="${escapeHtml(p.facts?.cargo || "")}">${escapeHtml(String(p.facts?.cargo || "").slice(0, 60))}</td>
             <td>${stageChip(p.stage)}</td>
+            <td class="sa-lead-cell">${p.lead_id
+                ? `<a href="leads.html?open=${encodeURIComponent(p.lead_id)}" class="btn btn-secondary sa-lead-btn" title="Картка ліда вже є — відкрити"><i class="bx bx-link-external"></i> Лід</a>`
+                : `<button type="button" class="btn btn-secondary sa-lead-btn" data-mklead="${p.id}" title="Створити картку ліда з цієї компанії"><i class="bx bx-user-plus"></i> Лід</button>`}</td>
         </tr>`,
               )
               .join("")
-        : `<tr><td colspan="8" class="ag-empty">Нічого не знайдено. Завантажте Excel з митної бази або змініть фільтри.</td></tr>`;
-    $("poolMore").textContent = list.length > LIMIT ? `Показано ${LIMIT} з ${list.length}. Уточніть фільтри, щоб побачити інших.` : `Показано ${list.length}.`;
+        : `<tr><td colspan="9" class="ag-empty">Нічого не знайдено. Завантажте Excel з митної бази або змініть фільтри.</td></tr>`;
+    $("poolMore").innerHTML = list.length > LIMIT
+        ? `Показано ${LIMIT} з ${list.length}. <button type="button" class="btn btn-secondary" id="poolMoreBtn"><i class="bx bx-chevron-down"></i> Показати ще ${Math.min(300, list.length - LIMIT)}</button> <button type="button" class="btn btn-secondary" id="poolAllBtn">Показати всі</button>`
+        : `Показано ${list.length}.`;
     $("poolAll").checked = shown.length > 0 && shown.every((p) => selected.has(p.id));
     updateSelected();
 }
@@ -405,8 +412,64 @@ $("poolAll").addEventListener("change", (e) => {
     renderPool();
 });
 ["poolSearch", "poolStage", "poolTrade", "poolSegment", "poolMinScore"].forEach((id) =>
-    $(id).addEventListener("input", () => renderPool()),
+    $(id).addEventListener("input", () => { poolLimit = 300; renderPool(); }),
 );
+$("poolMore").addEventListener("click", (e) => {
+    if (e.target.closest("#poolMoreBtn")) { poolLimit += 300; renderPool(); }
+    if (e.target.closest("#poolAllBtn")) { poolLimit = 1e6; renderPool(); }
+});
+
+/* ---------------- Компанія → картка ліда ---------------- */
+// Відкриває форму «Додати ліда» в розділі «Ліди» з уже заповненими даними компанії й контактами.
+// Зберігає Sales сам (там перевірка на дублікат і вибір відповідального).
+async function createLeadFromProspect(id, btn) {
+    const p = prospects.find((x) => String(x.id) === String(id));
+    if (!p) return;
+    if (btn) btn.disabled = true;
+    let contacts = [];
+    try {
+        const { data } = await sbClient.from("sales_contacts").select("kind, value, person_name, position, is_primary, confidence").eq("prospect_id", p.id).order("is_primary", { ascending: false }).order("confidence", { ascending: false });
+        contacts = data || [];
+    } catch (_) {}
+    if (btn) btn.disabled = false;
+    const email = contacts.find((c) => c.kind === "email");
+    const phone = contacts.find((c) => c.kind === "phone");
+    const person = contacts.find((c) => c.person_name);
+    const f = p.facts || {};
+    const trade = /експорт/i.test(p.trade_type || "") ? "Експорт" : /імпорт/i.test(p.trade_type || "") ? "Імпорт" : /україн/i.test(p.trade_type || "") ? "По Україні" : "";
+    const notes = [
+        p.hook && "Зачіпка: " + p.hook,
+        f.trips && `Машин за місяць (митна база${p.period ? ", " + p.period : ""}): ${f.trips}`,
+        f.vehicle && "Тип ТЗ: " + f.vehicle,
+        p.website && "Сайт: " + p.website,
+        p.director && "Керівник: " + p.director,
+        contacts.length > 2 && "Ще контакти: " + contacts.slice(0, 6).map((c) => c.value).join(", "),
+    ].filter(Boolean).join("\n");
+    const q = new URLSearchParams({ new: "1", pf_from: String(p.id) });
+    const put = (k, v) => { if (v) q.set(k, String(v).slice(0, 1500)); };
+    put("pf_name", p.name);
+    put("pf_edrpou", p.edrpou);
+    put("pf_source", "Пошук клієнтів (митна база)");
+    put("pf_person", person && [person.person_name, person.position].filter(Boolean).join(", "));
+    put("pf_email", email?.value);
+    put("pf_phone", phone?.value);
+    put("pf_trade", trade);
+    put("pf_cargo", f.cargo);
+    put("pf_dir", f.countries || f.route);
+    put("pf_notes", notes);
+    // через <a>: у робочому просторі відкриється вкладка «Ліди», поза ним — звичайний перехід
+    const a = document.createElement("a");
+    a.href = "leads.html?" + q.toString();
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+}
+document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-mklead]");
+    if (!b) return;
+    e.preventDefault();
+    createLeadFromProspect(b.dataset.mklead, b);
+});
 
 $("enqueueBtn").addEventListener("click", () =>
     withBusy($("enqueueBtn"), async () => {
@@ -694,6 +757,9 @@ async function openCard(id) {
                 <div class="sa-actions">
                     <button type="button" class="btn btn-primary" data-card="enrich"><i class="bx bx-search-alt"></i> Знайти контакти зараз</button>
                     <button type="button" class="btn btn-secondary" data-card="draft"><i class="bx bx-edit"></i> Підготувати лист</button>
+                    ${p.lead_id
+                        ? `<a class="btn btn-secondary" href="leads.html?open=${encodeURIComponent(p.lead_id)}"><i class="bx bx-link-external"></i> Відкрити ліда</a>`
+                        : `<button type="button" class="btn btn-primary" data-mklead="${p.id}"><i class="bx bx-user-plus"></i> Створити ліда</button>`}
                     <button type="button" class="btn btn-secondary" data-card="skip"><i class="bx bx-block"></i> Не наш клієнт</button>
                     ${p.lead_id ? `<a class="btn btn-secondary" href="leads.html?open=${encodeURIComponent(p.lead_id)}"><i class="bx bx-briefcase-alt-2"></i> Картка в «Ліди»</a>` : ""}
                 </div>
@@ -834,7 +900,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     try {
         tab = localStorage.getItem("fura-sales-tab") || "pool";
     } catch (_) {}
-    if (!onlyMail && (tab === "mail" || !document.querySelector(`.sa-tab[data-tab="${tab}"]`))) tab = "pool";
+    if (!onlyMail) tab = "pool"; // «Пошук клієнтів»: лише база компаній (вкладки сховані)
     if (onlyMail) tab = "mail";
     showTab(tab);
 

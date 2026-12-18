@@ -1119,7 +1119,24 @@ document.addEventListener("DOMContentLoaded", async () => {
     const params = new URLSearchParams(location.search);
     const openId = params.get("open");
     if (openId) openLeadCard(openId);
-    if (params.get("new") === "1") openLeadModal();
+    if (params.get("new") === "1") {
+        openLeadModal();
+        // Передзаповнення з «Пошуку клієнтів» (pf_*): назва, ЄДРПОУ, контакти, вантаж, напрямок
+        if (params.get("pf_name")) {
+            const pf = (k) => params.get("pf_" + k) || "";
+            setVal("lead_name", pf("name"));
+            setVal("lead_edrpou", pf("edrpou"));
+            setVal("lead_source", pf("source"));
+            setVal("lead_contact_person", pf("person"));
+            setVal("lead_email", pf("email"));
+            setVal("lead_phone", pf("phone"));
+            setVal("lead_cargo", pf("cargo"));
+            setVal("lead_directions", pf("dir"));
+            setVal("lead_notes", pf("notes"));
+            if (pf("trade")) document.querySelectorAll("input[name='lead_trade']").forEach((c) => (c.checked = c.value === pf("trade")));
+            updateFormProgress();
+        }
+    }
     if (params.get("today") === "1") {
         todayOnly.checked = true;
         if (
