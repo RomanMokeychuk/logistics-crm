@@ -675,3 +675,7 @@ html[data-theme="karpaty"]:root:not(#_) body .modal select:not([multiple]) { bac
 html[data-theme="dark"]:root:not(#_) { color-scheme: dark; }
 html:root:not(#_) body .btn-primary *,
 html:root:not(#_) body .main-content .btn-primary * { color: inherit !important; }
+
+/* Пошта: фільтри над списком листів дублюють картки-показники зверху — ховаємо.
+   Кнопки лишаються в розмітці, бо клік по картці «Усі / Непрочитані / Важливі / З вкладеннями» натискає саме їх. */
+html:root:not(#_) body .ml-filters { display: none !important; }
