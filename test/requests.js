@@ -2044,7 +2044,7 @@ function openRequestCard(id) {
 
         ${window.furaTargetRate ? window.furaTargetRate.sectionHtml(r) : ""}
 
-        ${window.furaDispatch ? window.furaDispatch.sectionHtml() : ""}
+        ${"" /* ТЕСТ: блок «Автопідбір перевізника» тимчасово прибрано — повернути: window.furaDispatch.sectionHtml() */}
 
         ${chatSectionHtml(r)}
 
@@ -2102,7 +2102,7 @@ function openRequestCard(id) {
     initRequestChat(r.id);
     window.furaBids?.mount(r); // ставки перевізників (bids.js)
     window.furaTargetRate?.mount(r); // цільова ставка: логісти + Lardi (target-rate.js)
-    window.furaDispatch?.mount(r); // автопідбір перевізника (dispatch.js)
+    // window.furaDispatch?.mount(r); // ТЕСТ: автопідбір тимчасово прибрано з картки
     window.furikReply?.mount(r); // Фурик підкаже: ціни логісту, відповідь клієнту Sales (furik-reply.js)
 
     // Карта маршруту (route-map.js)
