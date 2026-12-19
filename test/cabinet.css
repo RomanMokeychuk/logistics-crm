@@ -444,10 +444,14 @@ input[type="date"].cb-in { min-width: 0; min-height: 44px; }
 html[data-theme="dark"] .cb-chip-btn { background: #1b2633; border-color: #334155; color: #e2e8f0; }
 
 /* Логотип «GD» (gd-logo.js підміняє картинку): тримати розмір, текст бренду — не налазить на сторінку */
-.cb-brand .gd-logo { width: 44px; flex: none; }
+.cb-brand .gd-logo { width: 46px; height: 46px; flex: none; padding: 2px; border-radius: 12px; background: linear-gradient(145deg, #fff, #eef1f4); box-shadow: 0 4px 12px rgba(0,0,0,.25); }
+.cb-brand .gd-logo::before { display: none; }
+.cb-brand .gd-tilt { animation: none; transform: none; }
+.cb-brand .gd-tilt svg { filter: drop-shadow(0 1px 1px rgba(43,49,51,.35)); }
 .cb-brand > div { min-width: 0; overflow: hidden; }
 .cb-brand b, .cb-brand span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cb-side { overflow: hidden; }
 .cb-nav { min-height: 0; }
 .cb-hero > div { min-width: 0; }
 .cb-offer-mini { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cb-brand .gd-tilt svg { transform: scale(1.12); }
