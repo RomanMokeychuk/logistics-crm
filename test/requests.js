@@ -1985,6 +1985,7 @@ function cardRow(label, valueHtml) {
 }
 
 function fwMountCardTabs() {
+    return; // ТЕСТ: кнопки-фільтри «Усе / Загальне / Відповіді / Перевізники / Переписка» прибрано
     const body=document.getElementById("requestCardBody");
     if(!body) return;
     const tabs=[["all","Усе"],["general","Загальне"],["answers","Відповіді"],["carriers","Перевізники"],["chat","Переписка"]];
@@ -2031,7 +2032,7 @@ function openRequestCard(id) {
 
     document.getElementById("requestCardBody").innerHTML = `
         <div class="card-header-block">
-            <div class="request-card-icon"><i class='bx bx-package'></i></div>
+            ${"" /* ТЕСТ: іконку-коробку прибрано */}
             <div class="card-header-info">
                 <div class="card-title">${r.req_no ? `<span class="req-no req-no-big" title="Номер запиту — постійний">№ ${r.req_no}</span> ` : ""}${clientLinkHtml(r)}</div>
                 <div class="card-subtitle">${routeText || "Маршрут не вказано"}</div>
