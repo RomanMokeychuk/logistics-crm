@@ -2602,6 +2602,9 @@ function chosenOfferIndex(r, a) {
     return Number.isInteger(c.index) ? c.index : null;
 }
 
+// Кнопки пошуку машини — тепер живуть у блоці «Пошук перевізника» (dispatch.js), вкладка «Кандидати»
+window.furaSearchButtonsHtml = (r) => (window.furaQueueMatch ? window.furaQueueMatch.buttonHtml(r) : "") + matchLinkHtml(r);
+
 // Кнопка «Підібрати перевізників» — відкриває реєстр з підбором за митними даними
 function matchLinkHtml(r) {
     const ua = (c) => String(c || "").toUpperCase() === "УКРАЇНА";
@@ -2698,8 +2701,8 @@ function answerSectionHtml(r) {
             <div class="card-section-title answer-section-title">
                 <span><i class='bx bx-dollar-circle'></i> ${title}</span>
                 ${answerInfoHtml(r, answers)}
-                ${window.furaQueueMatch ? window.furaQueueMatch.buttonHtml(r) : ""}
-                ${matchLinkHtml(r)}
+                ${window.furaDispatch ? "" : window.furaQueueMatch ? window.furaQueueMatch.buttonHtml(r) : ""}
+                ${window.furaDispatch ? "" : matchLinkHtml(r)}
                 <button type="button" class="btn-answer" id="openAnswerFromCardBtn">
                     <i class='bx ${mine ? "bx-edit" : "bx-plus"}'></i> ${mine ? "Змінити мою відповідь" : "Дати відповідь"}
                 </button>
