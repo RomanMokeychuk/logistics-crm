@@ -2732,8 +2732,7 @@ function answerSectionHtml(r) {
             <div class="card-section-title answer-section-title">
                 <span><i class='bx bx-dollar-circle'></i> ${title}</span>
                 ${answerInfoHtml(r, answers)}
-                ${window.furaQueueMatch ? window.furaQueueMatch.buttonHtml(r) : ""}
-                ${matchLinkHtml(r)}
+                ${"" /* ТЕСТ: кнопки «Машини з черги / Підібрати перевізників / Зворотні» прибрано; повернути: furaQueueMatch.buttonHtml(r) + matchLinkHtml(r) */}
                 <button type="button" class="btn-answer" id="openAnswerFromCardBtn">
                     <i class='bx ${mine ? "bx-edit" : "bx-plus"}'></i> ${mine ? "Змінити мою відповідь" : "Дати відповідь"}
                 </button>
