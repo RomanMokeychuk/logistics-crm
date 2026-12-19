@@ -61,6 +61,28 @@
         }
     }
 
+    // Етап 1: хто що відповів — «Беру» / своя ціна / «Не підходить» з причиною; більшість «ціна» → підказка підняти ставку
+    const REASONS = { price: "ціна", date: "дата", busy: "машина зайнята", direction: "не той напрямок", other: "інше" };
+    const RAISE_MIN = 3, RAISE_SHARE = 0.5; // як у налаштуваннях автопідбору (raise_hint_min / raise_hint_share)
+    function answersHtml(bids) {
+        if (!bids.length) return "";
+        const take = bids.filter((b) => b.status === "bid" && b.accepted_offer).length;
+        const own = bids.filter((b) => b.status === "bid" && !b.accepted_offer).length;
+        const no = bids.filter((b) => b.status === "refused");
+        const wait = bids.filter((b) => b.status === "asked").length;
+        const why = {};
+        no.forEach((b) => { if (b.refuse_reason) why[b.refuse_reason] = (why[b.refuse_reason] || 0) + 1; });
+        const whyTxt = Object.entries(why).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${REASONS[k] || k} — ${n}`).join(", ");
+        const raise = no.length >= RAISE_MIN && (why.price || 0) / no.length >= RAISE_SHARE;
+        return `<div class="dp-row dp-answers">
+                <span title="Натиснули «Беру» за вашою ціною">✅ беруть: <b>${take}</b></span>
+                <span title="Дали свою ціну">💬 своя ціна: <b>${own}</b></span>
+                <span title="«Не підходить»">✖ не підходить: <b>${no.length}</b>${whyTxt ? ` <span class="dp-hint">(${esc(whyTxt)})</span>` : ""}</span>
+                <span>⏳ без відповіді: <b>${wait}</b></span>
+            </div>
+            ${raise ? `<div class="dp-row dp-raise">💡 Більшість відмовляється <b>через ціну</b> — краще підняти цільову ставку, ніж кликати нових перевізників.</div>` : ""}`;
+    }
+
     function targetHtml(r) {
         if (!r.target_price) return `<b>не визначено</b> <span class="dp-hint">— машину не бронюємо автоматично, лише збираємо ставки. Вкажіть цільову, щоб увімкнути автопідтвердження.</span>`;
         const d = r.target_details || {};
@@ -79,7 +101,7 @@
         const [{ data: r, error }, { data: ev }, { data: bids }] = await Promise.all([
             client.from("dispatch_runs").select("*").eq("request_id", request.id).maybeSingle(),
             client.from("dispatch_events").select("*").eq("request_id", request.id).order("at", { ascending: false }).limit(60),
-            client.from("carrier_bids").select("id, carrier_name, status, price, currency, load_date, source, won_at, lost_at, wave").eq("request_id", request.id),
+            client.from("carrier_bids").select("*").eq("request_id", request.id), // * — разом із accepted_offer / refuse_reason (offer_buttons.sql), якщо вони вже є
         ]);
         if (error) {
             el.querySelector(".dp-body").innerHTML = `<div class="dp-hint">Автопідбір ще не встановлено (виконайте dispatch.sql).</div>`;
@@ -98,10 +120,11 @@
             </div>
             ${r ? `<div class="dp-row">Цільова ставка: ${targetHtml(r)}</div>` : ""}
             ${r?.reason ? `<div class="dp-row dp-hint">${esc(r.reason)}</div>` : ""}
+            ${answersHtml(bids || [])}
             ${won ? `<div class="dp-won">✅ <b>${esc(won.carrier_name)}</b> — ${esc(won.price)} ${esc(won.currency)}${won.load_date ? `, подача ${esc(String(won.load_date).slice(0, 10).split("-").reverse().join("."))}` : ""}${r?.deal_id ? ` · <a href="deals.html?open=${encodeURIComponent(r.deal_id)}">угода →</a>` : ""}</div>` : ""}
             ${!won && priced.length ? `<div class="dp-bids"><div class="dp-sub">Ставки — підтвердити вручну:</div>${priced
                 .slice(0, 6)
-                .map((b) => `<div class="dp-bid"><span>${esc(b.carrier_name)} — <b>${esc(b.price)} ${esc(b.currency)}</b>${b.source === "telegram" ? ` <span class="dp-tag" title="Агент вичитав з повідомлення — перевірте">з тексту</span>` : ""}</span>
+                .map((b) => `<div class="dp-bid"><span>${esc(b.carrier_name)} — <b>${esc(b.price)} ${esc(b.currency)}</b>${b.accepted_offer ? ` <span class="dp-tag dp-tag-ok" title="Натиснув «Беру» за вашою ціною">✅ бере</span>` : ""}${b.source === "telegram" ? ` <span class="dp-tag" title="Агент вичитав з повідомлення — перевірте">з тексту</span>` : ""}</span>
                     <button type="button" class="btn-answer" data-confirm="${b.id}"><i class='bx bx-check'></i> Підтвердити</button></div>`)
                 .join("")}</div>` : ""}
             <div class="dp-actions">
@@ -182,6 +205,7 @@
             .channel(`dispatch-${r.id}`)
             .on("postgres_changes", { event: "*", schema: "public", table: "dispatch_runs", filter: `request_id=eq.${r.id}` }, () => load())
             .on("postgres_changes", { event: "INSERT", schema: "public", table: "dispatch_events", filter: `request_id=eq.${r.id}` }, () => load())
+            .on("postgres_changes", { event: "UPDATE", schema: "public", table: "carrier_bids", filter: `request_id=eq.${r.id}` }, () => load())
             .subscribe();
     }
 
@@ -198,6 +222,11 @@
         st.id = "dp-style";
         st.textContent = `
             .dp-section .card-section-title i{color:#c8a14a}
+            .dp-answers{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px}
+            .dp-raise{padding:8px 12px;border-radius:10px;background:#fff7e6;color:#8a5a00;border:1px solid #f3d9a4;font-size:13px}
+            html[data-theme="dark"] .dp-raise{background:#33270f;color:#f0cd78;border-color:#5b4417}
+            .dp-tag-ok{background:#e7f7ee!important;color:#146c43!important}
+            html[data-theme="dark"] .dp-tag-ok{background:#143326!important;color:#7fd8a8!important}
             .dp-row{margin:4px 0;font-size:14px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
             .dp-hint{font-size:12px;color:#6b7280}
             .dp-status{font-weight:700;font-size:13px;padding:2px 9px;border-radius:9px;background:#f1f5f9}

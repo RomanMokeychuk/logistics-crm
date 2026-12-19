@@ -1814,16 +1814,22 @@
     function offerStatus(o) {
         if (o.won) return ["won", "✅ Рейс ваш — ставку підтверджено"];
         if (o.closed && o.status !== "asked") return ["closed", "Рейс закрито"];
+        if (o.status === "bid" && o.my?.accepted) return ["sent", "Ви берете — чекаємо підтвердження"];
         if (o.status === "bid") return ["sent", "Ставку надіслано"];
-        if (o.status === "refused") return ["refused", "Ви відмовились"];
-        return ["wait", "Чекаємо вашу ставку"];
+        if (o.status === "refused") return ["refused", o.my?.reason ? `Ви відмовились: ${REASONS[o.my.reason] || "інше"}` : "Ви відмовились"];
+        return ["wait", o.offer ? "Чекаємо вашу відповідь" : "Чекаємо вашу ставку"];
     }
+
+    // «Не підходить» — причина в один клік
+    const REASONS = { price: "ціна", date: "дата", busy: "машина зайнята", direction: "не той напрямок", other: "інше" };
+    const reasonChips = () => `<div class="cb-reasons" hidden><span class="cb-muted">Чому не підходить?</span>
+        ${Object.entries(REASONS).map(([k, v]) => `<button type="button" class="cb-chip-btn" data-reason="${k}">${v[0].toUpperCase() + v.slice(1)}</button>`).join("")}</div>`;
 
     function offerCard(o) {
         const q = o.request;
         const [key, label] = offerStatus(o);
         const editable = !o.closed && !o.won;
-        const showForm = editable && o.status === "asked";
+        const showForm = editable && o.status === "asked" && !o.offer; // з нашою ціною форма «своєї ставки» — за кнопкою «Своя ціна»
         const my = o.my || {};
         const c = customsLines(q.route);
         return `
@@ -1839,8 +1845,17 @@
                     ${c.ex || c.border || c.im ? `<div class="cb-wide cb-meta">${c.ex ? `<span>Замитнення: ${e(c.ex)}</span>` : ""}${c.border ? `<span>Кордон: ${e(c.border)}</span>` : ""}${c.im ? `<span>Розмитнення: ${e(c.im)}</span>` : ""}</div>` : ""}
                 </div>
                 ${
+                    editable && o.offer && o.status === "asked"
+                        ? `<div class="cb-offer cb-offer-cta" style="margin-top:12px"><div><label>Пропонуємо</label><div class="cb-price">${money(o.offer.price, o.offer.currency)}</div></div>
+                    <div class="cb-offer-btns"><button type="button" class="cb-btn cb-btn-primary" data-accept><i class="bx bx-check"></i> Беру за ${money(o.offer.price, o.offer.currency)}</button>
+                        <button type="button" class="cb-btn" data-own><i class="bx bx-edit"></i> Своя ціна</button>
+                        <button type="button" class="cb-btn" data-no><i class="bx bx-x"></i> Не підходить</button></div>
+                    ${reasonChips()}</div>`
+                        : ""
+                }
+                ${
                     o.status === "bid"
-                        ? `<div class="cb-offer" style="margin-top:12px"><div><label>Ваша ставка</label><div class="cb-price">${money(my.price, my.currency)}</div>
+                        ? `<div class="cb-offer" style="margin-top:12px"><div><label>${my.accepted ? "Ви погодились на нашу ціну" : "Ваша ставка"}</label><div class="cb-price">${money(my.price, my.currency)}</div>
                     <div class="cb-muted">${[my.load_date ? `подача ${fmtDate(my.load_date)}` : "", my.truck_plate || "", my.note || ""].filter(Boolean).map(e).join(" · ")}</div></div></div>`
                         : ""
                 }
@@ -1853,9 +1868,10 @@
                                 <label class="cb-mini">Номер тягача<input class="cb-in" name="truck_plate" placeholder="BC1234AB" value="${e(my.truck_plate || "")}" /></label></div>
                             <input class="cb-in" name="note" placeholder="Коментар (необов'язково)" value="${e(my.note || "")}" />
                             <div class="cb-offer-btns"><button type="submit" class="cb-btn cb-btn-primary"><i class="bx bx-send"></i> ${o.status === "bid" ? "Оновити ставку" : "Надіслати ставку"}</button>
-                                ${o.status !== "refused" ? `<button type="button" class="cb-btn" data-refuse>Не можу</button>` : ""}</div>
+                                ${o.status !== "refused" && !o.offer ? `<button type="button" class="cb-btn" data-refuse>Не можу</button>` : ""}</div>
+                            ${o.offer ? "" : reasonChips()}
                            </form>
-                           ${showForm ? "" : `<div class="cb-card-foot"><span></span><button type="button" class="cb-link" data-edit><i class="bx bx-edit"></i> ${o.status === "refused" ? "Все ж дати ставку" : "Змінити ставку"}</button></div>`}`
+                           ${showForm || (o.offer && o.status === "asked") ? "" : `<div class="cb-card-foot"><span></span><button type="button" class="cb-link" data-edit><i class="bx bx-edit"></i> ${o.status === "refused" ? "Все ж дати ставку" : "Змінити ставку"}</button></div>`}`
                         : ""
                 }
             </article>`;
@@ -1875,7 +1891,7 @@
                 btn.disabled = true;
                 try {
                     state = { ...state, ...(await api("bid", { id, ...payload })) };
-                    toast(payload.refuse ? "Передали логісту, що не можете" : "Ставку надіслано логісту Грандар");
+                    toast(payload.refuse ? "Передали логісту, що не підходить" : payload.accept ? "Передали логісту: ви берете рейс" : "Ставку надіслано логісту Грандар");
                     route();
                 } catch (err) {
                     toast(err.message, true);
@@ -1886,11 +1902,20 @@
                 ev.preventDefault();
                 send(Object.fromEntries(new FormData(form).entries()), form.querySelector("[type=submit]"));
             });
-            form.querySelector("[data-refuse]")?.addEventListener("click", (ev) => {
-                const note = prompt("Причина (необов'язково): зайнятий, не той кузов, дата…", "");
-                if (note === null) return;
-                send({ refuse: true, note }, ev.target);
-            });
+            // «Не можу» / «Не підходить» → причина одним натиском
+            const showReasons = (ev) => { const r = card.querySelector(".cb-reasons"); if (r) { r.hidden = false; ev.target.closest("button").disabled = true; } };
+            form.querySelector("[data-refuse]")?.addEventListener("click", showReasons);
+            card.querySelector("[data-no]")?.addEventListener("click", showReasons);
+            card.querySelectorAll("[data-reason]").forEach((b) => b.addEventListener("click", (ev) => {
+                const reason = b.dataset.reason;
+                let note = "";
+                if (reason === "other") { note = prompt("Що саме не підходить?", ""); if (note === null) return; }
+                send({ refuse: true, reason, note }, ev.target);
+            }));
+            // «Беру за …» — одним натиском, за нашою ціною
+            card.querySelector("[data-accept]")?.addEventListener("click", (ev) => send({ accept: true }, ev.target.closest("button")));
+            // «Своя ціна» — відкрити форму ставки
+            card.querySelector("[data-own]")?.addEventListener("click", () => { form.hidden = false; form.querySelector("[name=price]").focus(); });
         });
     }
 

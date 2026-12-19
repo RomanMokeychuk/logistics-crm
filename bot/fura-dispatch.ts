@@ -86,6 +86,9 @@ export const DEFAULTS: Record<string, Any> = {
     work_from: 8,
     work_to: 20,
     work_sunday: false,
+    offer_price_to_carrier: true, // у пропозиції перевізнику — наша ціна й кнопка «Беру за …» (offer_buttons.sql)
+    raise_hint_min: 3,            // підказка логісту «підніміть ставку»: від стількох відмов…
+    raise_hint_share: 0.5,        // …і щонайменше така частка з них — «через ціну»
 };
 const NUM_LIMITS: Record<string, [number, number]> = {
     start_delay_min: [0, 240],
@@ -98,8 +101,9 @@ const NUM_LIMITS: Record<string, [number, number]> = {
     bid_valid_hours: [1, 168],
     work_from: [0, 23],
     work_to: [1, 24],
+    raise_hint_min: [1, 50],
 };
-const BOOL_KEYS = ["enabled", "auto_start", "auto_confirm", "confirm_text_bids", "create_deal", "work_sunday"];
+const BOOL_KEYS = ["enabled", "auto_start", "auto_confirm", "confirm_text_bids", "create_deal", "work_sunday", "offer_price_to_carrier"];
 
 function cleanSettings(raw: Any): Record<string, Any> {
     const s: Record<string, Any> = { ...DEFAULTS };
@@ -110,6 +114,7 @@ function cleanSettings(raw: Any): Record<string, Any> {
             const arr = v.map(Number).filter((x) => isFinite(x) && x > 0).map(Math.round).slice(0, 5);
             if (arr.length) s[k] = arr.map((x) => Math.min(k === "wave_sizes" ? 30 : 600, x));
         } else if (k === "confirm_types" && Array.isArray(v)) s[k] = v.map(String).slice(0, 5);
+        else if (k === "raise_hint_share" && isFinite(Number(v))) s[k] = Math.min(1, Math.max(0, Number(v)));
     }
     return s;
 }
@@ -843,10 +848,14 @@ async function sendWave(run: Any, r: Any, s: Record<string, Any>) {
     }
     const wait = s.wave_wait_min[Math.min(waveNo - 1, s.wave_wait_min.length - 1)];
     const deadline = new Date(Date.now() + wait * MIN).toISOString();
-    const text =
-        `🚚 <b>Новий рейс від ${COMPANY}</b>\n\n${carrierFacts(r)}\n\n` +
-        `Ставки приймаємо до <b>${hhmm(deadline)}</b>. Надішліть ставку й дату подачі кнопкою нижче — так ми підтвердимо швидше. ` +
-        `Можна й відповіддю в цьому чаті.\n\n${COMPANY}, відділ логістики`;
+    // Етап 1: показуємо перевізнику нашу ціну — він відповідає «Беру» / «Своя ціна» / «Не підходить» в один клік
+    const offer = s.offer_price_to_carrier !== false && Number(run.target_price) > 0 ? { price: Number(run.target_price), currency: run.target_currency || "EUR" } : null;
+    const text = offer
+        ? `🚚 <b>Рейс від ${COMPANY}</b>\n\n${carrierFacts(r)}\n\n💶 Пропонуємо: <b>${offer.price} ${offer.currency}</b>\n\n` +
+          `Відкрийте кнопкою нижче й натисніть <b>«Беру»</b>, <b>«Своя ціна»</b> або <b>«Не підходить»</b> — до <b>${hhmm(deadline)}</b>.\n\n${COMPANY}, відділ логістики`
+        : `🚚 <b>Новий рейс від ${COMPANY}</b>\n\n${carrierFacts(r)}\n\n` +
+          `Ставки приймаємо до <b>${hhmm(deadline)}</b>. Надішліть ставку й дату подачі кнопкою нижче — так ми підтвердимо швидше. ` +
+          `Можна й відповіддю в цьому чаті.\n\n${COMPANY}, відділ логістики`;
 
     let sent = 0;
     for (const c of pick) {
@@ -854,12 +863,13 @@ async function sendWave(run: Any, r: Any, s: Record<string, Any>) {
             request_id: r.id, carrier_id: String(c.carrier.id), carrier_name: c.carrier.name || "Перевізник",
             phone: c.carrier.phone_1 || null, status: "asked", currency: run.target_currency || "EUR",
             dispatch_run_id: run.id, wave: waveNo, note: null,
+            ...(offer ? { offer_price: offer.price, offer_currency: offer.currency } : {}),
         }).select("id").single();
         if (error || !bid) {
             await logEvent(run, "error", `Не вдалося додати ${c.carrier.name}: ${error?.message || ""}`);
             continue;
         }
-        const res = await tg(c.carrier.tg_chat_id, text, { text: "💶 Дати ставку", url: `${APP_URL}/cabinet.html` });
+        const res = await tg(c.carrier.tg_chat_id, text, { text: offer ? `✅ Беру / відповісти` : "💶 Дати ставку", url: `${APP_URL}/cabinet.html` });
         // Запис для агента ставок: так текстова відповідь перевізника прив'яжеться до цього запиту
         await db.from("agent_messages").insert({
             request_id: r.id, carrier_id: String(c.carrier.id), carrier_name: c.carrier.name, direction: "out",

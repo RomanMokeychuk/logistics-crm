@@ -899,7 +899,9 @@ async function carrierHome(a: Any) {
                 closed,
                 won: !!b.won_at,
                 asked_at: b.created_at,
-                my: { price: b.price, currency: b.currency, load_date: b.load_date, note: b.note, truck_plate: b.truck_plate, at: b.answered_at },
+                my: { price: b.price, currency: b.currency, load_date: b.load_date, note: b.note, truck_plate: b.truck_plate, at: b.answered_at, accepted: !!b.accepted_offer, reason: b.refuse_reason || null },
+                // наша ціна для кнопки «Беру за …» (offer_buttons.sql); немає — перевізник дає свою ставку
+                offer: Number(b.offer_price) > 0 ? { price: Number(b.offer_price), currency: b.offer_currency || "EUR" } : null,
                 request: {
                     route: routeOf(r, false),
                     cargo: r.cargo || null,
@@ -936,6 +938,9 @@ async function carrierDeal(a: Any, body: Any) {
     return { events: await dealEvents(d!.id) };
 }
 
+// «Не підходить» — причина в один клік (видно логісту в картці запиту)
+const REFUSE_REASONS: Record<string, string> = { price: "ціна", date: "дата", busy: "машина зайнята", direction: "не той напрямок", other: "інше" };
+
 async function carrierBid(a: Any, body: Any, ip: string) {
     await limit("account_id", a.id, "bid", 60, 60);
     const { data: b } = await db.from("carrier_bids").select("*").eq("id", body.id).maybeSingle();
@@ -945,10 +950,26 @@ async function carrierBid(a: Any, body: Any, ip: string) {
     if (b!.won_at) fail(400, "Ставку вже підтверджено — рейс ваш. Змінити її можна лише через логіста.");
     if (b!.lost_at) fail(400, "Рейс уже закрито — обрали іншу машину.");
     const refuse = !!body.refuse;
+    const accept = !refuse && !!body.accept; // «Беру за …» — погоджується на нашу ціну
     const note = str(body.note, 500);
+    const reason = REFUSE_REASONS[String(body.reason || "")] ? String(body.reason) : null;
     let patch: Any;
     if (refuse) {
-        patch = { status: "refused", note, source: "portal", answered_at: nowIso(), updated_at: nowIso() };
+        patch = { status: "refused", note, source: "portal", answered_at: nowIso(), updated_at: nowIso(), ...(reason ? { refuse_reason: reason } : {}) };
+    } else if (accept) {
+        if (!(Number(b!.offer_price) > 0)) fail(400, "Для цього рейсу немає запропонованої ціни — вкажіть свою ставку.");
+        patch = {
+            status: "bid",
+            price: Number(b!.offer_price),
+            currency: b!.offer_currency || "EUR",
+            accepted_offer: true,
+            load_date: isoDate(body.load_date),
+            truck_plate: str(plate(body.truck_plate), 20),
+            note,
+            source: "portal",
+            answered_at: nowIso(),
+            updated_at: nowIso(),
+        };
     } else {
         const price = num(body.price);
         const currency = CURRENCIES.includes(String(body.currency)) ? String(body.currency) : "EUR";
@@ -957,6 +978,7 @@ async function carrierBid(a: Any, body: Any, ip: string) {
             status: "bid",
             price,
             currency,
+            ...("accepted_offer" in b! ? { accepted_offer: false } : {}), // колонка з offer_buttons.sql (якщо SQL ще не запущено — без неї)
             load_date: isoDate(body.load_date),
             truck_plate: str(plate(body.truck_plate), 20),
             note,
@@ -970,7 +992,7 @@ async function carrierBid(a: Any, body: Any, ip: string) {
         console.error(error);
         fail(500, "Не вдалося зберегти. Спробуйте ще раз.");
     }
-    await log(a.id, refuse ? "bid_refuse" : "bid", { bid_id: b!.id, request_id: r!.id, price: patch.price ?? null }, ip);
+    await log(a.id, refuse ? "bid_refuse" : accept ? "bid_accept" : "bid", { bid_id: b!.id, request_id: r!.id, price: patch.price ?? null, reason }, ip);
     // Автопідбір: оцінити ставку одразу (ставка ≤ цільової — підтвердить за секунди, якщо це ввімкнено)
     if (!refuse) {
         try {
@@ -990,7 +1012,10 @@ async function carrierBid(a: Any, body: Any, ip: string) {
     await notifyStaff(
         [b!.created_by, ...(Array.isArray(r!.logistician_ids) ? r!.logistician_ids : [])],
         refuse
-            ? `🚫 <b>${esc(b!.carrier_name)}</b> не може взяти рейс ${route}${note ? `\n${esc(note)}` : ""}`
+            ? `🚫 <b>${esc(b!.carrier_name)}</b> не може взяти рейс ${route}${reason ? ` — <b>${esc(REFUSE_REASONS[reason])}</b>` : ""}${note ? `\n${esc(note)}` : ""}`
+            : accept
+            ? `✅ <b>${esc(b!.carrier_name)}</b> бере рейс ${route} за вашою ціною <b>${esc(patch.price)} ${esc(patch.currency)}</b>` +
+                  `${patch.load_date ? ` · подача ${esc(patch.load_date)}` : ""}${patch.truck_plate ? ` · ${esc(patch.truck_plate)}` : ""}${note ? `\n${esc(note)}` : ""}`
             : `💶 <b>Ставка з кабінету перевізника</b>\n<b>${esc(b!.carrier_name)}</b> · ${route}\n` +
                   `<b>${esc(patch.price)} ${esc(patch.currency)}</b>${patch.load_date ? ` · подача ${esc(patch.load_date)}` : ""}` +
                   `${patch.truck_plate ? ` · ${esc(patch.truck_plate)}` : ""}${note ? `\n${esc(note)}` : ""}`,
