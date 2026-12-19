@@ -710,7 +710,7 @@
                   ]
                 : [
                       ["bx-bell", "Отримайте пропозицію", "Логіст Грандар пропонує рейс — він з'являється в «Пропозиціях рейсів» і приходить у Telegram."],
-                      ["bx-send", "Дайте ставку", "Відкрийте пропозицію: сума, дата подачі, номер тягача → «Надіслати ставку». Або «Не можу»."],
+                      ["bx-send", "Дайте відповідь", "Відкрийте пропозицію: «Беру» за нашою ціною, «Своя ціна» або «Не підходить» з причиною."],
                       ["bx-trip", "Виконайте рейс", "Підтверджений рейс — у «Моїх рейсах» з адресами, датами і сумою. Питання — у «Чат з логістом»."],
                   ];
         return `<div class="cb-welcome" id="cbWelcome">
@@ -1691,7 +1691,7 @@
                         <td data-label="Вантаж"><div>${e(q.cargo || "—")}<div class="cb-sub">${[q.weight, q.transport_type, q.trucks_count > 1 ? `${q.trucks_count} авто` : ""].filter(Boolean).map(e).join(" · ")}</div></div></td>
                         <td data-label="Завантаження"><div>${period(q.desired_date, q.desired_date_to) || "—"}</div></td>
                         <td data-label="Статус"><div><span class="cb-chip cb-os-${key}">${label}</span></div></td>
-                        <td data-label="Ставка"><div>${o.status === "bid" ? `<b>${money(o.my.price, o.my.currency)}</b>` : o.status === "asked" && !o.closed ? `<button type="button" class="cb-btn cb-btn-primary cb-btn-sm">Дати ставку</button>` : "—"}</div></td>
+                        <td data-label="Ставка"><div>${o.status === "bid" ? `<b>${money(o.my.price, o.my.currency)}</b>` : o.status === "asked" && !o.closed ? (o.offer ? `<span class="cb-offer-mini"><b>${money(o.offer.price, o.offer.currency)}</b><button type="button" class="cb-btn cb-btn-primary cb-btn-sm">Відповісти</button></span>` : `<button type="button" class="cb-btn cb-btn-primary cb-btn-sm">Дати ставку</button>`) : o.status === "refused" ? `<span class="cb-sub">відмовились</span>` : "—"}</div></td>
                     </tr>`;
                 })
                 .join("")}</tbody></table></div>`;

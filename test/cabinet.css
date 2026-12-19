@@ -442,3 +442,12 @@ input[type="date"].cb-in { min-width: 0; min-height: 44px; }
 .cb-chip-btn { border: 1px solid #d9dee6; background: #fff; color: #1e293b; border-radius: 999px; padding: 6px 12px; font: 600 13px/1 inherit; font-family: inherit; cursor: pointer; }
 .cb-chip-btn:hover { border-color: #c9973a; background: #fbf5e8; }
 html[data-theme="dark"] .cb-chip-btn { background: #1b2633; border-color: #334155; color: #e2e8f0; }
+
+/* Логотип «GD» (gd-logo.js підміняє картинку): тримати розмір, текст бренду — не налазить на сторінку */
+.cb-brand .gd-logo { width: 44px; flex: none; }
+.cb-brand > div { min-width: 0; overflow: hidden; }
+.cb-brand b, .cb-brand span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cb-side { overflow: hidden; }
+.cb-nav { min-height: 0; }
+.cb-hero > div { min-width: 0; }
+.cb-offer-mini { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
