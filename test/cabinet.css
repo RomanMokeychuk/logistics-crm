@@ -434,3 +434,11 @@ input[type="date"].cb-in { min-width: 0; min-height: 44px; }
 .cb-login { position: relative; }
 .cb-top-back { position: absolute; left: 0; top: 0; }
 @media (max-width: 480px) { .cb-top-back { position: static; display: flex; margin-bottom: 4px; } }
+
+/* Етап 1: «Беру за …» / «Своя ціна» / «Не підходить» + причина */
+.cb-offer-cta { flex-direction: column; align-items: stretch; gap: 10px; }
+.cb-reasons { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+.cb-reasons[hidden] { display: none; }
+.cb-chip-btn { border: 1px solid #d9dee6; background: #fff; color: #1e293b; border-radius: 999px; padding: 6px 12px; font: 600 13px/1 inherit; font-family: inherit; cursor: pointer; }
+.cb-chip-btn:hover { border-color: #c9973a; background: #fbf5e8; }
+html[data-theme="dark"] .cb-chip-btn { background: #1b2633; border-color: #334155; color: #e2e8f0; }
