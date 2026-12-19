@@ -80,6 +80,20 @@
                 <span title="«Не підходить»">✖ не підходить: <b>${no.length}</b>${whyTxt ? ` <span class="dp-hint">(${esc(whyTxt)})</span>` : ""}</span>
                 <span>⏳ без відповіді: <b>${wait}</b></span>
             </div>
+            <div class="dp-who">${bids
+                .slice()
+                .sort((x, y) => String(y.answered_at || y.updated_at || y.created_at || "").localeCompare(String(x.answered_at || x.updated_at || x.created_at || "")))
+                .slice(0, 30)
+                .map((b) => {
+                    const what =
+                        b.status === "refused"
+                            ? `<span class="dp-st no">✖ не підходить${b.refuse_reason ? ": " + esc(REASONS[b.refuse_reason] || b.refuse_reason) : ""}</span>`
+                            : b.status === "bid"
+                              ? `<span class="dp-st ok">${b.accepted_offer ? "✅ бере" : "💬 своя ціна"} — <b>${esc(b.price)} ${esc(b.currency || "")}</b></span>`
+                              : `<span class="dp-st">⏳ ще не відповів</span>`;
+                    return `<div class="dp-who-row"><b>${esc(b.carrier_name || "—")}</b>${what}${b.note ? `<span class="dp-hint">«${esc(b.note)}»</span>` : ""}</div>`;
+                })
+                .join("")}</div>
             ${raise ? `<div class="dp-row dp-raise">💡 Більшість відмовляється <b>через ціну</b> — краще підняти цільову ставку, ніж кликати нових перевізників.</div>` : ""}`;
     }
 
@@ -223,6 +237,10 @@
         st.textContent = `
             .dp-section .card-section-title i{color:#c8a14a}
             .dp-answers{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px}
+            .dp-who{display:grid;gap:4px;margin:6px 0 4px;font-size:13px}
+            .dp-who-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:6px 10px;border:1px solid rgba(148,163,184,.3);border-radius:10px}
+            .dp-st{color:#64748b}.dp-st.ok{color:#146c43}.dp-st.no{color:#a12828}
+            html[data-theme="dark"] .dp-st.ok{color:#7fd8a8} html[data-theme="dark"] .dp-st.no{color:#f3a1a1}
             .dp-raise{padding:8px 12px;border-radius:10px;background:#fff7e6;color:#8a5a00;border:1px solid #f3d9a4;font-size:13px}
             html[data-theme="dark"] .dp-raise{background:#33270f;color:#f0cd78;border-color:#5b4417}
             .dp-tag-ok{background:#e7f7ee!important;color:#146c43!important}
