@@ -2106,7 +2106,8 @@ function openRequestCard(id) {
     window.furikReply?.mount(r); // Фурик підкаже: ціни логісту, відповідь клієнту Sales (furik-reply.js)
 
     // Карта маршруту (route-map.js)
-    window.furaRouteMap?.render(document.getElementById("routeMapBox"), r);
+    // ТЕСТ: карту маршруту тимчасово прибрано з картки (повернути — розкоментувати рядок нижче)
+    // window.furaRouteMap?.render(document.getElementById("routeMapBox"), r);
 }
 
 /* ================================================================= *
