@@ -554,6 +554,7 @@
             { key: "offers", icon: "bx-bell", label: "Пропозиції рейсів", count: state.offers.filter((o) => o.status === "asked" && !o.closed).length },
             { key: "deals", icon: "bx-file", label: "Мої рейси", count: activeDeals().length },
             { key: "trucks", icon: "bx-bus", label: "Мої машини", count: (state.trucks || []).filter((t) => t.queue).length },
+            ...(state.free ? [{ key: "free", icon: "bx-calendar-check", label: "Буде вільна", count: state.free.length }] : []),
             { key: "map", icon: "bx-map-alt", label: "Карта" },
             { key: "chat", icon: "bx-chat", label: "Чат з логістом", count: state.unread || 0 },
             { title: "Аналітика" },
@@ -612,7 +613,7 @@
         const views =
             kind === "client"
                 ? { home: clientHomeView, requests: requestsView, request: requestView, deals: dealsView, deal: dealView, map: mapView, chat: chatView, reports: reportsView, help: helpView, profile: profileView }
-                : { home: carrierHomeView, offers: offersView, offer: offerView, deals: dealsView, deal: dealView, trucks: trucksView, map: mapView, chat: chatView, reports: reportsView, help: helpView, profile: profileView };
+                : { home: carrierHomeView, offers: offersView, offer: offerView, deals: dealsView, deal: dealView, trucks: trucksView, free: freeView, map: mapView, chat: chatView, reports: reportsView, help: helpView, profile: profileView };
         (views[view] || views.home)(id);
     }
 
@@ -773,6 +774,7 @@
                 ${qc("bx-bell", "ic-orange", "Пропозиції рейсів", "Дайте ставку в два кліки", open.length, "offers")}
                 ${qc("bx-trip", "ic-green", "Мої рейси", "Адреси, дати, оплата", act.length, "deals")}
                 ${qc("bx-bus", "ic-blue", "Мої машини", "Хто зараз у черзі на кордоні", (state.trucks || []).filter((t) => t.queue).length, "trucks")}
+                ${state.free ? qc("bx-calendar-check", "ic-green", "Буде вільна", "Відмітьте, де звільниться машина — дамо рейс звідти", 0, "free") : ""}
                 ${qc("bx-map-alt", "ic-teal", "Карта", "Ваші машини в рейсах", 0, "map")}
                 ${qc("bx-chat", "ic-red", "Чат з логістом", "Питання по рейсах і ставках", state.unread || 0, "chat")}
                 ${qc("bx-bar-chart-alt-2", "ic-violet", "Підсумки", "Рейси й суми по місяцях", 0, "reports")}
@@ -1809,6 +1811,81 @@
             }
             <p class="cb-hint">Черга на кордоні — з єЧерги, оновлюється кілька разів на день. Скоро тут з'являться пропозиції зворотних вантажів під машини, що проїхали кордон.</p>`;
         bindDealRows();
+    }
+
+    /* «Буде вільна» — де і коли звільниться машина (логіст бачить це під свої запити) */
+    function freeView() {
+        crumbs(["Буде вільна"]);
+        const list = state.free || [];
+        const today = new Date().toISOString().slice(0, 10);
+        const max = new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10);
+        const plates = [...new Set((state.trucks || []).map((t) => t.plate).filter(Boolean))];
+        app.innerHTML = `
+            <div class="cb-card cb-free-form">
+                <h2 class="cb-free-title"><i class="bx bx-calendar-check"></i> Коли й де звільниться машина?</h2>
+                <p class="cb-muted">Відмітьте — і логіст Грандар запропонує вам рейс саме звідти, ще до того, як машина стане.</p>
+                <datalist id="cbCountries">${COUNTRIES.map((c) => `<option value="${c}">`).join("")}</datalist>
+                <datalist id="cbPlates">${plates.map((p) => `<option value="${e(p)}">`).join("")}</datalist>
+                <form id="cbFreeForm" class="cb-free-grid">
+                    <label class="cb-mini">Дата *<input class="cb-in" type="date" name="free_date" required min="${today}" max="${max}" /></label>
+                    <label class="cb-mini">Країна *<input class="cb-in" name="country" list="cbCountries" required placeholder="Польща" /></label>
+                    <label class="cb-mini">Місто<input class="cb-in" name="city" placeholder="Гданськ" /></label>
+                    <label class="cb-mini">Кузов<select class="cb-in" name="body"><option value="">—</option>${BODIES.map((b) => `<option>${b}</option>`).join("")}</select></label>
+                    <label class="cb-mini">Тягач<input class="cb-in" name="truck_plate" list="cbPlates" placeholder="BC1234AB" /></label>
+                    <label class="cb-mini">Куди хоче далі<input class="cb-in" name="want_to" list="cbCountries" placeholder="Україна" /></label>
+                    <label class="cb-mini cb-free-wide">Коментар<input class="cb-in" name="note" placeholder="Напр.: можу 2 машини, після 14:00" /></label>
+                    <button type="submit" class="cb-btn cb-btn-primary cb-free-wide"><i class="bx bx-check"></i> Відмітити</button>
+                </form>
+            </div>
+            <h2 class="cb-h2"><i class="bx bx-list-check"></i> Ваші відмітки</h2>
+            ${
+                list.length
+                    ? `<div class="cb-table-wrap"><table class="cb-table">
+                <thead><tr><th>Дата</th><th>Де</th><th>Кузов</th><th>Тягач</th><th>Куди далі</th><th></th></tr></thead>
+                <tbody>${list
+                    .map(
+                        (f) => `<tr>
+                        <td data-label="Дата" class="num">${fmtDate(f.free_date)}</td>
+                        <td data-label="Де"><div><b>${e(f.city || country(f.country))}</b>${f.city ? `<div class="cb-sub">${e(country(f.country))}</div>` : ""}${f.note ? `<div class="cb-sub">${e(f.note)}</div>` : ""}</div></td>
+                        <td data-label="Кузов"><div>${e(f.body || "—")}</div></td>
+                        <td data-label="Тягач"><div>${e(f.truck_plate || "—")}</div></td>
+                        <td data-label="Куди далі"><div>${e(country(f.want_to) || "—")}</div></td>
+                        <td data-label=""><div><button type="button" class="cb-btn cb-btn-sm" data-free-del="${e(f.id)}"><i class="bx bx-x"></i> Вже не вільна</button></div></td>
+                    </tr>`,
+                    )
+                    .join("")}</tbody></table></div>`
+                    : `<div class="cb-empty"><i class="bx bx-calendar"></i><p>Поки немає відміток. Додайте першу — це займе 10 секунд.</p></div>`
+            }`;
+        $("cbFreeForm").addEventListener("submit", async (ev) => {
+            ev.preventDefault();
+            const f = ev.target;
+            const btn = f.querySelector("button[type=submit]");
+            const v = (n) => f.elements[n].value.trim();
+            btn.disabled = true;
+            try {
+                state = { ...state, ...(await api("free_save", { free_date: v("free_date"), country: v("country"), city: v("city"), body: v("body"), truck_plate: v("truck_plate"), want_to: v("want_to"), note: v("note") })) };
+                toast("Відмічено — логіст побачить вашу машину");
+                renderNav();
+                freeView();
+            } catch (err) {
+                toast(err.message || String(err), true);
+                btn.disabled = false;
+            }
+        });
+        app.querySelectorAll("[data-free-del]").forEach((b) =>
+            b.addEventListener("click", async () => {
+                b.disabled = true;
+                try {
+                    state = { ...state, ...(await api("free_remove", { id: b.dataset.freeDel })) };
+                    toast("Прибрано");
+                    renderNav();
+                    freeView();
+                } catch (err) {
+                    toast(err.message || String(err), true);
+                    b.disabled = false;
+                }
+            }),
+        );
     }
 
     function offerStatus(o) {

@@ -97,6 +97,47 @@
             ${raise ? `<div class="dp-row dp-raise">💡 Більшість відмовляється <b>через ціну</b> — краще підняти цільову ставку, ніж кликати нових перевізників.</div>` : ""}`;
     }
 
+    // Етап 2: «Буде вільна» — перевізники, у яких машина звільниться в країні завантаження біля бажаної дати
+    async function freeNear(req) {
+        if (!req?.load_country) return [];
+        const day = 864e5;
+        const base = req.desired_date ? new Date(req.desired_date).getTime() : Date.now();
+        const from = new Date(Math.max(Date.now() - day, base - 4 * day)).toISOString().slice(0, 10);
+        const to = new Date(base + 3 * day).toISOString().slice(0, 10);
+        const { data, error } = await client
+            .from("carrier_free")
+            .select("id, carrier_id, free_date, country, city, body, truck_plate, want_to, note")
+            .eq("active", true)
+            .eq("country", req.load_country)
+            .gte("free_date", from)
+            .lte("free_date", to)
+            .order("free_date")
+            .limit(30);
+        if (error || !data?.length) return [];
+        const ids = [...new Set(data.map((f) => f.carrier_id))];
+        const { data: cs } = await client.from("carriers").select("id, name, phone_1").in("id", ids);
+        const byId = new Map((cs || []).map((c) => [String(c.id), c]));
+        const body = String(req.transport_type || "").toUpperCase();
+        return data
+            .map((f) => ({ ...f, carrier: byId.get(String(f.carrier_id)), bodyOk: !body || !f.body || body.includes(f.body) || f.body.includes(body) }))
+            .sort((a, b) => Number(b.bodyOk) - Number(a.bodyOk));
+    }
+    function freeHtml(list) {
+        if (!list.length) return "";
+        const d = (v) => String(v).slice(0, 10).split("-").reverse().slice(0, 2).join(".");
+        return `<div class="dp-free"><div class="dp-sub">🚚 Скоро вільні тут (відмітили самі перевізники):</div>${list
+            .map(
+                (f) => `<div class="dp-who-row${f.bodyOk ? "" : " dp-off"}"><b>${esc(f.carrier?.name || "Перевізник")}</b>
+                    <span>звільниться <b>${d(f.free_date)}</b> — ${esc(f.city || f.country)}</span>
+                    ${f.body ? `<span class="dp-tag">${esc(f.body)}</span>` : ""}${f.bodyOk ? "" : `<span class="dp-hint">інший кузов</span>`}
+                    ${f.want_to ? `<span class="dp-hint">хоче далі: ${esc(f.want_to)}</span>` : ""}
+                    ${f.truck_plate ? `<span class="dp-hint">${esc(f.truck_plate)}</span>` : ""}
+                    ${f.carrier?.phone_1 ? `<span class="dp-hint">${esc(f.carrier.phone_1)}</span>` : ""}
+                    ${f.note ? `<span class="dp-hint">«${esc(f.note)}»</span>` : ""}</div>`,
+            )
+            .join("")}</div>`;
+    }
+
     function targetHtml(r) {
         if (!r.target_price) return `<b>не визначено</b> <span class="dp-hint">— машину не бронюємо автоматично, лише збираємо ставки. Вкажіть цільову, щоб увімкнути автопідтвердження.</span>`;
         const d = r.target_details || {};
@@ -122,6 +163,7 @@
             return;
         }
         run = r;
+        const free = await freeNear(request);
         const priced = (bids || []).filter((b) => b.status === "bid" && Number(b.price) > 0 && !b.won_at).sort((a, b) => a.price - b.price);
         const won = (bids || []).find((b) => b.won_at);
         const active = r && ["scheduled", "running", "waiting"].includes(r.status);
@@ -134,6 +176,7 @@
             </div>
             ${r ? `<div class="dp-row">Цільова ставка: ${targetHtml(r)}</div>` : ""}
             ${r?.reason ? `<div class="dp-row dp-hint">${esc(r.reason)}</div>` : ""}
+            ${freeHtml(free)}
             ${answersHtml(bids || [])}
             ${won ? `<div class="dp-won">✅ <b>${esc(won.carrier_name)}</b> — ${esc(won.price)} ${esc(won.currency)}${won.load_date ? `, подача ${esc(String(won.load_date).slice(0, 10).split("-").reverse().join("."))}` : ""}${r?.deal_id ? ` · <a href="deals.html?open=${encodeURIComponent(r.deal_id)}">угода →</a>` : ""}</div>` : ""}
             ${!won && priced.length ? `<div class="dp-bids"><div class="dp-sub">Ставки — підтвердити вручну:</div>${priced
@@ -238,6 +281,8 @@
             .dp-section .card-section-title i{color:#c8a14a}
             .dp-answers{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px}
             .dp-who{display:grid;gap:4px;margin:6px 0 4px;font-size:13px}
+            .dp-free{display:grid;gap:4px;margin:8px 0;padding:8px 10px;border-radius:12px;background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.25);font-size:13px}
+            .dp-off{opacity:.6}
             .dp-who-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:6px 10px;border:1px solid rgba(148,163,184,.3);border-radius:10px}
             .dp-st{color:#64748b}.dp-st.ok{color:#146c43}.dp-st.no{color:#a12828}
             html[data-theme="dark"] .dp-st.ok{color:#7fd8a8} html[data-theme="dark"] .dp-st.no{color:#f3a1a1}

@@ -928,8 +928,66 @@ async function carrierHome(a: Any) {
         unread: (unread || []).length,
         trucks: await carrierTrucks(a, dealsRes.data || [], bids),
         perf: await carrierPerf(a, dealsRes.data || [], bids),
+        free: await carrierFreeList(cid),
         stats: { trips: deals.length, active: deals.filter((d: Any) => d.stage.key !== "done").length, asked: bids.length, answered },
     };
+}
+
+/* «Буде вільна» (carrier_free.sql): де й коли звільниться машина — логіст бачить це під свої запити */
+async function carrierFreeList(cid: string) {
+    const since = new Date(Date.now() - 2 * DAY).toISOString().slice(0, 10);
+    const { data, error } = await db
+        .from("carrier_free")
+        .select("id, free_date, country, city, body, truck_plate, want_to, note")
+        .eq("carrier_id", cid)
+        .eq("active", true)
+        .gte("free_date", since)
+        .order("free_date", { ascending: true })
+        .limit(30);
+    return error ? null : data || []; // null — таблиці ще немає
+}
+
+async function carrierFreeSave(a: Any, body: Any, ip: string) {
+    const cid = String(a.carrier_id);
+    const free_date = isoDate(body.free_date);
+    const country = normCountry(body.country);
+    if (!free_date) fail(400, "Вкажіть дату, коли машина звільниться.");
+    if (!country) fail(400, "Вкажіть країну.");
+    if (/БІЛОРУС|РОСІЯ|РОССИЯ|BELARUS|RUSSIA/.test(country!)) fail(400, "Цей напрямок ми не возимо.");
+    const today = new Date().toISOString().slice(0, 10);
+    const max = new Date(Date.now() + 60 * DAY).toISOString().slice(0, 10);
+    if (free_date! < today || free_date! > max) fail(400, "Дата — від сьогодні й не далі ніж на 60 днів.");
+    const row = {
+        free_date,
+        country,
+        city: str(body.city, 80),
+        body: str(body.body, 40),
+        truck_plate: body.truck_plate ? plate(body.truck_plate).slice(0, 12) : null,
+        want_to: normCountry(body.want_to),
+        note: str(body.note, 300),
+        updated_at: nowIso(),
+    };
+    if (body.id) {
+        const { data: old } = await db.from("carrier_free").select("id, carrier_id").eq("id", body.id).maybeSingle();
+        if (!old || String(old.carrier_id) !== cid) fail(404, "Запис не знайдено.");
+        const { error } = await db.from("carrier_free").update(row).eq("id", body.id);
+        if (error) fail(500, "Не вдалося зберегти: " + error.message);
+    } else {
+        const { count } = await db.from("carrier_free").select("id", { count: "exact", head: true }).eq("carrier_id", cid).eq("active", true).gte("free_date", today);
+        if ((count || 0) >= 20) fail(400, "Забагато відміток — приберіть старі.");
+        const { error } = await db.from("carrier_free").insert({ ...row, carrier_id: cid, account_id: a.id });
+        if (error) fail(500, "Не вдалося зберегти: " + error.message);
+    }
+    await log(a.id, "free_save", { free_date, country }, ip);
+    return carrierHome(a);
+}
+
+async function carrierFreeRemove(a: Any, body: Any, ip: string) {
+    const { data: old } = await db.from("carrier_free").select("id, carrier_id").eq("id", body.id).maybeSingle();
+    if (!old || String(old.carrier_id) !== String(a.carrier_id)) fail(404, "Запис не знайдено.");
+    await db.from("carrier_free").update({ active: false, updated_at: nowIso() }).eq("id", body.id);
+    await log(a.id, "free_remove", { id: body.id }, ip);
+    return carrierHome(a);
 }
 
 async function carrierDeal(a: Any, body: Any) {
@@ -1438,6 +1496,8 @@ async function route(req: Request, body: Any) {
         if (action === "messages") return clientMessages(a, body);
         if (action === "message_send") return clientSend(a, body, ip);
         if (action === "bid") return carrierBid(a, body, ip);
+        if (action === "free_save") return carrierFreeSave(a, body, ip);
+        if (action === "free_remove") return carrierFreeRemove(a, body, ip);
     }
     fail(400, "Невідома дія.");
 }

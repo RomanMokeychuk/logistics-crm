@@ -455,3 +455,10 @@ html[data-theme="dark"] .cb-chip-btn { background: #1b2633; border-color: #33415
 .cb-hero > div { min-width: 0; }
 .cb-offer-mini { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .cb-brand .gd-tilt svg { transform: scale(1.12); }
+
+/* Етап 2: «Буде вільна» */
+.cb-free-title { margin: 0 0 4px; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+.cb-free-title i { color: var(--orange); font-size: 22px; }
+.cb-free-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.cb-free-wide { grid-column: 1 / -1; }
+@media (max-width: 700px) { .cb-free-grid { grid-template-columns: 1fr; } }
