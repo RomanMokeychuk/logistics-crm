@@ -169,52 +169,31 @@
         const active = r && ["scheduled", "running", "waiting"].includes(r.status);
         const [label, cls] = r ? STATUS[r.status] || [r.status, ""] : ["Не запущено", "muted"];
 
-        const answered = (bids || []).filter((b) => b.status !== "asked").length;
-        const btns = window.furaSearchButtonsHtml ? window.furaSearchButtonsHtml(request) : "";
-        const pane = (k, html) => `<div class="dp-pane" data-dp-pane="${k}" ${tab === k ? "" : "hidden"}>${html}</div>`;
-        const tabBtn = (k, label, badge) => `<button type="button" class="dp-tab${tab === k ? " on" : ""}" data-dp-tab="${k}">${label}${badge ? ` <span class="dp-badge">${badge}</span>` : ""}</button>`;
-
         el.querySelector(".dp-body").innerHTML = `
-            <div class="dp-tabs">
-                ${tabBtn("cand", "1. Кандидати", free.length || "")}
-                ${tabBtn("ans", "2. Відповіді", (bids || []).length ? `${answered}/${(bids || []).length}` : "")}
-                ${tabBtn("run", "3. Розсилка", active ? "йде" : r?.status === "booked" ? "✓" : "")}
+            <div class="dp-row">
+                <span class="dp-status dp-${cls}">${label}</span>
+                ${r ? `<span class="dp-hint">${r.mode === "book" ? "режим: пошук і бронювання машини" : "режим: збір ставок для ціни"} · хвиля ${r.wave || 0} · запитано ${r.asked_count || 0}${r.next_at && active ? ` · наступний крок о ${time(r.next_at).slice(-5)}` : ""}</span>` : `<span class="dp-hint">Система сама розішле запит перевіреним перевізникам хвилями й підтвердить ставку ≤ цільової («Пошук авто»).</span>`}
             </div>
-            ${pane(
-                "cand",
-                `<div class="dp-hint dp-lead">Кому можна запропонувати цей рейс. Знайшли — напишіть перевізнику або запустіть розсилку (вкладка 3).</div>
-                ${btns ? `<div class="dp-btns">${btns}</div><div class="dp-hint dp-explain">🚚 черга — хто зараз на кордоні · 🎯 база — хто возив цей напрямок · ↩ зворотні — хто їде порожній назад</div>` : ""}
-                ${free.length ? freeHtml(free) : `<div class="dp-hint dp-empty">Поки ніхто з перевізників не відмітив у кабінеті «буде вільна» тут на ці дати.</div>`}`,
-            )}
-            ${pane(
-                "ans",
-                `${(bids || []).length ? answersHtml(bids) : `<div class="dp-hint dp-empty">Ще нікому не пропонували цей рейс. Відповіді з кабінету й Telegram з'являться тут.</div>`}
-                ${won ? `<div class="dp-won">✅ <b>${esc(won.carrier_name)}</b> — ${esc(won.price)} ${esc(won.currency)}${won.load_date ? `, подача ${esc(String(won.load_date).slice(0, 10).split("-").reverse().join("."))}` : ""}${r?.deal_id ? ` · <a href="deals.html?open=${encodeURIComponent(r.deal_id)}">угода →</a>` : ""}</div>` : ""}
-                ${!won && priced.length ? `<div class="dp-bids"><div class="dp-sub">Ставки — підтвердити вручну:</div>${priced
-                    .slice(0, 6)
-                    .map((b) => `<div class="dp-bid"><span>${esc(b.carrier_name)} — <b>${esc(b.price)} ${esc(b.currency)}</b>${b.accepted_offer ? ` <span class="dp-tag dp-tag-ok" title="Натиснув «Беру» за вашою ціною">✅ бере</span>` : ""}${b.source === "telegram" ? ` <span class="dp-tag" title="Агент вичитав з повідомлення — перевірте">з тексту</span>` : ""}</span>
+            ${r ? `<div class="dp-row">Цільова ставка: ${targetHtml(r)}</div>` : ""}
+            ${r?.reason ? `<div class="dp-row dp-hint">${esc(r.reason)}</div>` : ""}
+            ${freeHtml(free)}
+            ${answersHtml(bids || [])}
+            ${won ? `<div class="dp-won">✅ <b>${esc(won.carrier_name)}</b> — ${esc(won.price)} ${esc(won.currency)}${won.load_date ? `, подача ${esc(String(won.load_date).slice(0, 10).split("-").reverse().join("."))}` : ""}${r?.deal_id ? ` · <a href="deals.html?open=${encodeURIComponent(r.deal_id)}">угода →</a>` : ""}</div>` : ""}
+            ${!won && priced.length ? `<div class="dp-bids"><div class="dp-sub">Ставки — підтвердити вручну:</div>${priced
+                .slice(0, 6)
+                .map((b) => `<div class="dp-bid"><span>${esc(b.carrier_name)} — <b>${esc(b.price)} ${esc(b.currency)}</b>${b.accepted_offer ? ` <span class="dp-tag dp-tag-ok" title="Натиснув «Беру» за вашою ціною">✅ бере</span>` : ""}${b.source === "telegram" ? ` <span class="dp-tag" title="Агент вичитав з повідомлення — перевірте">з тексту</span>` : ""}</span>
                     <button type="button" class="btn-answer" data-confirm="${b.id}"><i class='bx bx-check'></i> Підтвердити</button></div>`)
-                    .join("")}</div>` : ""}`,
-            )}
-            ${pane(
-                "run",
-                `<div class="dp-row">
-                    <span class="dp-status dp-${cls}">${label}</span>
-                    ${r ? `<span class="dp-hint">${r.mode === "book" ? "режим: пошук і бронювання машини" : "режим: збір ставок для ціни"} · хвиля ${r.wave || 0} · запитано ${r.asked_count || 0}${r.next_at && active ? ` · наступний крок о ${time(r.next_at).slice(-5)}` : ""}</span>` : `<span class="dp-hint">Система сама розішле рейс перевіреним перевізникам хвилями (кабінет + Telegram) і підтвердить ставку ≤ цільової. Спершу натисніть «Хто отримає запит» — подивитися список.</span>`}
-                </div>
-                ${r ? `<div class="dp-row">Цільова ставка: ${targetHtml(r)}</div>` : ""}
-                ${r?.reason ? `<div class="dp-row dp-hint">${esc(r.reason)}</div>` : ""}
-                <div class="dp-actions">
-                    <button type="button" class="btn-answer" data-act="preview"><i class='bx bx-list-ol'></i> Хто отримає запит</button>
-                    ${!r || ["stopped", "done", "failed", "waiting"].includes(r.status) ? `<button type="button" class="btn-answer" data-act="start"><i class='bx bx-play'></i> ${r ? "Запустити знову" : "Запустити зараз"}</button>` : ""}
-                    ${active ? `<button type="button" class="btn-answer" data-act="stop"><i class='bx bx-stop'></i> Зупинити</button>` : ""}
-                    ${r && r.status !== "booked" ? `<button type="button" class="btn-answer" data-act="target"><i class='bx bx-target-lock'></i> Цільова ставка</button>` : ""}
-                </div>
-                <div class="dp-preview"></div>
-                ${(ev || []).length ? `<details class="dp-log"><summary>Журнал (${ev.length})</summary>${ev
-                    .map((e) => `<div class="dp-ev"><span>${EV_ICON[e.type] || "•"}</span><span class="dp-ev-t">${time(e.at)}</span><span>${esc(e.text)}${e.data?.reasons?.length ? `<span class="dp-hint"> — ${esc(e.data.reasons.join(", "))}</span>` : ""}</span></div>`)
-                    .join("")}</details>` : ""}`,
-            )}`;
+                .join("")}</div>` : ""}
+            <div class="dp-actions">
+                ${!r || ["stopped", "done", "failed", "waiting"].includes(r.status) ? `<button type="button" class="btn-answer" data-act="start"><i class='bx bx-play'></i> ${r ? "Запустити знову" : "Запустити зараз"}</button>` : ""}
+                ${active ? `<button type="button" class="btn-answer" data-act="stop"><i class='bx bx-stop'></i> Зупинити</button>` : ""}
+                ${r && r.status !== "booked" ? `<button type="button" class="btn-answer" data-act="target"><i class='bx bx-target-lock'></i> Цільова ставка</button>` : ""}
+                <button type="button" class="btn-answer" data-act="preview"><i class='bx bx-list-ol'></i> Хто отримає запит</button>
+            </div>
+            <div class="dp-preview"></div>
+            ${(ev || []).length ? `<details class="dp-log"><summary>Журнал (${ev.length})</summary>${ev
+                .map((e) => `<div class="dp-ev"><span>${EV_ICON[e.type] || "•"}</span><span class="dp-ev-t">${time(e.at)}</span><span>${esc(e.text)}${e.data?.reasons?.length ? `<span class="dp-hint"> — ${esc(e.data.reasons.join(", "))}</span>` : ""}</span></div>`)
+                .join("")}</details>` : ""}`;
     }
 
     async function preview(btn) {
@@ -233,26 +212,17 @@
     function sectionHtml() {
         return `
         <div class="card-section dp-section" id="dispatchBox">
-            <div class="card-section-title"><span><i class='bx bx-search-alt'></i> Пошук перевізника</span></div>
+            <div class="card-section-title"><span><i class='bx bx-bolt-circle'></i> Автопідбір перевізника</span></div>
             <div class="dp-body"><div class="dp-hint">Завантаження…</div></div>
             <div class="dp-msg" role="status" aria-live="polite"></div>
         </div>`;
     }
 
-    let tab = "cand"; // вкладка: cand — кандидати, ans — відповіді, run — розсилка
     function mount(r) {
         request = r;
-        tab = "cand";
         const el = box();
         if (!el) return;
         el.addEventListener("click", (e) => {
-            const t = e.target.closest("[data-dp-tab]");
-            if (t) {
-                tab = t.dataset.dpTab;
-                el.querySelectorAll("[data-dp-tab]").forEach((x) => x.classList.toggle("on", x === t));
-                el.querySelectorAll("[data-dp-pane]").forEach((x) => (x.hidden = x.dataset.dpPane !== tab));
-                return;
-            }
             const b = e.target.closest("[data-act],[data-confirm]");
             if (!b) return;
             if (b.dataset.confirm) {
@@ -311,16 +281,6 @@
             .dp-section .card-section-title i{color:#c8a14a}
             .dp-answers{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px}
             .dp-who{display:grid;gap:4px;margin:6px 0 4px;font-size:13px}
-            .dp-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px;border-bottom:1px solid rgba(148,163,184,.3);padding-bottom:8px}
-            .dp-tab{border:1px solid rgba(148,163,184,.4);background:transparent;color:inherit;border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
-            .dp-tab.on{background:#c8a14a;border-color:#c8a14a;color:#fff}
-            .dp-badge{display:inline-block;min-width:18px;padding:0 6px;border-radius:999px;background:rgba(0,0,0,.12);font-size:11px;margin-left:4px}
-            .dp-tab.on .dp-badge{background:rgba(255,255,255,.3)}
-            .dp-lead{margin-bottom:8px}
-            .dp-btns{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0;justify-content:flex-start}
-            .dp-btns .btn-match{margin:0!important}
-            .dp-explain{font-size:12px;margin-bottom:6px}
-            .dp-empty{padding:10px 0}
             .dp-free{display:grid;gap:4px;margin:8px 0;padding:8px 10px;border-radius:12px;background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.25);font-size:13px}
             .dp-off{opacity:.6}
             .dp-who-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:6px 10px;border:1px solid rgba(148,163,184,.3);border-radius:10px}
