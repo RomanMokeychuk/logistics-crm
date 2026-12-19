@@ -1364,3 +1364,7 @@ body.rq-archive-mode #openRequestModalBtn { display: none; }
 .requests-table .cell-place { margin-top: 3px; font-size: 12px; line-height: 1.25; color: #334155; white-space: normal; max-width: 190px; min-width: 70px; }
 .requests-table .cell-place-more { display: inline-block; margin-top: 2px; font-size: 11px; font-weight: 700; color: #8a6a12; background: #fff4d6; border-radius: 6px; padding: 0 5px; }
 button.btn-match { margin-left: 0; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; }
+
+/* Назва клієнта в шапці картки запиту — відкриває картку клієнта */
+.rq-client-link { color: inherit; text-decoration: none; border-bottom: 2px dashed rgba(37, 99, 235, .35); cursor: pointer; }
+.rq-client-link:hover { border-bottom-color: currentColor; }

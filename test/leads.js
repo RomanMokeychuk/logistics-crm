@@ -1118,6 +1118,19 @@ document.addEventListener("DOMContentLoaded", async () => {
     const params = new URLSearchParams(location.search);
     const openId = params.get("open");
     if (openId) openLeadCard(openId);
+    // Картка у вікні поверх картки запиту (requests.js → leads.html?cpop=1&open=ID)
+    if (params.get("cpop") === "1") {
+        const post = (type) => window.parent.postMessage({ type }, location.origin);
+        if (!openId || !leadsCache.some((x) => String(x.id) === String(openId))) post("fura-lpop-close");
+        else {
+            post("fura-lpop-ready");
+            let t = null;
+            new MutationObserver(() => {
+                clearTimeout(t);
+                t = setTimeout(() => { if (!document.querySelector(".modal-overlay.active")) post("fura-lpop-close"); }, 250);
+            }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class"] });
+        }
+    }
     if (params.get("new") === "1") openLeadModal();
     if (params.get("today") === "1") {
         todayOnly.checked = true;

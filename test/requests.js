@@ -632,6 +632,42 @@ clientBox.addEventListener("mousedown", (e) => {
     chooseClientOption(e.target.closest(".client-option"));
 });
 
+// Назва клієнта в шапці картки запиту — клік відкриває картку ліда тут же, у вікні поверх
+function clientLinkHtml(r) {
+    const name = escapeHtml(r.client) || "—";
+    const lead = leadById(r.lead_id) || findLeadByName(r.client);
+    return lead ? `<a href="leads.html?open=${lead.id}" class="rq-client-link" data-lead-pop="${escapeHtml(String(lead.id))}" title="Відкрити картку клієнта">${name}</a>` : name;
+}
+(function leadPopup() {
+    let wrap = null;
+    const close = () => {
+        if (!wrap) return;
+        wrap.remove();
+        wrap = null;
+        document.documentElement.style.overflow = "";
+    };
+    window.addEventListener("message", (e) => {
+        if (e.origin !== location.origin || !e.data || typeof e.data !== "object") return;
+        if (e.data.type === "fura-lpop-ready" && wrap) wrap.querySelector(".fura-cpop-spin")?.remove();
+        if (e.data.type === "fura-lpop-close") close();
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && wrap) close(); });
+    document.addEventListener("click", (e) => {
+        const a = e.target.closest && e.target.closest("[data-lead-pop]");
+        if (!a || e.metaKey || e.ctrlKey) return;
+        e.preventDefault();
+        close();
+        wrap = document.createElement("div");
+        wrap.className = "fura-cpop active";
+        wrap.style.cssText = "position:fixed;inset:0;z-index:2147483000";
+        wrap.innerHTML = `<div style="position:absolute;inset:0;background:rgba(15,23,42,.45)"></div>
+            <div class="fura-cpop-spin" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;border-radius:12px;padding:14px 20px;font-weight:600">Відкриваю картку клієнта…</div>
+            <iframe title="Картка клієнта" style="position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent" src="leads.html?cpop=1&open=${encodeURIComponent(a.dataset.leadPop)}&t=${Date.now()}"></iframe>`;
+        document.body.appendChild(wrap);
+        document.documentElement.style.overflow = "hidden";
+    });
+})();
+
 // Блок "Клієнт (лід)" у картці запиту
 function leadSectionHtml(r) {
     const lead = leadById(r.lead_id) || findLeadByName(r.client);
@@ -1997,7 +2033,7 @@ function openRequestCard(id) {
         <div class="card-header-block">
             <div class="request-card-icon"><i class='bx bx-package'></i></div>
             <div class="card-header-info">
-                <div class="card-title">${r.req_no ? `<span class="req-no req-no-big" title="Номер запиту — постійний">№ ${r.req_no}</span> ` : ""}${escapeHtml(r.client) || "—"}</div>
+                <div class="card-title">${r.req_no ? `<span class="req-no req-no-big" title="Номер запиту — постійний">№ ${r.req_no}</span> ` : ""}${clientLinkHtml(r)}</div>
                 <div class="card-subtitle">${routeText || "Маршрут не вказано"}</div>
                 <div class="card-type">${typeBadge(r.request_type)}</div>
                 <div class="card-header-badges">
@@ -2061,7 +2097,7 @@ function openRequestCard(id) {
 
         ${window.furaBids ? window.furaBids.sectionHtml() : ""}
 
-        ${leadSectionHtml(r)}
+        ${"" /* ТЕСТ: блок «Клієнт» прибрано — назва клієнта в шапці відкриває картку ліда; повернути: leadSectionHtml(r) */}
 
     `;
 
