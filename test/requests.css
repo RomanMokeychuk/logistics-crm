@@ -1368,3 +1368,9 @@ button.btn-match { margin-left: 0; cursor: pointer; font: inherit; font-size: 13
 /* Назва клієнта в шапці картки запиту — відкриває картку клієнта */
 .rq-client-link { color: inherit; text-decoration: none; border-bottom: 2px dashed rgba(37, 99, 235, .35); cursor: pointer; }
 .rq-client-link:hover { border-bottom-color: currentColor; }
+
+/* Цільова ставка + Переписка — поруч, пополам (на вузькому екрані одна під одною) */
+.rq-duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; align-items: start; margin-top: 16px; }
+.rq-duo > * { margin: 0 !important; min-width: 0; }
+.rq-duo:empty { display: none; }
+@media (max-width: 640px) { .rq-duo { grid-template-columns: 1fr; } }

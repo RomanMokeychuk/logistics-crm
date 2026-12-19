@@ -2084,11 +2084,12 @@ function openRequestCard(id) {
 
         ${answerSectionHtml(r)}
 
-        ${window.furaTargetRate ? window.furaTargetRate.sectionHtml(r) : ""}
-
         ${"" /* ТЕСТ: блок «Автопідбір перевізника» тимчасово прибрано — повернути: window.furaDispatch.sectionHtml() */}
 
-        ${chatSectionHtml(r)}
+        <div class="rq-duo">
+            ${window.furaTargetRate ? window.furaTargetRate.sectionHtml(r) : ""}
+            ${chatSectionHtml(r)}
+        </div>
 
         <div id="routeMapBox" style="margin-top:16px"></div>
 
