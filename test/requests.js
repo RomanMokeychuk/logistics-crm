@@ -2180,7 +2180,7 @@ function chatSectionHtml(r) {
                     <i class='bx bx-paperclip'></i>
                     <input type="file" id="reqChatFile" accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx" multiple hidden />
                 </label>
-                <textarea id="reqChatText" rows="1" maxlength="2000" placeholder="Питання або уточнення… Скрін можна вставити Cmd+V (Enter — надіслати, Shift+Enter — новий рядок)"></textarea>
+                <textarea id="reqChatText" rows="1" maxlength="2000" placeholder="Питання або уточнення… (Enter — надіслати, Shift+Enter — новий рядок, Cmd+V — вставити скрін)"></textarea>
                 <button type="submit" class="req-chat-send" title="Надіслати"><i class='bx bx-send'></i> Надіслати</button>
             </form>`
         : `<div class="req-chat-empty">Sales обрав іншого логіста — переписка по цьому запиту тепер тільки з ним.</div>`;

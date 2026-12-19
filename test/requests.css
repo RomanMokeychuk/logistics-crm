@@ -1370,7 +1370,14 @@ button.btn-match { margin-left: 0; cursor: pointer; font: inherit; font-size: 13
 .rq-client-link:hover { border-bottom-color: currentColor; }
 
 /* Цільова ставка + Переписка — поруч, пополам (на вузькому екрані одна під одною) */
-.rq-duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; align-items: start; margin-top: 16px; }
+.rq-duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; align-items: stretch; margin-top: 16px; }
+/* Переписка — на всю висоту поруч зі ставкою: повідомлення займають місце, поле внизу на всю ширину */
+.rq-duo > .req-chat { display: flex; flex-direction: column; }
+.rq-duo > .req-chat .req-chat-list { flex: 1 1 auto; min-height: 140px; max-height: 420px; overflow-y: auto; }
+.rq-duo > .req-chat .req-chat-form { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: end; margin-top: auto; }
+.rq-duo > .req-chat .req-chat-form textarea { grid-column: 1 / -1; grid-row: 1; width: 100%; min-height: 64px; box-sizing: border-box; resize: vertical; }
+.rq-duo > .req-chat .req-chat-clip { grid-column: 1; grid-row: 2; }
+.rq-duo > .req-chat .req-chat-send { grid-column: 3; grid-row: 2; }
 .rq-duo > * { margin: 0 !important; min-width: 0; }
 .rq-duo:empty { display: none; }
 @media (max-width: 640px) { .rq-duo { grid-template-columns: 1fr; } }
