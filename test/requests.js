@@ -2034,6 +2034,12 @@ function openRequestCard(id) {
                     ${cardRowOpt("Розмитнення:", customsText(r.customs_import_country, r.customs_import, "import") + extraPointsHtml(r.extra_customs_import))}
                     <div class="rq-sub">Дата</div>
                     ${cardRowOpt("Бажана дата:", formatDesiredDate(r.desired_date, r.desired_date_to))}
+                    <div class="rq-sub">Відповідальні</div>
+                    ${cardRow("Sales:", r.sales ? `<span class="request-card-person">${escapeHtml(r.sales)}</span>` : "")}
+                    ${cardRow("Логіст:", r.logistician ? `<span class="request-card-person">${escapeHtml(r.logistician)}</span>` : "")}
+                    ${cardRow("Запит від Sales:", formatDateTime(r.created_at))}
+                    ${cardRow("Відповідь логіста:", r.answered_at ? formatDateTime(r.answered_at) : "")}
+                    ${cardRow("Час реакції:", timerHtml(r, requestState(r)))}
                     <div class="rq-sub">Нотатки</div>
                     <div class="card-block-text">${notesHtml || "—"}</div>
                 </div>
@@ -2050,16 +2056,6 @@ function openRequestCard(id) {
 
         <div id="routeMapBox" style="margin-top:16px"></div>
 
-        <div class="card-section rq-people">
-            <div class="card-section-title"><span><i class='bx bx-group'></i> Відповідальні</span></div>
-            <div class="rq-people-grid">
-                ${cardRow("Sales:", r.sales ? `<span class="request-card-person">${escapeHtml(r.sales)}</span>` : "")}
-                ${cardRow("Logistician:", r.logistician ? `<span class="request-card-person">${escapeHtml(r.logistician)}</span>` : "")}
-                ${cardRow("Запит від Sales:", formatDateTime(r.created_at))}
-                ${cardRow("Відповідь логіста:", r.answered_at ? formatDateTime(r.answered_at) : "")}
-                ${cardRow("Час реакції:", timerHtml(r, requestState(r)))}
-            </div>
-        </div>
 
         ${window.furikReply ? window.furikReply.sectionHtml(r) : ""}
 
