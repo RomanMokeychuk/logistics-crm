@@ -149,6 +149,9 @@
             history.replaceState(null, "", location.pathname);
             if (!token && hash.get("join")) return renderRegister(role);
         }
+        // Головна (cabinet.html поза Telegram): завжди вибір «Я клієнт / Я перевізник».
+        // Посилання-запрошення зі старою адресою передаємо у потрібний кабінет після входу.
+        if (!FORCED && !inTelegram && !invite) return renderWho();
         try {
             if (invite) {
                 history.replaceState(null, "", location.pathname);
@@ -265,7 +268,7 @@
         box.querySelectorAll("[data-role]").forEach((b) =>
             b.addEventListener("click", () => {
                 // Головна сторінка (cabinet.html): вибір → окремий кабінет зі своєю реєстрацією і входом
-                if (!FORCED && !inTelegram) return (location.href = PAGE_OF[b.dataset.role]);
+                if (!FORCED && !inTelegram) return (location.href = PAGE_OF[b.dataset.role] + "#register"); // одразу реєстрація
                 loginRole = b.dataset.role;
                 store.set(ROLE_KEY, loginRole);
                 history.pushState(null, "", "#login");
@@ -407,7 +410,7 @@
             <section class="cb-login cb-reg">
                 <button type="button" class="cb-link cb-top-back" id="rgTopBack"><i class="bx bx-left-arrow-alt"></i> Назад</button>
                 <img src="company-logo.svg" alt="Грандар" class="cb-login-logo" />
-                <h1>Реєстрація в кабінеті Грандар</h1>
+                <h1>${FORCED === "client" ? "Реєстрація клієнта" : FORCED === "carrier" ? "Реєстрація перевізника" : "Реєстрація в кабінеті Грандар"}</h1>
                 <p class="cb-muted">Заповніть дані — менеджер перевірить компанію (зазвичай протягом робочого дня), і відкриється весь кабінет.</p>
                 <form class="cb-card cb-login-form" id="cbRegForm" autocomplete="on">
                     <div class="cb-seg" id="cbRegKind"${FORCED ? " hidden" : ""}>
@@ -576,8 +579,8 @@
             throw err;
         }
         kind = state.account.kind;
-        // Увійшли не в той кабінет (напр., посилання перевізника відкрили на client.html) — переносимо вхід і йдемо на свою сторінку
-        if (FORCED && kind !== FORCED && PAGE_OF[kind]) {
+        // Увійшли не в той кабінет (напр., посилання перевізника відкрили на client.html або на головній) — переносимо вхід і йдемо на свою сторінку
+        if (!inTelegram && kind !== FORCED && PAGE_OF[kind]) {
             store.set(`fura_cabinet_token_${kind}`, token);
             store.set(TOKEN_KEY, null);
             location.replace(PAGE_OF[kind] + "#/home");
