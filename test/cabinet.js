@@ -2152,5 +2152,30 @@
         refresh();
     });
 
+    // Живе оновлення: кожні 20 с тихо питаємо сервер. Змінилось (нова ціна, пропозиція, статус) — перемальовуємо,
+    // але лише коли людина нічого не набирає й не відкрила форму, щоб не загубити введене.
+    const snap = (st) => JSON.stringify([st?.requests, st?.offers, st?.deals, st?.unread, st?.free]);
+    let liveBusy = false;
+    setInterval(async () => {
+        if (liveBusy || document.hidden || !token || !state || state.pending) return;
+        liveBusy = true;
+        try {
+            const fresh = await api("home");
+            if (snap(fresh) === snap(state)) return;
+            const typing = document.activeElement?.closest?.("form, textarea, input, select") || document.querySelector(".cb-sheet") ||
+                [...document.querySelectorAll("#app form input:not([type=hidden]), #app form textarea")].some((x) => x.value && x.value !== x.defaultValue);
+            state = { ...state, ...fresh };
+            renderNav();
+            if (typing) return toast("Є оновлення — з'являться, коли закінчите");
+            const y = window.scrollY;
+            route();
+            window.scrollTo(0, y);
+        } catch {
+            /* немає зв'язку — спробуємо пізніше */
+        } finally {
+            liveBusy = false;
+        }
+    }, 20000);
+
     boot().catch(() => {});
 })();
