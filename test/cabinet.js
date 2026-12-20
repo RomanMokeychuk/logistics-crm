@@ -161,7 +161,11 @@
         } catch (err) {
             return renderLogin(err.message);
         }
-        if (!token) return location.hash === "#register" ? renderRegister(loginRole || "client") : FORCED && location.hash !== "#login" ? renderLanding() : renderLogin();
+        if (!token) {
+            if (FORCED) return location.hash === "#register" ? renderRegister(FORCED) : location.hash === "#login" ? renderLogin() : renderLanding();
+            if (!inTelegram) return renderWho(); // головна: «Я клієнт» / «Я перевізник»
+            return location.hash === "#register" ? renderRegister(loginRole || "client") : renderLogin();
+        }
         await loadHome();
         route();
     }
@@ -260,6 +264,8 @@
             </section>`;
         box.querySelectorAll("[data-role]").forEach((b) =>
             b.addEventListener("click", () => {
+                // Головна сторінка (cabinet.html): вибір → окремий кабінет зі своєю реєстрацією і входом
+                if (!FORCED && !inTelegram) return (location.href = PAGE_OF[b.dataset.role]);
                 loginRole = b.dataset.role;
                 store.set(ROLE_KEY, loginRole);
                 history.pushState(null, "", "#login");
