@@ -524,7 +524,7 @@
         $("cbLogin").hidden = true;
         $("cbShell").hidden = false;
         $("cbKind").textContent = kind === "client" ? "Кабінет клієнта" : "Кабінет перевізника";
-        document.documentElement.classList.toggle("cb-ws", kind === "client"); // вигляд як у CRM: меню + вкладки зверху
+        document.documentElement.classList.add("cb-ws"); // вигляд як у CRM ТЕСТ: меню + вкладки зверху (клієнт і перевізник)
         $("cbCompany").textContent = a.company;
         $("cbName").textContent = a.name || (kind === "client" ? "Клієнт" : "Перевізник");
         $("cbAvatar").textContent = (a.company || "?").replace(/^(ТОВ|ФОП|ПП)\s*[«"]?/i, "").trim().slice(0, 2).toUpperCase() || "?";
