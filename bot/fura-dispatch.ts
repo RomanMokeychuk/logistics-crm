@@ -146,6 +146,7 @@ function sandboxOf(s: Record<string, Any>): Record<string, Any> {
         work_from: 0, work_to: 24, work_sunday: true,
         auto_confirm: true, confirm_types: ["Пошук авто", "Прорахунок", "Запит"], max_auto_amount: 0, confirm_text_bids: true,
         raise_hint_min: 1,
+        quote_min_bids: 2,
     };
 }
 async function settingsFor(r: Any, s: Record<string, Any>) {
@@ -854,11 +855,16 @@ async function logEvent(run: Any, type: string, text: string, data?: Any) {
 const staffIdsOf = (r: Any) =>
     [...new Set([r.logistician_id, ...(Array.isArray(r.logistician_ids) ? r.logistician_ids : []), r.sales_id].filter(Boolean).map(String))];
 
+const hasRole = (x: Any, role: string) => (Array.isArray(x.roles) && x.roles.length ? x.roles : [x.role]).map(String).includes(role);
 async function notifyStaff(r: Any, text: string) {
     let ids = staffIdsOf(r);
     const { data: staff } = await db.from("staff").select("id, role, roles, telegram_chat_id, active").eq("active", true);
     const list = staff || [];
-    if (!ids.length) ids = list.filter((x: Any) => (Array.isArray(x.roles) ? x.roles : [x.role]).includes("head")).map((x: Any) => String(x.id));
+    // нікого не призначено: справжній запит — керівнику; тестовий (пісочниця) — лише розробнику, не директору
+    if (!ids.length) {
+        const role = (await isTestRequest(r)) ? "dev" : "head";
+        ids = list.filter((x: Any) => hasRole(x, role)).map((x: Any) => String(x.id));
+    }
     for (const x of list) if (ids.includes(String(x.id)) && x.telegram_chat_id) await tg(x.telegram_chat_id, text, { text: "Відкрити запит", url: `${APP_URL}/requests.html?open=${r.id}` });
 }
 
@@ -1027,10 +1033,22 @@ async function evaluate(run: Any, r: Any, s: Record<string, Any>) {
     }
     // Прорахунок: достатньо ставок — повідомити логіста й зупинити хвилі
     const priced = list.filter((b: Any) => b.status === "bid" && num(b.price) > 0);
-    if (priced.length >= s.quote_min_bids && ["running", "scheduled"].includes(run.status)) {
+    // пісочниця: хвилі вже закінчились (waiting) — вистачить і однієї ставки
+    const enough = priced.length >= s.quote_min_bids || (s.__sandbox && run.status === "waiting" && priced.length >= 1);
+    if (enough && (["running", "scheduled"].includes(run.status) || (s.__sandbox && run.status === "waiting"))) {
         const best = [...priced].sort((a: Any, b: Any) => num(a.price) - num(b.price)).slice(0, 3);
-        const reason = `Зібрано ${priced.length} ставок — хвилі зупинено, логіст готує ціну.`;
-        await db.from("dispatch_runs").update({ status: "done", next_at: null, reason, updated_at: nowIso() }).eq("id", run.id).in("status", ["running", "scheduled"]);
+        let reason = `Зібрано ${priced.length} ставок — хвилі зупинено, логіст готує ціну.`;
+        // Пісочниця: рідкий напрямок — ціна клієнту сама, з найкращої ставки + мінімальна маржа
+        if (s.__sandbox && !(num(r.client_price) > 0)) {
+            const b0 = [...priced].sort((a: Any, b: Any) => num(a.price) - num(b.price))[0];
+            const price = Math.ceil((num(b0.price) + num(s.min_margin || 150)) / 50) * 50;
+            await db.from("requests").update({
+                client_price: price, client_currency: b0.currency || "EUR", client_price_at: nowIso(), status: "Відповідь",
+                client_price_note: `Ціна розрахована за ставками перевізників (${priced.length})`,
+            }).eq("id", r.id);
+            reason = `Зібрано ${priced.length} ставок — ціну клієнту ${price} ${b0.currency || "EUR"} показано в його кабінеті автоматично.`;
+        }
+        await db.from("dispatch_runs").update({ status: "done", next_at: null, reason, updated_at: nowIso() }).eq("id", run.id).in("status", ["running", "scheduled", "waiting"]);
         await logEvent(run, "notify", reason);
         await notifyStaff(r, `⚡ <b>Ставки зібрано: ${esc(routeShort(r))}</b>\n` + best.map((b: Any) => `${esc(b.carrier_name)} — <b>${b.price} ${b.currency}</b>${b.load_date ? `, подача ${ddmm(b.load_date)}` : ""}`).join("\n") +
             (run.target_price ? `\n\nЦільова ставка: ${run.target_price} ${run.target_currency}` : ""));
@@ -1093,7 +1111,25 @@ async function createDeal(r: Any, b: Any, c: Any, s: Record<string, Any>) {
     return error ? { error: error.message } : { id: String(data!.id) };
 }
 
-async function confirmBid(run: Any, r: Any, b: Any, by: string, s: Record<string, Any>) {
+// Немає логіста на запиті — ставимо сами: найменш завантаженого логіста (у пісочниці — розробника, щоб не турбувати колег)
+async function ensureLogist(r: Any, s: Record<string, Any>) {
+    if (r.logistician_id || (Array.isArray(r.logistician_ids) && r.logistician_ids.length)) return r;
+    const { data: staff } = await db.from("staff").select("id, full_name, role, roles, active").eq("active", true);
+    const pool = (staff || []).filter((x: Any) => hasRole(x, s.__sandbox ? "dev" : "logist"));
+    if (!pool.length) return r;
+    let pick = pool[0];
+    if (pool.length > 1) {
+        const { data: recent } = await db.from("deals").select("logist_id").gte("created_at", new Date(Date.now() - 14 * DAY).toISOString()).limit(5000);
+        const load = new Map<string, number>();
+        for (const d of recent || []) if (d.logist_id) load.set(String(d.logist_id), (load.get(String(d.logist_id)) || 0) + 1);
+        pick = [...pool].sort((a: Any, b: Any) => (load.get(String(a.id)) || 0) - (load.get(String(b.id)) || 0))[0];
+    }
+    await db.from("requests").update({ logistician_ids: [pick.id], logistician: pick.full_name }).eq("id", r.id).then(() => {}, () => {});
+    return { ...r, logistician_ids: [pick.id], logistician: pick.full_name };
+}
+
+async function confirmBid(run: Any, r0: Any, b: Any, by: string, s: Record<string, Any>) {
+    const r = await ensureLogist(r0, s);
     // Захист від подвійного підтвердження (розклад і виклик з кабінету можуть збігтися)
     const { data: locked } = await db.from("dispatch_runs")
         .update({ status: "booked", won_bid_id: b.id, next_at: null, updated_at: nowIso(), reason: `Підтверджено: ${b.carrier_name}, ${b.price} ${b.currency} (${by})` })
@@ -1269,14 +1305,25 @@ async function tick() {
         const { data: tl } = await db.from("leads").select("id").eq("is_test", true).limit(50).then((x: Any) => x, () => ({ data: [] }));
         const leadIds = (tl || []).map((x: Any) => x.id);
         if (leadIds.length) {
-            const { data: reqs } = await db.from("requests").select("*").in("lead_id", leadIds).eq("client_decision", "accepted").gte("created_at", from).limit(50);
+            const { data: reqs } = await db.from("requests").select("*").in("lead_id", leadIds).gte("created_at", from).limit(50);
             const ids = (reqs || []).map((x: Any) => x.id);
-            const { data: existing } = ids.length ? await db.from("dispatch_runs").select("request_id").in("request_id", ids) : { data: [] };
-            const has = new Set((existing || []).map((x: Any) => String(x.request_id)));
+            const { data: existing } = ids.length ? await db.from("dispatch_runs").select("request_id, mode, status").in("request_id", ids) : { data: [] };
+            const runOf = new Map((existing || []).map((x: Any) => [String(x.request_id), x]));
+            const fresh = Date.now() - 1 * MIN;
             for (const r of reqs || []) {
-                if (has.has(String(r.id)) || CLOSED_STATUSES.includes(r.status) || !r.load_country || !r.unload_country) continue;
-                await startRun(r, sandboxOf(s), "автоматично (тест)", { mode: "book" });
-                started++;
+                if (CLOSED_STATUSES.includes(r.status) || !r.load_country || !r.unload_country) continue;
+                const run = runOf.get(String(r.id));
+                if (r.client_decision === "accepted") {
+                    // клієнт погодив → шукаємо й бронюємо машину (або перемикаємо зі «збору ставок» на бронювання)
+                    if (!run || (run.mode === "quote" && run.status !== "booked")) {
+                        await startRun(r, sandboxOf(s), "автоматично (тест)", { mode: "book" });
+                        started++;
+                    }
+                } else if (!run && !(num(r.client_price) > 0) && ts(r.created_at) <= fresh) {
+                    // рідкий напрямок, ціни немає → спершу збираємо ставки перевізників, з них — ціна клієнту
+                    await startRun(r, sandboxOf(s), "автоматично (тест): ціна за ставками", { mode: "quote" });
+                    started++;
+                }
             }
         }
     }

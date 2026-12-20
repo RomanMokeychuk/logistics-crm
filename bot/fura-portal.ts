@@ -305,6 +305,16 @@ async function register(body: Any, ip: string) {
     return newSession(a, ip, "register");
 }
 
+// Пісочниця (sandbox.sql): тестова компанія — сповіщення лише розробнику (роль dev), а не керівнику
+async function isTestAccount(a: Any) {
+    const t = a.kind === "client" ? ["leads", a.lead_id] : ["carriers", a.carrier_id];
+    if (!t[1]) return false;
+    const { data, error } = await db.from(t[0]).select("is_test").eq("id", t[1]).maybeSingle();
+    return !error && !!data?.is_test;
+}
+async function fallbackIds(a: Any): Promise<string[]> {
+    return (await isTestAccount(a)) ? roleIds("dev") : headIds();
+}
 async function roleIds(role: string): Promise<string[]> {
     const { data } = await db.from("staff").select("id, role, roles, active").eq("active", true);
     return (data || [])
@@ -495,7 +505,7 @@ function dealStage(d: Any, trip: Any, queue: Any) {
     if (queue) return { key: "road", label: "На кордоні", step: 4 };
     if (d.load_date) return { key: "road", label: "В дорозі", step: 3 };
     if (d.load_date_plan && String(d.load_date_plan).slice(0, 10) < today) return { key: "road", label: "Очікує завантаження", step: 2 };
-    return { key: "plan", label: "Заплановано", step: 1 };
+    return { key: "plan", label: d.truck_plate ? "Машину призначено" : "Заплановано", step: 1 };
 }
 
 // Відхилення від графіка: прогноз прибуття (трекінг) проти плану; без трекінгу — за датами угоди
@@ -732,7 +742,7 @@ async function clientNewRequest(a: Any, body: Any, ip: string) {
             if (upd) auto = upd;
         }
     }
-    const to = lead!.sales_id ? [lead!.sales_id] : await headIds();
+    const to = lead!.sales_id ? [lead!.sales_id] : await fallbackIds(a);
     await notifyStaff(
         to,
         `🌐 <b>Новий запит з кабінету клієнта</b>\n<b>${esc(lead!.name)}</b>${esc(who)}\n` +
@@ -784,7 +794,7 @@ async function clientDecide(a: Any, body: Any, ip: string) {
     await log(a.id, "request_decide", { request_id: r!.id, decision }, ip);
     const ids = [r!.sales_id, ...(Array.isArray(r!.logistician_ids) ? r!.logistician_ids : [])];
     await notifyStaff(
-        r!.sales_id ? ids : [...ids, ...(await headIds())],
+        r!.sales_id ? ids : [...ids, ...(await fallbackIds(a))],
         `${decision === "accepted" ? "✅ <b>Клієнт погодив ціну</b>" : "💬 <b>Клієнт хоче обговорити ціну</b>"}\n` +
             `<b>${esc(r!.client)}</b> · ${esc(r!.client_price)} ${esc(r!.client_currency || "")}` +
             (note ? `\nКоментар: ${esc(note)}` : ""),
@@ -1143,7 +1153,7 @@ function tripStages(d: Any, t: Any, ev: Any[]) {
     const planLoad = t.load_planned_at || (d.load_date_plan ? `${String(d.load_date_plan).slice(0, 10)}T09:00:00+02:00` : null);
     const planUnload = t.unload_planned_at || (d.unload_date_plan ? `${String(d.unload_date_plan).slice(0, 10)}T18:00:00+02:00` : null);
     const list = [
-        { key: "assigned", label: "Машину призначено", fact: first("assigned", "confirmed"), plan: null, where: d.truck_plate || null },
+        { key: "assigned", label: "Машину призначено", fact: first("assigned", "confirmed") || (d.truck_plate ? d.updated_at || d.created_at || null : null), plan: null, where: d.truck_plate || null },
         { key: "at_loading", label: "Подача авто на завантаження", fact: first("arrived_loading"), plan: planLoad, where: d.load_address || null },
         { key: "loaded", label: "Завантажено, виїхав", fact: first("loaded") || (d.load_date ? `${String(d.load_date).slice(0, 10)}T12:00:00+02:00` : null), plan: null, where: null },
         { key: "border", label: "Прибув на кордон", fact: first("arrived_border"), plan: null, where: d.border_crossing || null },
@@ -1304,7 +1314,7 @@ async function clientSend(a: Any, body: Any, ip: string) {
     await log(a.id, "message", { deal_id: dealId, request_id: requestId }, ip);
     const ids = staffIds.filter(Boolean);
     await notifyStaff(
-        ids.length ? ids : await headIds(),
+        ids.length ? ids : await fallbackIds(a),
         `💬 <b>${isClient ? "Клієнт" : "Перевізник"} пише в кабінеті</b>\n<b>${esc(company?.name || "")}</b> (${esc(author)})${esc(about)}\n\n${esc(text.slice(0, 1500))}`,
         dealId ? `${APP_URL}/deals.html?open=${dealId}` : requestId ? `${APP_URL}/requests.html?open=${requestId}` : isClient ? `${APP_URL}/clients.html?open=${a.lead_id}` : `${APP_URL}/index.html?open=${a.carrier_id}`,
     );
