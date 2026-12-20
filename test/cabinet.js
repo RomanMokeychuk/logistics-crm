@@ -7,7 +7,11 @@
     const FN_URL = window.FURA_CFG.url + "/functions/v1/fura-portal";
     const ANON =
         "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InByYmZzY3dtZW1zaHdpZ2lmdGhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA0MjA4MzEsImV4cCI6MjEwNTk5NjgzMX0.3o4STZHL9hpamTCNofPemPTDWyWfR3xOK6TZnUXlWyE";
-    const TOKEN_KEY = "fura_cabinet_token";
+    // Окремі адреси: client.html — кабінет клієнта, carrier.html — кабінет перевізника (window.CB_KIND).
+    // Кожен має свій вхід, тож в одному браузері можна бути і клієнтом, і перевізником.
+    const FORCED = window.CB_KIND === "client" || window.CB_KIND === "carrier" ? window.CB_KIND : null;
+    const PAGE_OF = { client: "client.html", carrier: "carrier.html" };
+    const TOKEN_KEY = FORCED ? `fura_cabinet_token_${FORCED}` : "fura_cabinet_token";
 
     const tg = window.Telegram?.WebApp;
     const inTelegram = !!tg?.initData;
@@ -163,9 +167,10 @@
     }
 
     const ROLE_KEY = "fura_cabinet_role";
-    let loginRole = store.get(ROLE_KEY) || "";
+    let loginRole = FORCED || store.get(ROLE_KEY) || "";
     let prevRole = "";
     function goWho() {
+        if (FORCED) return (location.href = PAGE_OF[FORCED === "client" ? "carrier" : "client"]); // «Я не клієнт» → інший кабінет
         prevRole = loginRole || prevRole;
         loginRole = "";
         store.set(ROLE_KEY, "");
@@ -356,7 +361,7 @@
                 <h1>Реєстрація в кабінеті Грандар</h1>
                 <p class="cb-muted">Заповніть дані — менеджер перевірить компанію (зазвичай протягом робочого дня), і відкриється весь кабінет.</p>
                 <form class="cb-card cb-login-form" id="cbRegForm" autocomplete="on">
-                    <div class="cb-seg" id="cbRegKind">
+                    <div class="cb-seg" id="cbRegKind"${FORCED ? " hidden" : ""}>
                         <button type="button" data-k="client" class="${kindPick === "client" ? "active" : ""}"><i class="bx bx-package"></i> Я клієнт<small>замовляю перевезення</small></button>
                         <button type="button" data-k="carrier" class="${kindPick === "carrier" ? "active" : ""}"><i class="bx bxs-truck"></i> Я перевізник<small>маю машини</small></button>
                     </div>
@@ -518,6 +523,13 @@
             throw err;
         }
         kind = state.account.kind;
+        // Увійшли не в той кабінет (напр., посилання перевізника відкрили на client.html) — переносимо вхід і йдемо на свою сторінку
+        if (FORCED && kind !== FORCED && PAGE_OF[kind]) {
+            store.set(`fura_cabinet_token_${kind}`, token);
+            store.set(TOKEN_KEY, null);
+            location.replace(PAGE_OF[kind] + "#/home");
+            throw new Error("redirect");
+        }
         const a = state.account;
         if (/^#(login|register)$/.test(location.hash)) history.replaceState(null, "", location.pathname + "#/home");
         if (state.pending) return renderPending();

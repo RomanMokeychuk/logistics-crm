@@ -108,6 +108,8 @@
             }</div>`;
 
         const showLink = async (link) => {
+            // ТЕСТ: окремі адреси кабінетів (client.html / carrier.html) на цьому ж сайті, а не загальний cabinet.html
+            link = String(link).replace(/^.*\/cabinet\.html/, new URL(kind === "client" ? "client.html" : "carrier.html", location.href).href);
             const copied = await copy(link);
             box.querySelector("[data-pa-out]").innerHTML = `<div class="pa-link">${esc(link)}</div><div class="pa-muted">${copied ? "✅ Скопійовано — " : ""}надішліть людині у Viber / e-mail / Telegram.</div>`;
         };
