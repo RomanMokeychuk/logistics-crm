@@ -524,3 +524,11 @@ html.cb-ws .cb-card, html.cb-ws .cb-hero { border-radius: 18px; border-color: #e
 /* Фільтри списків (Запити, Пропозиції) — рядок «пігулок», як у CRM */
 html.cb-ws .cb-seg:not(#cbRegKind) button { border-radius: 999px; padding: 8px 16px; background: #fff; border-color: #dfe3e8; color: #475569; }
 html.cb-ws .cb-seg:not(#cbRegKind) button.active { background: #17212b; border-color: #17212b; color: #fff; }
+
+/* Головна сторінка кабінету для гостя (client.html / carrier.html) */
+.cb-land-points { display: grid; gap: 10px; margin: 18px 0 20px; text-align: left; }
+.cb-land-points > div { display: flex; gap: 12px; align-items: flex-start; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.cb-land-points i { font-size: 24px; color: var(--orange); flex: none; margin-top: 2px; }
+.cb-land-points b { display: block; font-size: 15px; }
+.cb-land-points span { font-size: 13px; color: var(--muted); }
+.cb-land-other { display: block; margin: 14px auto 0; text-align: center; font-size: 13px; }

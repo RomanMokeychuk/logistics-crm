@@ -161,7 +161,7 @@
         } catch (err) {
             return renderLogin(err.message);
         }
-        if (!token) return location.hash === "#register" ? renderRegister(loginRole || "client") : renderLogin();
+        if (!token) return location.hash === "#register" ? renderRegister(loginRole || "client") : FORCED && location.hash !== "#login" ? renderLanding() : renderLogin();
         await loadHome();
         route();
     }
@@ -170,7 +170,10 @@
     let loginRole = FORCED || store.get(ROLE_KEY) || "";
     let prevRole = "";
     function goWho() {
-        if (FORCED) return (location.href = PAGE_OF[FORCED === "client" ? "carrier" : "client"]); // «Я не клієнт» → інший кабінет
+        if (FORCED) {
+            history.pushState(null, "", location.pathname);
+            return renderLanding();
+        }
         prevRole = loginRole || prevRole;
         loginRole = "";
         store.set(ROLE_KEY, "");
@@ -190,6 +193,7 @@
             }
             return renderWho();
         }
+        if ((!h || h === "#") && FORCED) return renderLanding();
         if (!h || h === "#") {
             prevRole = loginRole || prevRole;
             loginRole = "";
@@ -197,6 +201,45 @@
             renderWho();
         }
     });
+
+    // Головна сторінка кабінету (client.html / carrier.html) для гостя: що це і кнопка «Зареєструватися»
+    function renderLanding() {
+        clearInterval(liveTimer);
+        $("cbShell").hidden = true;
+        const box = $("cbLogin");
+        box.hidden = false;
+        const cl = FORCED === "client";
+        const points = cl
+            ? [
+                  ["bx-edit", "Запит за хвилину", "Звідки, куди, вантаж, дата — і менеджер Грандар одразу береться за роботу."],
+                  ["bx-check-circle", "Ціна й погодження", "Бачите ціну в кабінеті й погоджуєте одним натиском."],
+                  ["bx-map-alt", "Де ваш вантаж", "Машина, водій, етап, прогноз прибуття й документи — в одному місці."],
+              ]
+            : [
+                  ["bx-bell", "Рейси під вашу машину", "Пропозиції з місцем, датою і ціною — у кабінеті й у Telegram."],
+                  ["bx-like", "Відповідь в один клік", "«Беру», «Своя ціна» або «Не підходить» — без дзвінків."],
+                  ["bx-calendar-check", "Скажіть, де звільнитесь", "Відмітьте «Буде вільна» — і ми підберемо вантаж саме звідти."],
+              ];
+        box.innerHTML = `
+            <section class="cb-login cb-landing">
+                <img src="company-logo.svg" alt="Грандар" class="cb-login-logo" />
+                <h1>${cl ? "Кабінет клієнта Грандар" : "Кабінет перевізника Грандар"}</h1>
+                <p class="cb-muted">${cl ? "Замовляйте перевезення й стежте за вантажем онлайн." : "Отримуйте рейси під свої машини й відповідайте в один клік."}</p>
+                <div class="cb-land-points">${points.map(([i, t, d]) => `<div><i class="bx ${i}"></i><div><b>${t}</b><span>${d}</span></div></div>`).join("")}</div>
+                <button type="button" class="cb-btn cb-btn-primary cb-btn-big" id="cbLandReg"><i class="bx bx-user-plus"></i> Зареєструватися</button>
+                <p class="cb-hint">Менеджер перевірить компанію (зазвичай протягом робочого дня) — і кабінет відкриється.</p>
+                <div class="cb-reg-cta"><span>Вже є доступ?</span> <button type="button" class="cb-btn" id="cbLandLogin"><i class="bx bx-log-in"></i> Увійти</button></div>
+                <a class="cb-link cb-land-other" href="${PAGE_OF[cl ? "carrier" : "client"]}">${cl ? "Ви перевізник? Кабінет перевізника →" : "Ви замовник? Кабінет клієнта →"}</a>
+            </section>`;
+        $("cbLandReg").addEventListener("click", () => {
+            history.pushState(null, "", "#register");
+            renderRegister(FORCED);
+        });
+        $("cbLandLogin").addEventListener("click", () => {
+            history.pushState(null, "", "#login");
+            renderLogin();
+        });
+    }
 
     // Перший екран: хто ви — клієнт чи перевізник
     function renderWho(message) {
@@ -421,7 +464,11 @@
             renderLogin();
         };
         $("rgBack").addEventListener("click", toLogin);
-        $("rgTopBack").addEventListener("click", toLogin);
+        $("rgTopBack").addEventListener("click", () => {
+            if (!FORCED) return toLogin();
+            history.replaceState(null, "", location.pathname);
+            renderLanding();
+        });
         $("cbRegForm").addEventListener("submit", async (ev) => {
             ev.preventDefault();
             if ($("rgPass").value !== $("rgPass2").value) return toast("Паролі не збігаються.", true);
