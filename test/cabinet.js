@@ -524,6 +524,7 @@
         $("cbLogin").hidden = true;
         $("cbShell").hidden = false;
         $("cbKind").textContent = kind === "client" ? "Кабінет клієнта" : "Кабінет перевізника";
+        document.documentElement.classList.toggle("cb-ws", kind === "client"); // вигляд як у CRM: меню + вкладки зверху
         $("cbCompany").textContent = a.company;
         $("cbName").textContent = a.name || (kind === "client" ? "Клієнт" : "Перевізник");
         $("cbAvatar").textContent = (a.company || "?").replace(/^(ТОВ|ФОП|ПП)\s*[«"]?/i, "").trim().slice(0, 2).toUpperCase() || "?";
@@ -567,6 +568,7 @@
     function renderNav() {
         const cur = currentRoute().view;
         const sect = { deal: "deals", request: "requests", offer: "offers" }[cur] || cur;
+        wsTabs(sect);
         $("cbNav").innerHTML = navItems()
             .map((n) =>
                 n.title
@@ -574,6 +576,31 @@
                     : `<a href="#/${n.key}" class="${n.key === sect ? "active" : ""}"><i class="bx ${n.icon}"></i> ${n.label}${n.count ? ` <span class="cb-count">${n.count}</span>` : ""}</a>`,
             )
             .join("");
+    }
+    /* Вкладки зверху (як у CRM ТЕСТ): кожен відкритий розділ — вкладка, × закриває */
+    const TABS_KEY = "cb_ws_tabs";
+    function wsTabs(cur) {
+        const box = $("cbTabs");
+        if (!box || !document.documentElement.classList.contains("cb-ws")) return;
+        const items = navItems().filter((n) => n.key);
+        const label = (k) => items.find((n) => n.key === k)?.label || k;
+        let tabs = [];
+        try { tabs = JSON.parse(sessionStorage.getItem(TABS_KEY) || "[]").filter((k) => items.some((n) => n.key === k)); } catch (_) {}
+        if (cur && !tabs.includes(cur)) tabs.push(cur);
+        if (!tabs.length) tabs = ["home"];
+        try { sessionStorage.setItem(TABS_KEY, JSON.stringify(tabs)); } catch (_) {}
+        box.innerHTML = tabs
+            .map((k) => `<div class="cb-ws-tab${k === cur ? " on" : ""}"><a href="#/${k}">${e(label(k))}</a><button type="button" data-close="${k}" title="Закрити"${tabs.length < 2 ? " disabled" : ""}>×</button></div>`)
+            .join("");
+        box.querySelectorAll("[data-close]").forEach((b) =>
+            b.addEventListener("click", () => {
+                const k = b.dataset.close;
+                const rest = tabs.filter((x) => x !== k);
+                try { sessionStorage.setItem(TABS_KEY, JSON.stringify(rest)); } catch (_) {}
+                if (k === cur) go(rest[rest.length - 1] || "home");
+                else wsTabs(cur);
+            }),
+        );
     }
     function crumbs(parts) {
         $("cbCrumbs").innerHTML = ["Кабінет", ...parts].map((p, i, all) => (i === all.length - 1 ? `<b>${p}</b>` : p)).join(" / ");

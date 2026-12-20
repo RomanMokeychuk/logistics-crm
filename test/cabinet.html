@@ -15,7 +15,7 @@
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
         <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" />
-        <link rel="stylesheet" href="cabinet.css?v=20261219f1" />
+        <link rel="stylesheet" href="cabinet.css?v=20261220a1" />
         <script src="https://telegram.org/js/telegram-web-app.js"></script>
         <link rel="stylesheet" href="gd-logo.css?v=202611302205" />
     </head>
@@ -37,6 +37,8 @@
             <div class="cb-body">
                 <header class="cb-bar">
                     <button type="button" class="cb-icon-btn cb-burger" id="cbBurger" title="Меню"><i class="bx bx-menu"></i></button>
+                    <div class="cb-ws-arrows"><button type="button" title="Назад" onclick="history.back()"><i class="bx bx-left-arrow-alt"></i></button><button type="button" title="Вперед" onclick="history.forward()"><i class="bx bx-right-arrow-alt"></i></button></div>
+                    <div class="cb-ws-tabs" id="cbTabs"></div>
                     <div class="cb-crumbs" id="cbCrumbs"></div>
                     <div class="cb-bar-right">
                         <button type="button" class="cb-btn cb-btn-primary" id="cbBarAction" hidden></button>
@@ -50,7 +52,7 @@
             <div class="cb-loading"><i class="bx bx-loader-alt bx-spin"></i> Завантаження…</div>
         </div>
         <div class="cb-toast" id="cbToast" hidden></div>
-        <script src="cabinet.js?v=20261219f1"></script>
+        <script src="cabinet.js?v=20261220a1"></script>
             <script src="gd-logo.js?v=202611302205"></script>
     </body>
 </html>
