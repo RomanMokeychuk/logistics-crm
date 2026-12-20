@@ -455,11 +455,16 @@ let selectedLeadId = null;
 
 const normName = (s) => String(s || "").trim().toLowerCase();
 
+async function loadLeadsListOld() {
+    const { data } = await sbClient.from("leads").select("id, name, edrpou, contact_person, phone, email, city, country, status, sales, sales_id, next_contact, history").order("name");
+    leadsCache = data || [];
+}
 async function loadLeadsList() {
     const { data, error } = await sbClient
         .from("leads")
-        .select("id, name, edrpou, contact_person, phone, email, city, country, status, sales, sales_id, next_contact, history")
+        .select("id, name, edrpou, contact_person, phone, email, city, country, status, sales, sales_id, next_contact, history, is_test")
         .order("name");
+    if (error && /is_test/.test(error.message || "")) return loadLeadsListOld(); // sandbox.sql ще не виконано
     if (error) {
         console.warn("Ліди не завантажились (виконано leads.sql?):", error.message);
         return;
@@ -2085,7 +2090,7 @@ function openRequestCard(id) {
 
         ${answerSectionHtml(r)}
 
-        ${"" /* ТЕСТ: блок «Автопідбір перевізника» тимчасово прибрано — повернути: window.furaDispatch.sectionHtml() */}
+        ${window.furaDispatch ? window.furaDispatch.sectionHtml({ slim: true }) /* ТЕСТ: компактний блок «Перевізники» */ : ""}
 
         <div class="rq-duo">
             ${window.furaTargetRate ? window.furaTargetRate.sectionHtml(r) : ""}
@@ -2136,7 +2141,7 @@ function openRequestCard(id) {
     initRequestChat(r.id);
     window.furaBids?.mount(r); // ставки перевізників (bids.js)
     window.furaTargetRate?.mount(r); // цільова ставка: логісти + Lardi (target-rate.js)
-    // window.furaDispatch?.mount(r); // ТЕСТ: автопідбір тимчасово прибрано з картки
+    window.furaDispatch?.mount(r); // ТЕСТ: компактний блок «Перевізники» (dispatch.js, slim)
     window.furikReply?.mount(r); // Фурик підкаже: ціни логісту, відповідь клієнту Sales (furik-reply.js)
 
     // Карта маршруту (route-map.js)

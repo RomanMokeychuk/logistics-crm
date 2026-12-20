@@ -532,3 +532,13 @@ html.cb-ws .cb-seg:not(#cbRegKind) button.active { background: #17212b; border-c
 .cb-land-points b { display: block; font-size: 15px; }
 .cb-land-points span { font-size: 13px; color: var(--muted); }
 .cb-land-other { display: block; margin: 14px auto 0; text-align: center; font-size: 13px; }
+
+/* «За 30 хвилин — авто й водій» */
+.cb-details { margin-top: 12px; display: grid; gap: 10px; padding: 14px; border-radius: 14px; background: #fff7e6; border: 1px solid #f3d9a4; }
+.cb-details-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cb-details-head i { color: var(--orange); }
+.cb-details .cb-muted { margin: 0; }
+.cb-timer { font-weight: 800; font-variant-numeric: tabular-nums; color: #8a5a00; background: #fff; border-radius: 999px; padding: 4px 10px; }
+.cb-timer.late { color: #fff; background: var(--bad); }
+html[data-theme="dark"] .cb-details { background: #33270f; border-color: #5b4417; }
+.cb-banner-go { text-decoration: none; color: inherit; margin-top: 16px; background: #fff7e6; border-color: #f3d9a4; } .cb-banner-go i { color: var(--orange); }

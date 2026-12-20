@@ -716,6 +716,22 @@ async function clientNewRequest(a: Any, body: Any, ip: string) {
         fail(500, "Не вдалося зберегти запит. Спробуйте ще раз або напишіть менеджеру.");
     }
     await log(a.id, "request_new", { request_id: data.id }, ip);
+    // Миттєва ціна (поки — лише для тестових клієнтів, sandbox.sql): на частому напрямку рахуємо одразу з наших перевезень
+    let auto = data;
+    const { data: tl } = await db.from("leads").select("is_test").eq("id", lead!.id).maybeSingle().then((x: Any) => x, () => ({ data: null }));
+    if (tl?.is_test) {
+        const h = (await priceHint({ load_country, unload_country, transport_type: row.transport_type })).hint;
+        if (h) {
+            const price = Math.round((h.from + h.to) / 2 / 50) * 50;
+            const { data: upd } = await db
+                .from("requests")
+                .update({ client_price: price, client_currency: h.currency, client_price_note: `Ціна розрахована автоматично за нашими перевезеннями цього напрямку (${h.n})`, client_price_at: nowIso(), status: "Відповідь" })
+                .eq("id", data.id)
+                .select(REQ_FIELDS)
+                .single();
+            if (upd) auto = upd;
+        }
+    }
     const to = lead!.sales_id ? [lead!.sales_id] : await headIds();
     await notifyStaff(
         to,
@@ -723,7 +739,7 @@ async function clientNewRequest(a: Any, body: Any, ip: string) {
             `${esc(load_country)} → ${esc(unload_country)} · ${esc(cargo)}\nДата: ${esc(desired_date)}\n\nПризначте логіста в CRM.`,
         `${APP_URL}/requests.html?open=${data.id}`,
     );
-    return { request: shapeRequest(data) };
+    return { request: shapeRequest(auto) };
 }
 
 // Орієнтовна ціна: за угодами Грандар на цьому напрямку за пів року (лише діапазон, без імен і деталей)
@@ -898,6 +914,14 @@ async function carrierHome(a: Any) {
                 status: b.status,
                 closed,
                 won: !!b.won_at,
+                // резерв і «30 хв на авто й водія» (sandbox.sql)
+                reserve: !!b.reserve && !b.won_at && !b.lost_at,
+                details_due: b.won_at ? b.details_due || null : null,
+                details_at: b.details_at || null,
+                deal: b.won_at ? (() => {
+                    const d = (dealsRes.data || []).find((x: Any) => String(x.request_id) === String(b.request_id));
+                    return d ? { id: d.id, number: d.number, truck_plate: d.truck_plate || null, trailer_plate: d.trailer_plate || null, driver_name: d.driver_name || null, driver_phone: d.driver_phone || null } : null;
+                })() : null,
                 asked_at: b.created_at,
                 my: { price: b.price, currency: b.currency, load_date: b.load_date, note: b.note, truck_plate: b.truck_plate, at: b.answered_at, accepted: !!b.accepted_offer, reason: b.refuse_reason || null },
                 // наша ціна для кнопки «Беру за …» (offer_buttons.sql); немає — перевізник дає свою ставку
@@ -934,6 +958,33 @@ async function carrierHome(a: Any) {
 }
 
 /* «Буде вільна» (carrier_free.sql): де й коли звільниться машина — логіст бачить це під свої запити */
+/* «За 30 хвилин дає номер авто й водія»: переможець заповнює тягач, причіп, водія — це йде в угоду */
+async function carrierDetails(a: Any, body: Any, ip: string) {
+    const cid = String(a.carrier_id);
+    const { data: b } = await db.from("carrier_bids").select("*").eq("id", body.id).maybeSingle();
+    if (!b || String(b.carrier_id) !== cid || !b.won_at) fail(404, "Рейс не знайдено.");
+    const truck = plate(body.truck_plate || "");
+    const driver = str(body.driver_name, 80);
+    const phone = str(body.driver_phone, 30);
+    if (!truck || truck.length < 4) fail(400, "Вкажіть номер тягача.");
+    if (!driver) fail(400, "Вкажіть ім'я водія.");
+    if (!phone || phone.replace(/\D/g, "").length < 9) fail(400, "Вкажіть телефон водія.");
+    const patch = { truck_plate: truck.slice(0, 12), trailer_plate: body.trailer_plate ? plate(body.trailer_plate).slice(0, 12) : null, driver_name: driver, driver_phone: phone };
+    await db.from("carrier_bids").update({ truck_plate: patch.truck_plate, details_at: nowIso(), updated_at: nowIso() }).eq("id", b!.id);
+    const { data: deals } = await db.from("deals").select("id, number").eq("request_id", b!.request_id).eq("carrier_id", cid).limit(1);
+    if (deals?.[0]) await db.from("deals").update(patch).eq("id", deals[0].id);
+    await log(a.id, "details", { bid_id: b!.id, truck: patch.truck_plate }, ip);
+    const { data: r } = await db.from("requests").select("id, sales_id, logistician_ids, load_country, unload_country").eq("id", b!.request_id).maybeSingle();
+    if (r) {
+        await notifyStaff(
+            [r.sales_id, ...(Array.isArray(r.logistician_ids) ? r.logistician_ids : [])],
+            `🚛 <b>${esc(b!.carrier_name || "Перевізник")}</b> дав авто й водія: <b>${esc(patch.truck_plate)}</b>${patch.trailer_plate ? ` / ${esc(patch.trailer_plate)}` : ""}, ${esc(driver)}, ${esc(phone)}` +
+                `\n${esc(r.load_country || "")} → ${esc(r.unload_country || "")}${deals?.[0] ? ` · угода № ${deals[0].number}` : ""}`,
+        );
+    }
+    return carrierHome(a);
+}
+
 async function carrierFreeList(cid: string) {
     const since = new Date(Date.now() - 2 * DAY).toISOString().slice(0, 10);
     const { data, error } = await db
@@ -1497,6 +1548,7 @@ async function route(req: Request, body: Any) {
         if (action === "message_send") return clientSend(a, body, ip);
         if (action === "bid") return carrierBid(a, body, ip);
         if (action === "free_save") return carrierFreeSave(a, body, ip);
+        if (action === "details") return carrierDetails(a, body, ip);
         if (action === "free_remove") return carrierFreeRemove(a, body, ip);
     }
     fail(400, "Невідома дія.");

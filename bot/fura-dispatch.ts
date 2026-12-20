@@ -89,6 +89,13 @@ export const DEFAULTS: Record<string, Any> = {
     offer_price_to_carrier: true, // у пропозиції перевізнику — наша ціна й кнопка «Беру за …» (offer_buttons.sql)
     raise_hint_min: 3,            // підказка логісту «підніміть ставку»: від стількох відмов…
     raise_hint_share: 0.5,        // …і щонайменше така частка з них — «через ціну»
+    // Ескалація (хвилини від старту пошуку) і «30 хвилин на номер авто й водія»
+    esc_raise_min: 10,            // багато відмов через ціну → підказати підняти ставку
+    esc_next_min: 20,             // немає «Беру» → наступна хвиля раніше
+    esc_call_min: 40,             // машини немає → логісту: «подзвоніть 5 найкращим» з телефонами
+    details_min: 30,              // переможець має дати номер авто й водія за стільки хвилин
+    reserve: true,                // тримати другого перевізника в резерві
+    sandbox_speed: 5,             // пісочниця: усе в 5 разів швидше (20 хв → 4 хв)
 };
 const NUM_LIMITS: Record<string, [number, number]> = {
     start_delay_min: [0, 240],
@@ -102,8 +109,48 @@ const NUM_LIMITS: Record<string, [number, number]> = {
     work_from: [0, 23],
     work_to: [1, 24],
     raise_hint_min: [1, 50],
+    esc_raise_min: [1, 240],
+    esc_next_min: [1, 240],
+    esc_call_min: [1, 480],
+    details_min: [5, 240],
+    sandbox_speed: [1, 30],
 };
-const BOOL_KEYS = ["enabled", "auto_start", "auto_confirm", "confirm_text_bids", "create_deal", "work_sunday", "offer_price_to_carrier"];
+const BOOL_KEYS = ["enabled", "auto_start", "auto_confirm", "confirm_text_bids", "create_deal", "work_sunday", "offer_price_to_carrier", "reserve"];
+
+/* ================================================================== */
+/* Пісочниця (sandbox.sql): тестові клієнти ↔ лише тестові перевізники  */
+/* ================================================================== */
+// Запит тестового клієнта (leads.is_test) пропонуємо ЛИШЕ тестовим перевізникам (carriers.is_test),
+// а тестових перевізників ніколи не беремо в справжні розсилки. Працює й при вимкненому автопідборі.
+const testLead = new Map<string, boolean>();
+async function isTestRequest(r: Any) {
+    if (!r?.lead_id) return false;
+    const k = String(r.lead_id);
+    if (testLead.has(k)) return testLead.get(k)!;
+    const { data, error } = await db.from("leads").select("is_test").eq("id", r.lead_id).maybeSingle();
+    const v = !error && !!data?.is_test;
+    testLead.set(k, v);
+    return v;
+}
+// Налаштування для тестового запиту: усе швидше, без робочих годин, з автопідтвердженням
+function sandboxOf(s: Record<string, Any>): Record<string, Any> {
+    const k = Math.max(1, num(s.sandbox_speed) || 5);
+    const fast = (m: number) => Math.max(1, Math.round(m / k));
+    return {
+        ...s,
+        __sandbox: true,
+        wave_sizes: [5, 5, 5],
+        wave_wait_min: (s.wave_wait_min || [20, 30, 40]).map(fast),
+        esc_raise_min: fast(s.esc_raise_min), esc_next_min: fast(s.esc_next_min), esc_call_min: fast(s.esc_call_min),
+        details_min: fast(s.details_min),
+        work_from: 0, work_to: 24, work_sunday: true,
+        auto_confirm: true, confirm_types: ["Пошук авто", "Прорахунок", "Запит"], max_auto_amount: 0, confirm_text_bids: true,
+        raise_hint_min: 1,
+    };
+}
+async function settingsFor(r: Any, s: Record<string, Any>) {
+    return (await isTestRequest(r)) ? sandboxOf(s) : s;
+}
 
 function cleanSettings(raw: Any): Record<string, Any> {
     const s: Record<string, Any> = { ...DEFAULTS };
@@ -738,7 +785,16 @@ async function pageAll(build: () => Any, max = 30000) {
     return { data: out };
 }
 
-async function poolFor(r: Any, s: Record<string, Any>) {
+async function poolFor(r: Any, s: Record<string, Any>): Promise<Cand[]> {
+    if (s.__sandbox) {
+        const { data } = await db.from("carriers").select("*").eq("is_test", true).limit(50);
+        const { data: here } = await db.from("carrier_bids").select("carrier_id").eq("request_id", r.id);
+        const asked = new Set((here || []).map((x: Any) => String(x.carrier_id)));
+        return (data || []).map((c: Any) => ({
+            carrier: c, score: 100, reasons: ["тестовий перевізник (пісочниця)"],
+            qualified: !asked.has(String(c.id)), why_not: asked.has(String(c.id)) ? "уже запитали" : undefined,
+        }));
+    }
     const since90 = new Date(Date.now() - 90 * DAY).toISOString();
     const since365 = new Date(Date.now() - 365 * DAY).toISOString();
     const since60 = new Date(Date.now() - 60 * DAY).toISOString();
@@ -754,7 +810,8 @@ async function poolFor(r: Any, s: Record<string, Any>) {
         db.from("carrier_bids").select("carrier_id").eq("request_id", r.id),
         d ? pageAll(() => db.from("carrier_routes").select("edrpou, direction, country, month, trucks").eq("direction", d.dir).gte("month", month6).order("edrpou")).then((x: Any) => x, () => ({ data: [] })) : Promise.resolve({ data: [] }),
     ]);
-    const carriers = { data: [...(withTg.data || []), ...((flagged as Any).data || [])] };
+    // тестові перевізники (пісочниця) ніколи не отримують справжніх запитів
+    const carriers = { data: [...(withTg.data || []), ...((flagged as Any).data || [])].filter((c: Any) => !c.is_test) };
     return rankPool(r, {
         carriers: carriers.data || [],
         deals: deals.data || [],
@@ -1045,8 +1102,15 @@ async function confirmBid(run: Any, r: Any, b: Any, by: string, s: Record<string
     const { data: won } = await db.from("carrier_bids").update({ won_at: nowIso(), won_by: by, updated_at: nowIso() }).eq("id", b.id).is("won_at", null).select("id");
     if (!won?.length) return { ok: false, error: "Ставку вже оброблено" };
 
-    const { data: others } = await db.from("carrier_bids").select("id, carrier_id, carrier_name, status").eq("request_id", r.id).neq("id", b.id).is("won_at", null);
-    if (others?.length) await db.from("carrier_bids").update({ lost_at: nowIso(), updated_at: nowIso() }).in("id", others.map((x: Any) => x.id));
+    const { data: others } = await db.from("carrier_bids").select("id, carrier_id, carrier_name, status, price, currency").eq("request_id", r.id).neq("id", b.id).is("won_at", null);
+    // Резерв: наступна найкраща ставка лишається «в запасі», решта — закрито
+    const reserve = s.reserve === false ? null : [...(others || [])].filter((o: Any) => o.status === "bid" && num(o.price) > 0).sort((x: Any, y: Any) => num(x.price) - num(y.price))[0] || null;
+    const losers = (others || []).filter((o: Any) => o.id !== reserve?.id);
+    if (losers.length) await db.from("carrier_bids").update({ lost_at: nowIso(), updated_at: nowIso() }).in("id", losers.map((x: Any) => x.id));
+    if (reserve) await db.from("carrier_bids").update({ reserve: true, updated_at: nowIso() }).eq("id", reserve.id).then(() => {}, () => {});
+    // 30 хвилин на номер авто й водія (колонки з sandbox.sql; без них — просто пропускаємо)
+    const due = new Date(Date.now() + num(s.details_min || 30) * MIN).toISOString();
+    await db.from("carrier_bids").update({ details_due: due }).eq("id", b.id).then(() => {}, () => {});
 
     const ids = [b.carrier_id, ...(others || []).map((x: Any) => x.carrier_id)].filter(Boolean);
     const { data: cs } = await db.from("carriers").select("*").in("id", ids);
@@ -1065,16 +1129,18 @@ async function confirmBid(run: Any, r: Any, b: Any, by: string, s: Record<string
     }
     await tg(winner?.tg_chat_id,
         `✅ <b>Рейс ваш!</b>\n${esc(routeShort(r))}\nСтавка: <b>${b.price} ${b.currency}</b>${b.load_date ? ` · подача ${ddmm(b.load_date)}` : ""}${logistLine}\n\n` +
-        `Адреси й деталі — у кабінеті, розділ «Мої рейси». Надішліть номер авто й дані водія, якщо ще не вказали.`,
+        `Адреси й деталі — у кабінеті, розділ «Мої рейси». <b>Дайте номер авто й дані водія до ${hhmm(due)}</b> — інакше рейс перейде резервному перевізнику.`,
         { text: "Відкрити рейс", url: `${APP_URL}/cabinet.html` });
     // Іншим, хто дав ставку, — ввічливе «закрито»
-    for (const o of others || []) {
+    if (reserve) await tg(byId.get(String(reserve.carrier_id))?.tg_chat_id, `⏳ Ви в <b>резерві</b> на рейс ${esc(routeShort(r))} (ваша ставка ${reserve.price} ${reserve.currency}). Якщо обрана машина не підтвердиться — рейс ваш, ми одразу напишемо.`);
+    for (const o of losers) {
         if (o.status !== "bid") continue;
         await tg(byId.get(String(o.carrier_id))?.tg_chat_id, `Дякуємо за ставку на рейс ${esc(routeShort(r))}. Цього разу обрали іншу машину — наступні рейси надішлемо вам першими.`);
     }
 
     await logEvent(run, "confirm", `Підтверджено (${by}): ${b.carrier_name} — ${b.price} ${b.currency}${b.load_date ? `, подача ${ddmm(b.load_date)}` : ""}` +
-        (deal?.id ? ". Створено угоду." : deal?.error ? `. Угоду не створено: ${deal.error}` : ""), { bid_id: b.id, deal });
+        (deal?.id ? ". Створено угоду." : deal?.error ? `. Угоду не створено: ${deal.error}` : "") +
+        (reserve ? ` Резерв: ${reserve.carrier_name} — ${reserve.price} ${reserve.currency}.` : "") + ` Авто й водій — до ${hhmm(due)}.`, { bid_id: b.id, deal, reserve_id: reserve?.id || null });
     await notifyStaff(r,
         `✅ <b>${by === "автопідбір" ? "Автопідбір підтвердив перевізника" : "Перевізника підтверджено"}</b>\n${esc(routeShort(r))}\n` +
         `<b>${esc(b.carrier_name)}</b> — <b>${b.price} ${b.currency}</b>${b.load_date ? `, подача ${ddmm(b.load_date)}` : ""}` +
@@ -1108,8 +1174,10 @@ async function startRun(r: Any, s: Record<string, Any>, by: string, opts: Any = 
 }
 const SOURCE_LABEL: Record<string, string> = { manual: "вручну", fura: "логісти + Lardi", history: "наші угоди", lardi: "Lardi", client_price: "ціна клієнта − маржа" };
 
-async function step(run: Any, s: Record<string, Any>) {
+async function step(run: Any, s0: Record<string, Any>) {
     const r = await getRequest(run.request_id);
+    const s = r ? await settingsFor(r, s0) : s0;
+    if (!s0.enabled && !s.__sandbox) return; // справжні запити — лише коли автопідбір увімкнено
     if (!r || CLOSED_STATUSES.includes(r.status)) {
         await db.from("dispatch_runs").update({ status: "stopped", next_at: null, reason: r ? `запит у статусі «${r.status}»` : "запит видалено", updated_at: nowIso() }).eq("id", run.id);
         return;
@@ -1130,14 +1198,89 @@ async function step(run: Any, s: Record<string, Any>) {
         }
         return;
     }
-    if (fresh.next_at && ts(fresh.next_at) <= Date.now()) await sendWave(fresh, r, s);
+    await escalate(fresh, r, s);
+    const { data: f2 } = await db.from("dispatch_runs").select("*").eq("id", run.id).maybeSingle();
+    if (f2 && ["scheduled", "running"].includes(f2.status) && f2.next_at && ts(f2.next_at) <= Date.now()) await sendWave(f2, r, s);
+}
+
+/* Ескалація за схемою: 10 хв — багато відмов через ціну → підняти ставку; 20 хв — немає «Беру» → наступна хвиля;
+   40 хв — машини немає → логісту список 5 найкращих з телефонами (дзвонить сам). Кожен крок — один раз. */
+async function escalate(run: Any, r: Any, s: Record<string, Any>) {
+    if (run.mode !== "book" || !["running", "waiting"].includes(run.status)) return;
+    const { data: ev } = await db.from("dispatch_events").select("type, at").eq("run_id", run.id).order("at", { ascending: false }).limit(200);
+    const start = (ev || []).find((e: Any) => e.type === "start");
+    const since = start ? ts(start.at) : ts(run.created_at);
+    const mins = (Date.now() - since) / MIN;
+    const done = new Set((ev || []).filter((e: Any) => ts(e.at) >= since).map((e: Any) => e.type));
+    const { data: bids } = await db.from("carrier_bids").select("*").eq("request_id", r.id);
+    const list = bids || [];
+    const takes = list.filter((b: Any) => b.status === "bid" && num(b.price) > 0);
+    const refused = list.filter((b: Any) => b.status === "refused");
+    const byPrice = refused.filter((b: Any) => b.refuse_reason === "price").length;
+
+    if (mins >= s.esc_raise_min && !done.has("esc_raise") && refused.length >= (s.raise_hint_min || 3) && byPrice / refused.length >= (s.raise_hint_share ?? 0.5)) {
+        const text = `Відмов ${refused.length}, з них через ціну ${byPrice}. Цільова ${run.target_price || "—"} ${run.target_currency || ""} схоже замала — підніміть ставку в картці запиту.`;
+        await logEvent(run, "esc_raise", text);
+        await notifyStaff(r, `📈 <b>Підніміть ставку: ${esc(routeShort(r))}</b>
+${esc(text)}`);
+    }
+    if (mins >= s.esc_next_min && !done.has("esc_next") && !takes.length && run.status === "running" && run.next_at && ts(run.next_at) > Date.now()) {
+        await db.from("dispatch_runs").update({ next_at: nowIso(), updated_at: nowIso() }).eq("id", run.id);
+        await logEvent(run, "esc_next", `${Math.round(mins)} хв без «Беру» — кличемо наступну хвилю раніше`);
+    }
+    if (mins >= s.esc_call_min && !done.has("esc_call") && !takes.length) {
+        const pool = await poolFor(r, { ...s, __sandbox: s.__sandbox });
+        const top = pool.filter((c) => !c.why_not || c.qualified).slice(0, 5);
+        const lines = top.map((c) => `• ${esc(c.carrier.name)}${c.carrier.phone_1 ? ` — ${esc(c.carrier.phone_1)}` : ""}`).join("\n");
+        const text = `${Math.round(mins)} хв — машини немає. Подзвоніть найкращим${top.length ? "" : " (кандидатів немає — ручний пошук)"}.`;
+        await logEvent(run, "esc_call", text, { call: top.map((c) => ({ id: c.carrier.id, name: c.carrier.name, phone: c.carrier.phone_1 || null })) });
+        await notifyStaff(r, `☎️ <b>Машини немає: ${esc(routeShort(r))}</b>
+${esc(text)}${lines ? `
+
+${lines}` : ""}`);
+    }
+}
+
+/* Після підтвердження: стежимо, чи дав переможець авто й водія вчасно. Ні — логісту: «передайте резерву». */
+async function watchBooked(run: Any, s0: Record<string, Any>) {
+    const r = await getRequest(run.request_id);
+    if (!r) return;
+    const s = await settingsFor(r, s0);
+    if (!s0.enabled && !s.__sandbox) return;
+    if (!run.won_bid_id) return;
+    const { data: b } = await db.from("carrier_bids").select("*").eq("id", run.won_bid_id).maybeSingle();
+    if (!b || !b.details_due || b.details_at || ts(b.details_due) > Date.now()) return;
+    const { data: ev } = await db.from("dispatch_events").select("id").eq("run_id", run.id).eq("type", "esc_details").eq("data->>bid_id", String(b.id)).limit(1);
+    if (ev?.length) return;
+    const { data: res } = await db.from("carrier_bids").select("carrier_name, price, currency").eq("request_id", r.id).eq("reserve", true).is("won_at", null).is("lost_at", null).limit(1);
+    const rs = res?.[0];
+    const text = `${b.carrier_name} не дав номер авто й водія вчасно.` + (rs ? ` Резерв: ${rs.carrier_name} — ${rs.price} ${rs.currency}. Натисніть «Передати резерву» в картці запиту.` : " Резерву немає — шукайте іншу машину.");
+    await logEvent(run, "esc_details", text, { bid_id: b.id });
+    await notifyStaff(r, `⏰ <b>Немає авто й водія: ${esc(routeShort(r))}</b>
+${esc(text)}`);
 }
 
 async function tick() {
     const s = await loadSettings();
-    if (!s.enabled) return { skipped: "автопідбір вимкнено" };
     let started = 0;
-    if (s.auto_start) {
+    // Пісочниця: тестовий клієнт погодив ціну → система сама починає шукати машину (навіть якщо автопідбір вимкнено)
+    {
+        const from = new Date(Date.now() - 3 * DAY).toISOString();
+        const { data: tl } = await db.from("leads").select("id").eq("is_test", true).limit(50).then((x: Any) => x, () => ({ data: [] }));
+        const leadIds = (tl || []).map((x: Any) => x.id);
+        if (leadIds.length) {
+            const { data: reqs } = await db.from("requests").select("*").in("lead_id", leadIds).eq("client_decision", "accepted").gte("created_at", from).limit(50);
+            const ids = (reqs || []).map((x: Any) => x.id);
+            const { data: existing } = ids.length ? await db.from("dispatch_runs").select("request_id").in("request_id", ids) : { data: [] };
+            const has = new Set((existing || []).map((x: Any) => String(x.request_id)));
+            for (const r of reqs || []) {
+                if (has.has(String(r.id)) || CLOSED_STATUSES.includes(r.status) || !r.load_country || !r.unload_country) continue;
+                await startRun(r, sandboxOf(s), "автоматично (тест)", { mode: "book" });
+                started++;
+            }
+        }
+    }
+    if (s.enabled && s.auto_start) {
         const from = new Date(Date.now() - 3 * DAY).toISOString();
         const to = new Date(Date.now() - s.start_delay_min * MIN).toISOString();
         const { data: reqs } = await db.from("requests").select("*").eq("status", "Запит").gte("created_at", from).lte("created_at", to).limit(200);
@@ -1159,7 +1302,16 @@ async function tick() {
             await logEvent(run, "error", `Помилка: ${String((e as Error).message || e)}`);
         }
     }
-    return { started, runs: (runs || []).length };
+    // Підтверджені за останні 2 доби — чи дали авто й водія вчасно
+    const { data: booked } = await db.from("dispatch_runs").select("*").eq("status", "booked").gte("updated_at", new Date(Date.now() - 2 * DAY).toISOString()).limit(200);
+    for (const run of booked || []) {
+        try {
+            await watchBooked(run, s);
+        } catch (e) {
+            console.error(e);
+        }
+    }
+    return { started, runs: (runs || []).length, booked: (booked || []).length };
 }
 
 /* ================================================================== */
@@ -1180,10 +1332,11 @@ async function staffFromRequest(req: Request) {
 }
 
 async function actionStart(body: Any, me: Any) {
-    const s = await loadSettings();
-    if (!s.enabled) return fail(400, "Автопідбір вимкнено в налаштуваннях");
+    const s0 = await loadSettings();
     const r = await getRequest(String(body.request_id || ""));
     if (!r) return fail(404, "Запит не знайдено");
+    const s = await settingsFor(r, s0);
+    if (!s0.enabled && !s.__sandbox) return fail(400, "Автопідбір вимкнено в налаштуваннях");
     if (CLOSED_STATUSES.includes(r.status)) return fail(400, `Запит у статусі «${r.status}»`);
     const { data: ex } = await db.from("dispatch_runs").select("status").eq("request_id", r.id).maybeSingle();
     if (ex?.status === "booked") return fail(400, "Перевізника вже підтверджено");
@@ -1225,17 +1378,50 @@ async function actionConfirm(body: Any, me: Any) {
     if (!b || b.status !== "bid" || !(num(b.price) > 0)) return fail(400, "Ставку не знайдено або в ній немає ціни");
     const r = await getRequest(b.request_id);
     if (!r) return fail(404, "Запит не знайдено");
-    const s = await loadSettings();
+    const s = await settingsFor(r, await loadSettings());
     let { data: run } = await db.from("dispatch_runs").select("*").eq("request_id", r.id).maybeSingle();
     if (!run) run = await startRun(r, s, me.full_name, { mode: "book" });
     const res = await confirmBid(run, r, b, me.full_name, s);
     return res.ok ? ok(res) : fail(409, res.error || "Не вдалося");
 }
 
+// «Передати резерву»: переможець не дав авто/водія — рейс отримує резервний перевізник, угода переписується на нього
+async function actionReserve(body: Any, me: Any) {
+    const { data: run } = await db.from("dispatch_runs").select("*").eq("request_id", body.request_id).maybeSingle();
+    if (!run || run.status !== "booked") return fail(400, "Перевізника ще не підтверджено");
+    const r = await getRequest(run.request_id);
+    if (!r) return fail(404, "Запит не знайдено");
+    const s = await settingsFor(r, await loadSettings());
+    const { data: res } = await db.from("carrier_bids").select("*").eq("request_id", r.id).eq("reserve", true).is("won_at", null).is("lost_at", null).limit(1);
+    const rb = res?.[0];
+    if (!rb) return fail(404, "Резерву немає");
+    const { data: old } = await db.from("carrier_bids").select("*").eq("id", run.won_bid_id).maybeSingle();
+    if (old) await db.from("carrier_bids").update({ won_at: null, lost_at: nowIso(), note: clip(`${old.note ? old.note + " · " : ""}не дав авто/водія вчасно — рейс передано резерву`, 500), updated_at: nowIso() }).eq("id", old.id);
+    const due = new Date(Date.now() + num(s.details_min || 30) * MIN).toISOString();
+    await db.from("carrier_bids").update({ won_at: nowIso(), won_by: me.full_name, reserve: false, details_due: due, updated_at: nowIso() }).eq("id", rb.id);
+    await db.from("dispatch_runs").update({ won_bid_id: rb.id, reason: `Передано резерву: ${rb.carrier_name}, ${rb.price} ${rb.currency} (${me.full_name})`, updated_at: nowIso() }).eq("id", run.id);
+    const { data: c } = await db.from("carriers").select("*").eq("id", rb.carrier_id).maybeSingle();
+    if (run.deal_id) {
+        const { data: d } = await db.from("deals").select("services").eq("id", run.deal_id).maybeSingle();
+        const services = Array.isArray(d?.services) ? d!.services.map((x: Any, i: number) => (i === 0 ? { ...x, out_rate: num(rb.price), out_cur: rb.currency || "EUR" } : x)) : d?.services;
+        await db.from("deals").update({
+            carrier_id: String(rb.carrier_id), carrier_name: c?.name || rb.carrier_name, carrier_edrpou: c?.edrpou || null, carrier_phone: c?.phone_1 || rb.phone || null,
+            truck_plate: null, trailer_plate: null, driver_name: null, driver_phone: null, ...(services ? { services } : {}),
+        }).eq("id", run.deal_id).then(() => {}, () => {});
+    }
+    await tg(c?.tg_chat_id, `✅ <b>Рейс ваш!</b> (ви були в резерві)
+${esc(routeShort(r))}
+Ставка: <b>${rb.price} ${rb.currency}</b>
+
+Дайте номер авто й дані водія до <b>${hhmm(due)}</b> у кабінеті, розділ «Мої рейси».`, { text: "Відкрити рейс", url: `${APP_URL}/cabinet.html` });
+    await logEvent(run, "confirm", `${me.full_name} передав рейс резерву: ${rb.carrier_name} — ${rb.price} ${rb.currency}. Авто й водій — до ${hhmm(due)}.`, { bid_id: rb.id });
+    return ok();
+}
+
 async function actionPreview(body: Any) {
     const r = await getRequest(String(body.request_id || ""));
     if (!r) return fail(404, "Запит не знайдено");
-    const s = await loadSettings();
+    const s = await settingsFor(r, await loadSettings());
     const [t, pool] = await Promise.all([computeTarget(r, s), poolFor(r, s)]);
     return ok({
         mode: (s.confirm_types || []).includes(r.request_type) ? "book" : "quote",
@@ -1293,10 +1479,11 @@ export async function handler(req: Request): Promise<Response> {
         // Нова ставка з кабінету перевізника — оцінити одразу, не чекаючи розкладу
         if (body.action === "evaluate") {
             if (!secretOk) return json(403, { error: "forbidden" });
-            const s = await loadSettings();
-            if (!s.enabled) return json(200, { skipped: true });
+            const s0 = await loadSettings();
             const { data: run } = await db.from("dispatch_runs").select("*").eq("request_id", body.request_id).in("status", ["scheduled", "running", "waiting"]).maybeSingle();
             const r = run ? await getRequest(run.request_id) : null;
+            const s = r ? await settingsFor(r, s0) : s0;
+            if (!s0.enabled && !s.__sandbox) return json(200, { skipped: true });
             if (run && r) await evaluate(run, r, s);
             return json(200, { ok: true });
         }
@@ -1308,6 +1495,7 @@ export async function handler(req: Request): Promise<Response> {
             case "stop": out = await actionStop(body, me); break;
             case "target": out = await actionTarget(body, me); break;
             case "confirm": out = await actionConfirm(body, me); break;
+            case "reserve": out = await actionReserve(body, me); break;
             case "preview": out = await actionPreview(body); break;
             case "settings": out = await actionSettings(body, me); break;
             case "carrier_flag": out = await actionCarrierFlag(body, me); break;

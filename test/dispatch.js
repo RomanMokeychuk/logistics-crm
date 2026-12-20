@@ -169,6 +169,7 @@
         const active = r && ["scheduled", "running", "waiting"].includes(r.status);
         const [label, cls] = r ? STATUS[r.status] || [r.status, ""] : ["Не запущено", "muted"];
 
+        if (slim) return renderSlim(el, r, ev || [], bids || [], free, priced, won, active, label, cls);
         el.querySelector(".dp-body").innerHTML = `
             <div class="dp-row">
                 <span class="dp-status dp-${cls}">${label}</span>
@@ -209,10 +210,46 @@
             <div class="dp-hint">Позначити «Довірений» / «Не писати автоматично» — на сторінці «Автопідбір».</div>`;
     }
 
-    function sectionHtml() {
+    /* Компактний блок (ТЕСТ): лише те, що треба логісту — хто що відповів, «Підтвердити», резерв, авто й водій.
+       Для тестових клієнтів (пісочниця) — кнопка «Запустити пошук»: отримають лише тестові перевізники. */
+    let slim = false;
+    const isTest = () => typeof leadById === "function" && !!leadById(request?.lead_id)?.is_test;
+    function renderSlim(el, r, ev, bids, free, priced, won, active, label, cls) {
+        const test = isTest();
+        const box = el.closest(".dp-section");
+        if (!bids.length && !r && !test && !free.length) {
+            box.hidden = true;
+            return;
+        }
+        box.hidden = false;
+        const reserve = bids.find((b) => b.reserve && !b.won_at && !b.lost_at);
+        const esc3 = ev.filter((e) => /^esc_/.test(e.type)).slice(0, 4);
+        const late = won && won.details_due && !won.details_at && Date.parse(won.details_due) < Date.now();
+        const hm = (v) => new Date(v).toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" });
+        el.querySelector(".dp-body").innerHTML = `
+            ${test ? `<div class="dp-row dp-sandbox">🧪 <b>Пісочниця</b> — тестовий клієнт: запит отримують лише тестові перевізники, усе в 5 разів швидше.</div>` : ""}
+            ${r ? `<div class="dp-row"><span class="dp-status dp-${cls}">${label}</span><span class="dp-hint">${r.target_price ? `наша ціна перевізнику ${esc(r.target_price)} ${esc(r.target_currency || "")}` : ""}${active && r.next_at ? ` · наступна хвиля о ${hm(r.next_at)}` : ""}</span></div>` : ""}
+            ${esc3.map((e) => `<div class="dp-raise" style="margin:4px 0">${{ esc_raise: "📈", esc_next: "⏩", esc_call: "☎️", esc_details: "⏰" }[e.type] || "•"} ${esc(e.text)}${e.type === "esc_call" && e.data?.call?.length ? `<br>${e.data.call.map((c) => `${esc(c.name)}${c.phone ? ` — <a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>` : ""}`).join("<br>")}` : ""}</div>`).join("")}
+            ${free.length ? freeHtml(free) : ""}
+            ${bids.length ? answersHtml(bids) : `<div class="dp-hint">Ще нікому не пропонували.</div>`}
+            ${won ? `<div class="dp-won">✅ <b>${esc(won.carrier_name)}</b> — ${esc(won.price)} ${esc(won.currency)}${r?.deal_id ? ` · <a href="deals.html?open=${encodeURIComponent(r.deal_id)}">угода →</a>` : ""}
+                <div class="dp-hint">${won.details_at ? `🚛 авто й водія дано ${hm(won.details_at)}${won.truck_plate ? ` — ${esc(won.truck_plate)}` : ""}` : won.details_due ? `⏳ авто й водій — до ${hm(won.details_due)}${late ? " · <b style='color:#b91c1c'>час минув</b>" : ""}` : ""}</div></div>` : ""}
+            ${reserve ? `<div class="dp-row">⏳ Резерв: <b>${esc(reserve.carrier_name)}</b> — ${esc(reserve.price)} ${esc(reserve.currency)} ${won ? `<button type="button" class="btn-answer" data-act="reserve"><i class='bx bx-transfer'></i> Передати резерву</button>` : ""}</div>` : ""}
+            ${!won && priced.length ? `<div class="dp-bids"><div class="dp-sub">Підтвердити перевізника:</div>${priced
+                .slice(0, 6)
+                .map((b) => `<div class="dp-bid"><span>${esc(b.carrier_name)} — <b>${esc(b.price)} ${esc(b.currency)}</b>${b.accepted_offer ? ` <span class="dp-tag dp-tag-ok">✅ бере за нашою ціною</span>` : ` <span class="dp-tag">своя ціна</span>`}</span>
+                    <button type="button" class="btn-answer" data-confirm="${b.id}"><i class='bx bx-check'></i> Підтвердити</button></div>`)
+                .join("")}</div>` : ""}
+            ${test && !won && !active ? `<div class="dp-actions"><button type="button" class="btn-answer" data-act="start"><i class='bx bx-play'></i> Запустити пошук (тест)</button></div>` : ""}
+            ${test && active ? `<div class="dp-actions"><button type="button" class="btn-answer" data-act="stop"><i class='bx bx-stop'></i> Зупинити</button></div>` : ""}
+            ${ev.length ? `<details class="dp-log"><summary>Журнал (${ev.length})</summary>${ev.map((e) => `<div class="dp-ev"><span>${EV_ICON[e.type] || "•"}</span><span class="dp-ev-t">${time(e.at)}</span><span>${esc(e.text)}</span></div>`).join("")}</details>` : ""}`;
+    }
+
+    function sectionHtml(opts = {}) {
+        slim = !!opts.slim;
         return `
         <div class="card-section dp-section" id="dispatchBox">
-            <div class="card-section-title"><span><i class='bx bx-bolt-circle'></i> Автопідбір перевізника</span></div>
+            <div class="card-section-title"><span><i class='bx ${slim ? "bx-group" : "bx-bolt-circle"}'></i> ${slim ? "Перевізники" : "Автопідбір перевізника"}</span></div>
             <div class="dp-body"><div class="dp-hint">Завантаження…</div></div>
             <div class="dp-msg" role="status" aria-live="polite"></div>
         </div>`;
@@ -241,6 +278,14 @@
                     flash("Автопідбір запущено");
                     load();
                 });
+            if (act === "reserve") {
+                if (!confirm("Передати рейс резервному перевізнику? Угода перепишеться на нього, йому прийде «Рейс ваш».")) return;
+                return busy(b, async () => {
+                    await api({ action: "reserve", request_id: request.id });
+                    flash("Рейс передано резерву");
+                    load();
+                });
+            }
             if (act === "stop")
                 return busy(b, async () => {
                     await api({ action: "stop", request_id: request.id });
@@ -281,6 +326,8 @@
             .dp-section .card-section-title i{color:#c8a14a}
             .dp-answers{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px}
             .dp-who{display:grid;gap:4px;margin:6px 0 4px;font-size:13px}
+            .dp-sandbox{padding:6px 10px;border-radius:10px;background:#eef2ff;color:#3730a3;font-size:13px}
+            html[data-theme="dark"] .dp-sandbox{background:#1e2447;color:#c7d2fe}
             .dp-free{display:grid;gap:4px;margin:8px 0;padding:8px 10px;border-radius:12px;background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.25);font-size:13px}
             .dp-off{opacity:.6}
             .dp-who-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:6px 10px;border:1px solid rgba(148,163,184,.3);border-radius:10px}

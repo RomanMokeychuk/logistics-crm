@@ -859,6 +859,10 @@
             ${heroHtml()}
             ${welcomeHtml()}
             ${lateBanner(act)}
+            ${state.offers
+                .filter((o) => o.won && o.details_due && !o.details_at)
+                .map((o) => `<a class="cb-banner cb-banner-go" href="#/offer/${e(o.id)}"><i class="bx bx-time-five"></i><div><b>Рейс ваш: ${e(country(o.request.route.load_country))} → ${e(country(o.request.route.unload_country))}</b> — дайте номер авто й водія до ${fmtDT(o.details_due).split(", ").pop()}</div><i class="bx bx-chevron-right"></i></a>`)
+                .join("")}
             <div class="cb-kpis" style="margin-top:18px">
                 <div class="cb-kpi"><label>Нові пропозиції</label><b>${open.length}</b></div>
                 <div class="cb-kpi"><label>Активні рейси</label><b>${act.length}</b></div>
@@ -1984,7 +1988,9 @@
     }
 
     function offerStatus(o) {
+        if (o.won && o.details_due && !o.details_at) return ["wait", "✅ Рейс ваш — дайте авто й водія"];
         if (o.won) return ["won", "✅ Рейс ваш — ставку підтверджено"];
+        if (o.reserve) return ["sent", "⏳ Ви в резерві"];
         if (o.closed && o.status !== "asked") return ["closed", "Рейс закрито"];
         if (o.status === "bid" && o.my?.accepted) return ["sent", "Ви берете — чекаємо підтвердження"];
         if (o.status === "bid") return ["sent", "Ставку надіслано"];
@@ -2031,6 +2037,10 @@
                     <div class="cb-muted">${[my.load_date ? `подача ${fmtDate(my.load_date)}` : "", my.truck_plate || "", my.note || ""].filter(Boolean).map(e).join(" · ")}</div></div></div>`
                         : ""
                 }
+                ${o.won && o.details_due && !o.details_at ? detailsForm(o) : ""}
+                ${o.won && o.details_at && o.deal ? `<div class="cb-offer" style="margin-top:12px"><div><label>Авто й водій</label><b>${e([o.deal.truck_plate, o.deal.trailer_plate].filter(Boolean).join(" / ") || "—")}</b>
+                    <div class="cb-muted">${e([o.deal.driver_name, o.deal.driver_phone].filter(Boolean).join(", "))}</div></div></div>` : ""}
+                ${o.reserve ? `<p class="cb-muted" style="margin:10px 0 0">Ви в резерві: якщо обрана машина не підтвердиться — рейс перейде вам, ми одразу напишемо.</p>` : ""}
                 ${
                     editable
                         ? `<form class="cb-bid" ${showForm ? "" : "hidden"}>
@@ -2049,7 +2059,51 @@
             </article>`;
     }
 
+    /* «За 30 хвилин дайте номер авто й водія» — таймер і форма */
+    function detailsForm(o) {
+        const plates = [...new Set((state.trucks || []).map((t) => t.plate).filter(Boolean))];
+        const d = o.deal || {};
+        return `<form class="cb-details" data-details="${e(o.id)}" data-due="${e(o.details_due)}">
+            <div class="cb-details-head"><b><i class="bx bx-time-five"></i> Дайте номер авто й водія</b><span class="cb-timer" data-timer></span></div>
+            <p class="cb-muted">Якщо не встигнете — рейс перейде резервному перевізнику.</p>
+            <datalist id="dtPlates${e(o.id)}">${plates.map((p) => `<option value="${e(p)}">`).join("")}</datalist>
+            <div class="cb-row"><label class="cb-mini">Тягач *<input class="cb-in" name="truck_plate" list="dtPlates${e(o.id)}" placeholder="BC1234AB" value="${e(d.truck_plate || "")}" required /></label>
+                <label class="cb-mini">Причіп<input class="cb-in" name="trailer_plate" placeholder="BC5678XX" value="${e(d.trailer_plate || "")}" /></label></div>
+            <div class="cb-row"><label class="cb-mini">Водій *<input class="cb-in" name="driver_name" placeholder="Прізвище Ім'я" value="${e(d.driver_name || "")}" required /></label>
+                <label class="cb-mini">Телефон водія *<input class="cb-in" name="driver_phone" inputmode="tel" placeholder="+380…" value="${e(d.driver_phone || "")}" required /></label></div>
+            <button type="submit" class="cb-btn cb-btn-primary"><i class="bx bx-check"></i> Підтвердити авто й водія</button>
+        </form>`;
+    }
+    function bindDetails() {
+        app.querySelectorAll("form[data-details]").forEach((f) => {
+            const due = Date.parse(f.dataset.due);
+            const t = f.querySelector("[data-timer]");
+            const tick = () => {
+                if (!document.body.contains(f)) return clearInterval(iv);
+                const left = Math.round((due - Date.now()) / 1000);
+                t.textContent = left > 0 ? `залишилось ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "час минув";
+                t.classList.toggle("late", left <= 0);
+            };
+            const iv = setInterval(tick, 1000);
+            tick();
+            f.addEventListener("submit", async (ev) => {
+                ev.preventDefault();
+                const btn = f.querySelector("[type=submit]");
+                btn.disabled = true;
+                try {
+                    state = { ...state, ...(await api("details", { id: f.dataset.details, ...Object.fromEntries(new FormData(f).entries()) })) };
+                    toast("Авто й водія передано логісту");
+                    route();
+                } catch (err) {
+                    toast(err.message, true);
+                    btn.disabled = false;
+                }
+            });
+        });
+    }
+
     function bindOffers() {
+        bindDetails();
         app.querySelectorAll("[data-offer]").forEach((card) => {
             const id = card.dataset.offer;
             const form = card.querySelector("form.cb-bid");
