@@ -169,7 +169,13 @@
         const active = r && ["scheduled", "running", "waiting"].includes(r.status);
         const [label, cls] = r ? STATUS[r.status] || [r.status, ""] : ["Не запущено", "muted"];
 
-        if (slim) return renderSlim(el, r, ev || [], bids || [], free, priced, won, active, label, cls);
+        if (slim) {
+            let deal = null;
+            if (r?.deal_id) deal = (await client.from("deals").select("id, number, truck_plate, trailer_plate, driver_name, driver_phone").eq("id", r.deal_id).maybeSingle()).data;
+            const fr = (await client.from("requests").select("client_price, client_currency, client_price_note, client_price_at, client_decision, client_decision_at").eq("id", request.id).maybeSingle()).data;
+            if (fr) Object.assign(request, fr);
+            return renderSlim(el, r, ev || [], bids || [], free, priced, won, active, label, cls, deal);
+        }
         el.querySelector(".dp-body").innerHTML = `
             <div class="dp-row">
                 <span class="dp-status dp-${cls}">${label}</span>
@@ -214,7 +220,68 @@
        Для тестових клієнтів (пісочниця) — кнопка «Запустити пошук»: отримають лише тестові перевізники. */
     let slim = false;
     const isTest = () => typeof leadById === "function" && !!leadById(request?.lead_id)?.is_test;
-    function renderSlim(el, r, ev, bids, free, priced, won, active, label, cls) {
+    // Кроки від запиту до машини — зрозуміло, по порядку, з часом
+    function stepsHtml(r, ev, bids, won, deal) {
+        const q = request || {};
+        const hm = (v) => (v ? new Date(v).toLocaleString("uk-UA", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
+        const first = (type) => [...ev].reverse().find((e) => e.type === type);
+        const asked = bids.length;
+        const answers = bids.filter((b) => b.status !== "asked");
+        const firstAnswer = [...answers].sort((a, b) => String(a.answered_at || a.updated_at).localeCompare(String(b.answered_at || b.updated_at)))[0];
+        const late = won?.details_due && !won.details_at && Date.parse(won.details_due) < Date.now();
+        const steps = [
+            {
+                t: "Ціна для клієнта",
+                done: !!q.client_price,
+                at: q.client_price_at,
+                d: q.client_price ? `${q.client_price} ${q.client_currency || "EUR"}${q.client_price_note ? ` — ${q.client_price_note}` : ""}` : "Менеджер ще не дав ціну (блок «Кабінет клієнта» вгорі)",
+            },
+            {
+                t: "Клієнт погодив",
+                done: q.client_decision === "accepted",
+                at: q.client_decision_at,
+                d: q.client_decision === "accepted" ? "Після цього система сама почала шукати машину" : q.client_decision === "discuss" ? "Клієнт хоче обговорити — див. переписку з клієнтом" : "Чекаємо рішення клієнта в його кабінеті",
+            },
+            {
+                t: "Пошук машини",
+                done: asked > 0,
+                at: first("wave")?.at || first("start")?.at,
+                d: asked ? `Рейс запропоновано ${asked} перевізник${asked === 1 ? "у" : "ам"} за ${r?.target_price || "—"} ${r?.target_currency || ""} (їх кабінет${isTest() ? "" : " і Telegram"})` : r ? "Готуємо розсилку…" : "Ще не запущено",
+            },
+            {
+                t: "Відповіді перевізників",
+                done: !!answers.length,
+                at: firstAnswer?.answered_at || firstAnswer?.updated_at,
+                d: answers.length ? answers.map((b) => `${b.carrier_name}: ${b.status === "refused" ? "не підходить" : b.accepted_offer ? "бере" : `своя ціна ${b.price} ${b.currency}`}`).join(" · ") : "Чекаємо: «Беру», «Своя ціна» або «Не підходить»",
+            },
+            {
+                t: "Перевізника підтверджено",
+                done: !!won,
+                at: won?.won_at,
+                d: won ? `${won.carrier_name} — ${won.price} ${won.currency}${won.won_by ? ` (${won.won_by})` : ""}${deal?.number ? ` · угода № ${deal.number}` : ""}` : "Підтвердить система (якщо «Беру» за нашою ціною) або логіст кнопкою нижче",
+                link: deal ? `deals.html?open=${encodeURIComponent(deal.id)}` : "",
+            },
+            {
+                t: "Авто й водій",
+                done: !!won?.details_at,
+                bad: late,
+                at: won?.details_at,
+                d: won?.details_at
+                    ? [[deal?.truck_plate || won.truck_plate, deal?.trailer_plate].filter(Boolean).join(" / "), [deal?.driver_name, deal?.driver_phone].filter(Boolean).join(", ")].filter(Boolean).join(" · ")
+                    : won?.details_due
+                      ? `${late ? "Час минув" : "Перевізник має дати"} до ${new Date(won.details_due).toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" })}`
+                      : "Після підтвердження перевізник дає номер авто й водія",
+            },
+            { t: "Клієнт бачить машину", done: !!won?.details_at, d: won?.details_at ? "У кабінеті клієнта → «Перевезення»: авто, водій, статус" : "З'явиться, коли перевізник дасть авто й водія" },
+        ];
+        const cur = steps.findIndex((x) => !x.done);
+        return `<ol class="dp-steps">${steps
+            .map((x, i) => `<li class="${x.done ? "done" : x.bad ? "bad" : i === cur ? "now" : ""}"><span class="dp-dot">${x.done ? "✓" : x.bad ? "!" : i + 1}</span>
+                <div><b>${esc(x.t)}</b>${x.at && x.done ? ` <span class="dp-hint">${hm(x.at)}</span>` : ""}${x.link ? ` <a href="${x.link}">відкрити →</a>` : ""}<div class="dp-hint">${esc(x.d)}</div></div></li>`)
+            .join("")}</ol>`;
+    }
+
+    function renderSlim(el, r, ev, bids, free, priced, won, active, label, cls, deal) {
         const test = isTest();
         const box = el.closest(".dp-section");
         if (!bids.length && !r && !test && !free.length) {
@@ -223,16 +290,17 @@
         }
         box.hidden = false;
         const reserve = bids.find((b) => b.reserve && !b.won_at && !b.lost_at);
-        const esc3 = ev.filter((e) => /^esc_/.test(e.type)).slice(0, 4);
+        const esc3 = won ? ev.filter((e) => e.type === "esc_details").slice(0, 1) : ev.filter((e) => /^esc_/.test(e.type)).slice(0, 4); // після підтвердження старі підказки вже не потрібні
         const late = won && won.details_due && !won.details_at && Date.parse(won.details_due) < Date.now();
         const hm = (v) => new Date(v).toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" });
         el.querySelector(".dp-body").innerHTML = `
             ${test ? `<div class="dp-row dp-sandbox">🧪 <b>Пісочниця</b> — тестовий клієнт: запит отримують лише тестові перевізники, усе в 5 разів швидше.</div>` : ""}
-            ${r ? `<div class="dp-row"><span class="dp-status dp-${cls}">${label}</span><span class="dp-hint">${r.target_price ? `наша ціна перевізнику ${esc(r.target_price)} ${esc(r.target_currency || "")}` : ""}${active && r.next_at ? ` · наступна хвиля о ${hm(r.next_at)}` : ""}</span></div>` : ""}
+            ${stepsHtml(r, ev, bids, won, deal)}
+            ${request?.client_price && won ? `<div class="dp-row dp-hint">Клієнту ${esc(request.client_price)} ${esc(request.client_currency || "EUR")} · перевізнику ${esc(won.price)} ${esc(won.currency)}${(request.client_currency || "EUR") === won.currency ? ` · <b>маржа ${Math.round(request.client_price - won.price)} ${esc(won.currency)}</b>` : ""}</div>` : ""}
             ${esc3.map((e) => `<div class="dp-raise" style="margin:4px 0">${{ esc_raise: "📈", esc_next: "⏩", esc_call: "☎️", esc_details: "⏰" }[e.type] || "•"} ${esc(e.text)}${e.type === "esc_call" && e.data?.call?.length ? `<br>${e.data.call.map((c) => `${esc(c.name)}${c.phone ? ` — <a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>` : ""}`).join("<br>")}` : ""}</div>`).join("")}
-            ${free.length ? freeHtml(free) : ""}
-            ${bids.length ? answersHtml(bids) : `<div class="dp-hint">Ще нікому не пропонували.</div>`}
-            ${won ? `<div class="dp-won">✅ <b>${esc(won.carrier_name)}</b> — ${esc(won.price)} ${esc(won.currency)}${r?.deal_id ? ` · <a href="deals.html?open=${encodeURIComponent(r.deal_id)}">угода →</a>` : ""}
+            ${free.length && !won ? freeHtml(free) : ""}
+            ${bids.length > 1 ? `<details class="dp-log"><summary>Усі відповіді (${bids.length})</summary>${answersHtml(bids)}</details>` : ""}
+            ${false ? `<div class="dp-won">✅ <b>${esc(won.carrier_name)}</b> — ${esc(won.price)} ${esc(won.currency)}${r?.deal_id ? ` · <a href="deals.html?open=${encodeURIComponent(r.deal_id)}">угода →</a>` : ""}
                 <div class="dp-hint">${won.details_at ? `🚛 авто й водія дано ${hm(won.details_at)}${won.truck_plate ? ` — ${esc(won.truck_plate)}` : ""}` : won.details_due ? `⏳ авто й водій — до ${hm(won.details_due)}${late ? " · <b style='color:#b91c1c'>час минув</b>" : ""}` : ""}</div></div>` : ""}
             ${reserve ? `<div class="dp-row">⏳ Резерв: <b>${esc(reserve.carrier_name)}</b> — ${esc(reserve.price)} ${esc(reserve.currency)} ${won ? `<button type="button" class="btn-answer" data-act="reserve"><i class='bx bx-transfer'></i> Передати резерву</button>` : ""}</div>` : ""}
             ${!won && priced.length ? `<div class="dp-bids"><div class="dp-sub">Підтвердити перевізника:</div>${priced
@@ -242,7 +310,7 @@
                 .join("")}</div>` : ""}
             ${test && !won && !active ? `<div class="dp-actions"><button type="button" class="btn-answer" data-act="start"><i class='bx bx-play'></i> Запустити пошук (тест)</button></div>` : ""}
             ${test && active ? `<div class="dp-actions"><button type="button" class="btn-answer" data-act="stop"><i class='bx bx-stop'></i> Зупинити</button></div>` : ""}
-            ${ev.length ? `<details class="dp-log"><summary>Журнал (${ev.length})</summary>${ev.map((e) => `<div class="dp-ev"><span>${EV_ICON[e.type] || "•"}</span><span class="dp-ev-t">${time(e.at)}</span><span>${esc(e.text)}</span></div>`).join("")}</details>` : ""}`;
+            ${ev.length ? `<details class="dp-log"><summary>Технічний журнал (${ev.length})</summary>${ev.map((e) => `<div class="dp-ev"><span>${EV_ICON[e.type] || "•"}</span><span class="dp-ev-t">${time(e.at)}</span><span>${esc(test ? String(e.text).replace(/^Не доставлено: /, "У кабінет (без Telegram): ").replace(/надіслано 0 з (\d+)/, "у кабінет — $1") : e.text)}</span></div>`).join("")}</details>` : ""}`;
     }
 
     function sectionHtml(opts = {}) {
@@ -326,6 +394,17 @@
             .dp-section .card-section-title i{color:#c8a14a}
             .dp-answers{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px}
             .dp-who{display:grid;gap:4px;margin:6px 0 4px;font-size:13px}
+            .dp-steps{list-style:none;margin:8px 0 10px;padding:0;display:grid;gap:0}
+            .dp-steps li{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:6px 0;position:relative;font-size:14px}
+            .dp-steps li:not(:last-child)::before{content:"";position:absolute;left:13px;top:30px;bottom:-6px;width:2px;background:#e2e8f0}
+            .dp-steps li.done:not(:last-child)::before{background:#86efac}
+            .dp-dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;background:#f1f5f9;color:#64748b;position:relative;z-index:1}
+            .dp-steps li.done .dp-dot{background:#16a34a;color:#fff}
+            .dp-steps li.now .dp-dot{background:#c8a14a;color:#fff;box-shadow:0 0 0 4px rgba(200,161,74,.2)}
+            .dp-steps li.bad .dp-dot{background:#dc2626;color:#fff}
+            .dp-steps li:not(.done):not(.now):not(.bad) b{color:#94a3b8}
+            html[data-theme="dark"] .dp-dot{background:#243142;color:#94a3b8}
+            html[data-theme="dark"] .dp-steps li:not(:last-child)::before{background:#334155}
             .dp-sandbox{padding:6px 10px;border-radius:10px;background:#eef2ff;color:#3730a3;font-size:13px}
             html[data-theme="dark"] .dp-sandbox{background:#1e2447;color:#c7d2fe}
             .dp-free{display:grid;gap:4px;margin:8px 0;padding:8px 10px;border-radius:12px;background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.25);font-size:13px}
