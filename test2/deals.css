@@ -1277,3 +1277,7 @@ html[data-theme="dark"] .dr-b.bad, html[data-theme="dark"] .dr-note.bad { backgr
     .dv-file a { max-width: calc(100% - 40px); }
     .dr-table th, .dr-table td { padding: 6px 5px; }
 }
+.dr-text { margin-top: 10px; }
+.dr-text summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--n-muted, #5d636c); }
+.dr-text pre { white-space: pre-wrap; max-height: 260px; overflow: auto; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; background: var(--n-card-2, #f5f6f8); color: var(--n-text, #14161a); border-radius: 8px; padding: 10px; margin: 6px 0 0; }
+.dr-btn .bx-spin { font-size: 14px; }

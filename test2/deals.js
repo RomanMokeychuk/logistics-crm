@@ -1813,12 +1813,14 @@ async function renderFilesTab(d, box) {
         }),
     );
     // Читання документа: скан → поля → людина відмічає, що внести
-    const readFile = async (scope, f, btn) => {
+    const readFile = async (scope, f, btn, paid = false) => {
         if (btn.disabled) return;
+        if (paid && !confirm("Прочитати через Claude? Це точніше для рукопису й печаток, але витрачає кошти Claude API.")) return;
         btn.disabled = true;
-        btn.innerHTML = `<i class="bx bx-loader-alt bx-spin"></i> Читаю…`;
+        const say = (t) => { btn.innerHTML = `<i class="bx bx-loader-alt bx-spin"></i> ${escapeHtml(t)}`; };
+        say("Читаю…");
         try {
-            const ocr = await window.furaDocs.read(sbClient, f, scope === "lead" ? CLIENT_BUCKET : DEAL_BUCKET, currentStaff?.full_name);
+            const ocr = await window.furaDocs.read(sbClient, f, scope === "lead" ? CLIENT_BUCKET : DEAL_BUCKET, currentStaff?.full_name, { paid, say });
             if (signal.aborted || !filesOf(scope).some((x) => x.path === f.path)) return;
             openPath = f.path;
             await saveFiles(scope, filesOf(scope).map((x) => (x.path === f.path ? { ...x, ocr } : x)));
@@ -1873,9 +1875,10 @@ async function renderFilesTab(d, box) {
         if (panel) {
             const scope = panel.closest("[data-flist]").dataset.flist;
             const f = filesOf(scope).find((x) => x.path === panel.dataset.drpanel);
-            const apply = ev.target.closest("[data-drapply]"), again = ev.target.closest("[data-dragain]");
+            const apply = ev.target.closest("[data-drapply]"), again = ev.target.closest("[data-dragain]"), paid = ev.target.closest("[data-drpaid]");
             if (apply) return applyDoc(scope, f, panel, apply);
             if (again) return readFile(scope, f, again);
+            if (paid) return readFile(scope, f, paid, true);
         }
         if (o) {
             ev.preventDefault();
