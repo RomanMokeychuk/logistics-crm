@@ -2702,9 +2702,9 @@ function answerSectionHtml(r) {
             <div class="card-section-title answer-section-title">
                 <span><i class='bx bx-dollar-circle'></i> ${title}</span>
                 ${answerInfoHtml(r, answers)}
-                ${window.furaPick ? window.furaPick.buttonHtml(r) : ""}
-                ${window.furaQueueMatch ? window.furaQueueMatch.buttonHtml(r) : ""}
-                ${matchLinkHtml(r)}
+                ${/* Одна кнопка підбору замість «Машини з черги» / «Підібрати перевізників» / «Зворотні».
+                     Запит не з/в Україну (напр. Польща → Німеччина) — «Підібрати» його не рахує, тоді лишається «Машини з черги». */
+                  (window.furaPick && window.furaPick.buttonHtml(r)) || (window.furaQueueMatch ? window.furaQueueMatch.buttonHtml(r) : "")}
                 <button type="button" class="btn-answer" id="openAnswerFromCardBtn">
                     <i class='bx ${mine ? "bx-edit" : "bx-plus"}'></i> ${mine ? "Змінити мою відповідь" : "Дати відповідь"}
                 </button>
