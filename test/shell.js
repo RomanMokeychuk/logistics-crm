@@ -1155,3 +1155,30 @@
     // кеш файлів (sw.js) — лише в тестовій копії, поки перевіряємо
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
+
+/* Прокрутка, якщо сторінка її «загубила»: у вкладці робочого простору .main-content обрізає зайве
+ * (overflow: hidden) — для сторінок, де всередині немає власної прокрутки (РОП, Автопідбір…),
+ * вміст нижче екрана був недосяжний. Вмикаємо прокрутку самої сторінки лише там, де це потрібно. */
+(function () {
+    if (window.top === window.self) return;
+    const fix = () => {
+        const m = document.querySelector(".main-content");
+        if (!m) return;
+        const cs = getComputedStyle(m);
+        if (cs.overflowY !== "hidden" && !m.classList.contains("fura-scroll-fix")) return;
+        const over = m.scrollHeight - m.clientHeight > 8;
+        const inner = [...m.querySelectorAll("*")].some((e) => e.clientHeight > 150 && e.scrollHeight > e.clientHeight + 4 &&
+            /(auto|scroll)/.test(getComputedStyle(e).overflowY));
+        const need = over && !inner;
+        if (need !== m.classList.contains("fura-scroll-fix")) {
+            m.classList.toggle("fura-scroll-fix", need);
+            m.style.overflowY = need ? "auto" : "";
+        }
+    };
+    let t = 0;
+    const later = () => { clearTimeout(t); t = setTimeout(fix, 300); };
+    addEventListener("load", later);
+    addEventListener("resize", later);
+    const start = () => new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
+    if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
+})();

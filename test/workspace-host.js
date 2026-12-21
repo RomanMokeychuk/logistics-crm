@@ -158,6 +158,7 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
                 }
                 t.ready = true;
                 if (active === t.key && !locked) notice("");
+                whenPainted(f, () => { if (active === t.key && t.frame === f) skeleton(false); });
             } catch (_) {
                 f.remove(); t.frame = null; t.ready = false;
                 if (active === t.key) notice("Не вдалося відкрити сторінку. Виберіть вкладку ще раз.", true);
@@ -180,7 +181,8 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
         if (!t.frame) create(t);
         sleepOld();
         syncFrames();
-        notice(t.ready ? "" : "Завантаження розділу…");
+        notice("");
+        skeleton(!t.ready);
         updateMenu(); paint(); persist();
         document.body.classList.remove("fura-menu-open");
         return true;
@@ -188,6 +190,33 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
     // Не більше TAB_MAX вкладок: нова вкладка тихо закриває ту, якою найдовше не користувались
     // (не активну, не «Мої справи» і не ту, де могли лишитися незбережені зміни). Так назви не стискаються до «М… З…».
     const TAB_MAX = 7;
+    // Завантаження вкладки: замість крутилки — «скелет» сторінки (сірі рядки, що мерехтять),
+    // поки сторінка не намалює свої дані. Перший — уже в workspace.html (видно одразу при оновленні).
+    const SK_TPL = document.getElementById("fwSkeleton")?.outerHTML || "";
+    function skeleton(on) {
+        const stage = document.getElementById("fwLiveStage");
+        let sk = document.getElementById("fwSkeleton");
+        if (on) {
+            if (!sk && stage && SK_TPL) { stage.insertAdjacentHTML("beforeend", SK_TPL); sk = document.getElementById("fwSkeleton"); }
+            sk?.classList.remove("is-out");
+        } else if (sk && !sk.classList.contains("is-out")) {
+            sk.classList.add("is-out");
+            setTimeout(() => { if (sk.classList.contains("is-out")) sk.remove(); }, 320);
+        }
+    }
+    // Сторінка «намалювалась»: є рядки таблиці/картки або вміст вищий за порожню шапку (не довше 4 с)
+    function whenPainted(f, done) {
+        const t0 = Date.now();
+        const tick = () => {
+            let ok = Date.now() - t0 > 4000;
+            try {
+                const d = f.contentDocument, m = d && d.querySelector(".main-content");
+                if (d && (d.querySelector("tbody tr, .ag-card, .deal-card, .nb-card, .home-card, .kanban-col, .rep-card") || (m && m.scrollHeight > 420))) ok = true;
+            } catch (_) { ok = true; }
+            if (ok) done(); else setTimeout(tick, 80);
+        };
+        tick();
+    }
     // Швидкість: «живими» (зі сторінкою в пам'яті) лишаються 5 останніх вкладок. Старші — лише назва;
     // сторінка вивантажується і відкривається заново при кліку. Не чіпаємо активну, «Мої справи» і незбережені.
     const LIVE_MAX = 5;
