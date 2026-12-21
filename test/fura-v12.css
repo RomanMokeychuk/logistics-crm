@@ -1048,3 +1048,7 @@ html:root:not(#_) body .table-card:not(.fura-tiles) .requests-table td { padding
 /* «Зараз у FURA» — розкривний рядок у стилі меню */
 html:root:not(#_) body .fura-sidebar .fura-online-title { color: var(--n-soft) !important; }
 html:root:not(#_) body .fura-sidebar .fura-online-title:hover { background: var(--n-card-2) !important; }
+
+/* ТЕСТ: шапка картки (Згорнути все / Повторити / Редагувати) — суцільний фон, вміст під нею не просвічує при прокрутці */
+.carrier-card-topbar { background: var(--surface, #fff); box-shadow: 0 1px 0 rgba(15, 23, 42, .08); }
+html.fura-dark .carrier-card-topbar, [data-theme="dark"] .carrier-card-topbar { background: #1b1f27; }
