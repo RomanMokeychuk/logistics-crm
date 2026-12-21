@@ -26,7 +26,7 @@ progress::-webkit-progress-value { border-radius: 999px; }
 
 /* Область вкладок робочого простору — без власних кутів: сторінка в ній має той самий фон,
  * тож межа невидима. (Заокруглена область давала темні «дужки» по кутах на темі «Карпати».) */
-body.fw-workspace-host .fw-live-stage { border-radius: 0 !important; background: transparent !important; }
+body.fw-workspace-host .fw-live-stage, body.fw-workspace-host .fw-live-frame { border-radius: 0 !important; background: transparent !important; }
 
 /* Таблиці: рядки з м'якими краями (тло рядка, підсвітка при наведенні, червона смужка «прострочено»).
  * separate + spacing 0 — виглядає так само, але дозволяє заокруглити крайні клітинки. */
@@ -48,3 +48,12 @@ html:root:not(#_r1):not(#_r2) body .table-card.fura-tiles tbody tr { border-radi
 
 /* Повзунки прокрутки — округлі */
 ::-webkit-scrollbar-thumb { border-radius: 999px; }
+
+/* Сторінка у вкладці робочого простору — прозора: видно один спільний фон («Карпати» та ін.),
+ * без другої копії фону всередині й без видимої межі/кутів навколо області сторінки. */
+html:root:not(#_r1):not(#_r2).fura-workspace-child,
+html:root:not(#_r1):not(#_r2).fura-workspace-child > body { background: transparent !important; }
+
+/* Шапка «квадратиками» (Ліди, Клієнти…): назва колонки і її фільтр — завжди в один рядок */
+html:root:not(#_r1):not(#_r2) body .fura-tiles thead th,
+html:root:not(#_r1):not(#_r2) body .fura-tiles thead .th-content { white-space: nowrap !important; flex-wrap: nowrap !important; }
