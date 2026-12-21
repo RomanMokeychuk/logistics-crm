@@ -84,7 +84,7 @@
         const PAGES = {
             "requests.html": { box: ".rq-topbar .rq-head-search", after: true, inputs: ["#requestsSearch"], fn: "resetAllFilters",
                 has: () => { try { return Object.keys(activeFilters).length > 0 || fwReqFilter !== "all"; } catch (e) { return false; } } }, // eslint-disable-line no-undef
-            "carriers.html": { box: ".carriers-tools", fn: "resetCarriersFilters", has: () => typeof hasCarriersFilters === "function" && hasCarriersFilters() }, // eslint-disable-line no-undef
+            "carriers.html": { box: ".carriers-tools", inputs: ["#searchInput"], fn: "resetCarriersFilters", has: () => typeof hasCarriersFilters === "function" && hasCarriersFilters() }, // eslint-disable-line no-undef
             "leads.html": { box: ".lead-filters", inputs: ["#leadsSearch", "#leadsTradeFilter", "#leadsCountryFilter", "#leadsSalesFilter", "#leadsTodayOnly"], fn: "furaColFiltersReset", has: () => !!window.furaColFiltersActive?.() },
             "deals.html": { box: ".lead-filters", inputs: ["#dealsSearch"] },
             "trips.html": { box: ".trips-filters", inputs: ["#tripsSearch"] },
@@ -110,7 +110,24 @@
             paint();
         }
         let btn = null;
-        function paint() { if (btn) btn.classList.toggle("on", hasAny()); }
+        // Пошук і фільтри запам'ятовуються між заходами — тож показуємо це помітно: золота кнопка
+        // «Активні фільтри · скинути» і золота рамка навколо заповненого поля, щоб не дивуватись «чому так мало».
+        if (!document.getElementById("furaDirtyCss")) {
+            const st = document.createElement("style");
+            st.id = "furaDirtyCss";
+            st.textContent = ".fura-dirty{outline:2px solid #d6b36a!important;outline-offset:1px;background:#fffaf0!important}" +
+                "html[data-theme='dark'] .fura-dirty{background:#2a2414!important}" +
+                ".fura-reset-filters.on{background:#d6b36a!important;border-color:#d6b36a!important;color:#17212b!important;font-weight:700}";
+            document.head.appendChild(st);
+        }
+        function paint() {
+            if (!btn) return;
+            const on = hasAny();
+            btn.classList.toggle("on", on);
+            const label = btn.querySelector("span");
+            if (label) label.textContent = on ? " Активні фільтри · скинути" : " Скинути фільтри";
+            els().forEach((el) => el.classList.toggle("fura-dirty", el.type !== "checkbox" && dirty(el)));
+        }
         function mount() {
             if (btn?.isConnected) return;
             const box = document.querySelector(cfg.box);

@@ -649,12 +649,16 @@ const fmt2 = (v) => Number(v || 0).toLocaleString("uk-UA", { minimumFractionDigi
 const fmtRate = (v) => (v ? Number(v).toLocaleString("uk-UA", { maximumFractionDigits: 4 }) : "");
 const usd = (v) => `${fmt2(v)} $`;
 
+// Курс не вказано (угоду створив автопідбір/кабінет) — рахуємо за сьогоднішнім курсом НБУ, а не показуємо «0,00 $»
+let FX_TODAY = null;
+const fxOf = (cur, fx) => num(fx) || (cur === "USD" ? 1 : num(FX_TODAY?.[cur]));
 function rowCalc(r) {
     const qty = num(r.qty) || 1;
     const inSum = qty * num(r.in_rate);
     const outSum = qty * num(r.out_rate);
-    const inUe = num(r.in_fx) ? inSum / num(r.in_fx) : 0;
-    const outUe = num(r.out_fx) ? outSum / num(r.out_fx) : 0;
+    const inFx = fxOf(r.in_cur, r.in_fx), outFx = fxOf(r.out_cur, r.out_fx);
+    const inUe = inFx ? inSum / inFx : 0;
+    const outUe = outFx ? outSum / outFx : 0;
     return { inSum, outSum, inUe, outUe };
 }
 // Сума без ПДВ: «З ПДВ 20%» → ділимо на 1,2 (як «Прибыль без НДС» у BAF)
@@ -704,6 +708,7 @@ async function nbuFor(dateIso) {
 }
 let calcDealRef = null;
 const loadNbu = () => nbuFor(calcDealRef?.calc_date);
+nbuFor(null).then((r) => { if (r) { FX_TODAY = r; try { renderDeals(); } catch (_) {} } }).catch(() => {});
 
 function newServiceRow(d, title) {
     return { title: title || "", qty: 1, in_rate: "", in_vat: "Без ПДВ", in_cur: "EUR", in_fx: "", in_pay: "", out_rate: "", out_vat: "Без ПДВ", out_cur: "EUR", out_fx: "", out_pay: "", supplier: "", note: "" };

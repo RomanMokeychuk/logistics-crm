@@ -1071,8 +1071,22 @@ async function insertTolerant(table: string, payload: Any) {
     return { data: null, error: { message: "забагато невідомих колонок" } };
 }
 
+// Курс НБУ на сьогодні у форматі CRM: скільки одиниць валюти за 1 $ (як рахує угода й «Підсумки»)
+async function nbuFx(): Promise<Record<string, number> | null> {
+    try {
+        const res = await fetch("https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?json");
+        const list = await res.json();
+        const uah = (cc: string) => list.find((x: Any) => x.cc === cc)?.rate;
+        const u = uah("USD"), e = uah("EUR");
+        return u && e ? { USD: 1, UAH: u, EUR: +(u / e).toFixed(4) } : null;
+    } catch {
+        return null;
+    }
+}
+
 async function createDeal(r: Any, b: Any, c: Any, s: Record<string, Any>) {
     if (!s.create_deal) return null;
+    const fx = await nbuFx(); // без курсу угода показувала «0,00 $» і не йшла в «Підсумки»
     const logist = r.logistician_id || (Array.isArray(r.logistician_ids) ? r.logistician_ids[0] : null);
     let logistRow: Any = null;
     if (logist) logistRow = (await db.from("staff").select("id, full_name, phone").eq("id", logist).maybeSingle()).data;
@@ -1102,8 +1116,8 @@ async function createDeal(r: Any, b: Any, c: Any, s: Record<string, Any>) {
         border_crossing: r.border_crossing || null,
         services: [{
             title: "Перевезення", qty: 1,
-            in_rate: cp > 0 ? cp : "", in_vat: "Без ПДВ", in_cur: cp > 0 ? String(r.client_currency || "EUR") : "EUR", in_fx: "", in_pay: "",
-            out_rate: num(b.price), out_vat: "Без ПДВ", out_cur: b.currency || "EUR", out_fx: "", out_pay: "",
+            in_rate: cp > 0 ? cp : "", in_vat: "Без ПДВ", in_cur: cp > 0 ? String(r.client_currency || "EUR") : "EUR", in_fx: fx?.[cp > 0 ? String(r.client_currency || "EUR") : "EUR"] || "", in_pay: "",
+            out_rate: num(b.price), out_vat: "Без ПДВ", out_cur: b.currency || "EUR", out_fx: fx?.[b.currency || "EUR"] || "", out_pay: "",
             note: "Створено автопідбором — перевірте умови й курси",
         }],
     };

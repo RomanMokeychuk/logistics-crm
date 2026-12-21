@@ -173,6 +173,7 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
             trail = trail.slice(0, cursor + 1); trail.push(key); cursor = trail.length - 1;
         }
         active = key;
+        t.used = Date.now();
         const g = groupOf(t);
         if (g) groupCur[g] = key;
         // Existing documents stay attached and retain DOM, scroll position, inputs, and listeners.
@@ -183,10 +184,21 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
         document.body.classList.remove("fura-menu-open");
         return true;
     }
+    // Не більше TAB_MAX вкладок: нова вкладка тихо закриває ту, якою найдовше не користувались
+    // (не активну, не «Мої справи» і не ту, де могли лишитися незбережені зміни). Так назви не стискаються до «М… З…».
+    const TAB_MAX = 7;
     function add(r) {
         if (tabs.has(r.key)) return true;
-        tabs.set(r.key, { ...r, frame: null, ready: false, edited: false, crumbs: null });
-        if (tabs.size >= TAB_SOFT_LIMIT && (tabs.size === TAB_SOFT_LIMIT || tabs.size % 4 === 0)) tabsHint(tabs.size);
+        while (tabs.size >= TAB_MAX) {
+            const old = [...tabs.values()]
+                .filter(t => t.key !== active && t.key !== "home.html" && !t.edited)
+                .sort((a, b) => (a.used || 0) - (b.used || 0))[0];
+            if (!old) break;
+            old.frame?.remove(); tabs.delete(old.key);
+            trail = trail.filter(v => v !== old.key); cursor = trail.lastIndexOf(active);
+        }
+        tabs.set(r.key, { ...r, frame: null, ready: false, edited: false, crumbs: null, used: Date.now() });
+        if (tabs.size > TAB_MAX) tabsHint(tabs.size);
         return true;
     }
     // М'яке попередження: вкладок не обмежуємо, лише радимо закрити зайві (кожна — окрема сторінка в пам'яті).
