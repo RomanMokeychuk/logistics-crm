@@ -24,8 +24,9 @@ progress { border-radius: 999px; overflow: hidden; }
 progress::-webkit-progress-bar { border-radius: 999px; }
 progress::-webkit-progress-value { border-radius: 999px; }
 
-/* Область вкладок робочого простору — заокруглена з усіх боків */
-body.fw-workspace-host .fw-live-stage { border-radius: var(--fura-r-md) !important; }
+/* Область вкладок робочого простору — без власних кутів: сторінка в ній має той самий фон,
+ * тож межа невидима. (Заокруглена область давала темні «дужки» по кутах на темі «Карпати».) */
+body.fw-workspace-host .fw-live-stage { border-radius: 0 !important; background: transparent !important; }
 
 /* Таблиці: рядки з м'якими краями (тло рядка, підсвітка при наведенні, червона смужка «прострочено»).
  * separate + spacing 0 — виглядає так само, але дозволяє заокруглити крайні клітинки. */
