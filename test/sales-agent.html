@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="uk">
     <head>
-        <script src="config.js?v=20261217d3"></script>
+        <script src="config.js?v=20261221m1"></script>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>FURA — AI-продажі</title>
+        <title>FURA — Пошук клієнтів</title>
         <style>
             body {
                 visibility: hidden;
@@ -29,12 +29,13 @@
             rel="stylesheet" />
         <link rel="stylesheet" href="theme.css?v=202611302205" />
         <link rel="stylesheet" href="agents.css?v=202611302205" />
-        <link rel="stylesheet" href="sales-agent.css?v=202612081020" />
+        <link rel="stylesheet" href="sales-agent.css?v=20261221m1" />
         <link rel="stylesheet" href="design.css?v=202612030315" />
 
         <link rel="stylesheet" href="fura-theme.css?v=20261216m1" />
         <link rel="stylesheet" href="fura-components.css?v=20261217r1" />
         <link rel="stylesheet" href="fura-workspace.css?v=20261217d2" />
+        <link rel="stylesheet" href="fura-v12.css?v=20261221m1" />
 </head>
     <body>
         <aside class="sidebar">
@@ -44,7 +45,7 @@
             </a>
             <nav class="menu">
                 <a href="leads.html"><i class="bx bx-briefcase-alt-2"></i> Ліди</a>
-                <a href="sales-agent.html" class="active"><i class="bx bx-envelope"></i> AI-продажі</a>
+                <a href="sales-agent.html" class="active"><i class="bx bx-search-alt"></i> Пошук клієнтів</a>
             </nav>
         </aside>
         <script>/* FURA: меню з пам'яті вкладки — одразу, без «блимання» (shell.js потім оновить його) */try{var a=document.querySelector("aside.sidebar"),h=sessionStorage.getItem("fura_test_sb_v5");if(a&&h&&innerWidth>900){a.innerHTML=h;a.classList.add("fura-sidebar");var p=(location.pathname.split("/").pop()||"home.html").toLowerCase();if(p.indexOf(".")<0)p+=".html";a.querySelectorAll(".fura-nav-item.active").forEach(function(x){x.classList.remove("active")});var l=a.querySelector('.fura-nav-item[href="'+p+'"]');if(l)l.classList.add("active");var n=a.querySelector(".fura-nav");if(n)n.scrollTop=+sessionStorage.getItem("fura_test_nav_scroll")||0}}catch(e){}</script>
@@ -61,10 +62,9 @@
         <main class="main-content agents-page sa-page">
             <header class="top-bar">
                 <div>
-                    <h1>AI-продажі</h1>
+                    <h1>Пошук клієнтів</h1>
                     <p class="ag-sub">
-                        Агенти знаходять контакти клієнтів з митної бази й готують перші листи.
-                        Жоден лист не йде клієнту без вашого «Надіслати».
+                        База компаній з митних даних: знаходьте нових клієнтів, шукайте їхні контакти й створюйте з них лідів.
                     </p>
                 </div>
                 <button type="button" class="btn btn-primary sa-compose-btn" id="saComposeBtn"><i class="bx bx-edit"></i> Написати лист</button>
@@ -112,11 +112,11 @@
             <section class="sa-funnel" id="saFunnel"></section>
 
             <nav class="sa-tabs" role="tablist">
-                <button type="button" class="sa-tab active" data-tab="approve">
-                    <i class="bx bx-check-shield"></i> На схвалення <span class="ag-count" id="cntApprove">0</span>
+                <button type="button" class="sa-tab active" data-tab="pool">
+                    <i class="bx bx-buildings"></i> База компаній <span class="ag-count" id="cntPool">0</span>
                 </button>
-                <button type="button" class="sa-tab" data-tab="pool">
-                    <i class="bx bx-data"></i> Пул клієнтів <span class="ag-count" id="cntPool">0</span>
+                <button type="button" class="sa-tab" data-tab="approve">
+                    <i class="bx bx-check-shield"></i> Листи на схвалення <span class="ag-count" id="cntApprove">0</span>
                 </button>
                 <button type="button" class="sa-tab" data-tab="replies">
                     <i class="bx bx-message-dots"></i> Відповіді <span class="ag-count" id="cntReplies">0</span>
@@ -130,7 +130,7 @@
             </nav>
 
             <!-- 1. На схвалення -->
-            <section class="ag-card sa-panel" data-panel="approve">
+            <section class="ag-card sa-panel" data-panel="approve" hidden>
                 <div class="ag-card-head">
                     <h2>Листи на схвалення</h2>
                     <span class="ag-hint" id="limitHint"></span>
@@ -139,10 +139,10 @@
             </section>
 
             <!-- 2. Пул клієнтів -->
-            <section class="ag-card sa-panel" data-panel="pool" hidden>
+            <section class="ag-card sa-panel" data-panel="pool">
                 <div class="ag-card-head">
-                    <h2>Пул клієнтів</h2>
-                    <span class="ag-hint">Файл «Лиди_…xlsx» з аналізу митної бази. Повторне завантаження оновлює дані, етапи не скидає.</span>
+                    <h2>База компаній</h2>
+                    <span class="ag-hint">Компанії з митної бази. Знайдіть потрібних через пошук і фільтри, позначте й натисніть «Шукати контакти». Новий файл «Лиди_…xlsx» оновлює дані, етапи не скидає.</span>
                 </div>
 
                 <div class="sa-import">
@@ -199,6 +199,7 @@
                                 <th>Куди / звідки</th>
                                 <th>Вантаж</th>
                                 <th>Етап</th>
+                                <th></th>
                             </tr>
                         </thead>
                         <tbody id="poolBody"></tbody>
@@ -255,8 +256,8 @@
 
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-        <script src="sales-agent.js?v=20261216-v11"></script>
-        <script src="shell.js?v=20261221a1"></script>
+        <script src="sales-agent.js?v=20261221m1"></script>
+        <script src="shell.js?v=20261221m1"></script>
         <script src="notify.js?v=12090811"></script>
         <script src="lock.js?v=20261216-v10"></script>
     </body>

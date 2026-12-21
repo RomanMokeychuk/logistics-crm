@@ -142,7 +142,7 @@ async function loadStaff(session) {
 }
 
 async function loadDeals() {
-    const { data, error } = await sbClient.from("deals").select("*").order("number", { ascending: false });
+    const { data, error } = await window.furaAll(() => sbClient.from("deals").select("*").order("number", { ascending: false }).order("id"));
     if (error) {
         $("fwDealBoard").hidden = true;
         $("tableScrollArea").classList.remove("fw-view-hidden");
@@ -1274,6 +1274,76 @@ async function createDeal(lead = null) {
     setTimeout(() => $("dvClient")?.focus(), 100);
 }
 
+// Угода із запиту (загальний план, 14.12): deals.html?new=1&request=ID — клієнт, маршрут, вантаж,
+// обраний перевізник і ціни беруться із запиту; нічого не вводимо вдруге. Якщо угода вже є — відкриваємо її.
+async function insertTolerant(payload) {
+    const p = { ...payload };
+    for (let i = 0; i < 8; i++) {
+        const res = await sbClient.from("deals").insert([p]).select().single();
+        const m = /column ['"]?([a-z_]+)['"]? .*(does not exist|schema cache)|Could not find the '([a-z_]+)' column/i.exec(res.error?.message || "");
+        const col = m && (m[1] || m[3]);
+        if (!res.error || !col || !(col in p)) return res;
+        delete p[col]; // такої колонки ще немає в базі — створюємо без неї
+    }
+    return { data: null, error: { message: "забагато невідомих колонок" } };
+}
+
+async function createDealFromRequest(requestId) {
+    const { data: ex } = await sbClient.from("deals").select("id, number").eq("request_id", requestId).limit(1);
+    if (ex?.length) {
+        flashSaved(`Угода № ${ex[0].number} для цього запиту вже є — відкрито її`);
+        return openDealCard(ex[0].id, "auto");
+    }
+    const { data: r, error: e1 } = await sbClient.from("requests").select("*").eq("id", requestId).maybeSingle();
+    if (e1 || !r) return alert("Не вдалося відкрити запит: " + (e1?.message || "не знайдено"));
+    const o = r.chosen_offer || {};
+    const logistId = o.logist_id || r.logistician_id || (Array.isArray(r.logistician_ids) ? r.logistician_ids[0] : null);
+    const logist = logistId ? staffCache.find((x) => String(x.id) === String(logistId)) || null : null;
+    let carrier = null;
+    if (o.carrier_id) carrier = (await sbClient.from("carriers").select("id, name, edrpou, phone_1").eq("id", o.carrier_id).maybeSingle()).data;
+    let lead = null;
+    if (r.lead_id) lead = (await sbClient.from("leads").select("id, name, contract_no, contract_date").eq("id", r.lead_id).maybeSingle()).data;
+    const price = Number(String(o.price ?? "").replace(/\s/g, "").replace(",", ".")) || "";
+    const payload = {
+        deal_kind: "FTL",
+        request_id: r.id,
+        lead_id: r.lead_id || null,
+        client: lead?.name || r.client || null,
+        sales_id: r.sales_id || null,
+        sales: r.sales || null,
+        logist_id: logist?.id || logistId || null,
+        logist_name: logist?.full_name || o.logist || r.logistician || null,
+        logist_phone: logist?.phone ? cleanPhone(logist.phone) : null,
+        carrier_id: carrier?.id ? String(carrier.id) : o.carrier_id || null,
+        carrier_name: carrier?.name || o.carrier || null,
+        carrier_edrpou: carrier?.edrpou || null,
+        carrier_phone: carrier?.phone_1 ? cleanPhone(carrier.phone_1) : null,
+        load_country: r.load_country || null,
+        load_address: r.load_address || null,
+        unload_country: r.unload_country || null,
+        unload_address: r.unload_address || null,
+        cargo: [r.cargo, r.weight].filter(Boolean).join(", ") || null,
+        trailer_type: r.transport_type || null,
+        load_date_plan: o.date || r.desired_date || null,
+        border_crossing: r.border_crossing || null,
+        services: [{
+            title: "Перевезення", qty: 1,
+            in_rate: "", in_vat: "Без ПДВ", in_cur: "EUR", in_fx: "", in_pay: "",
+            out_rate: price, out_vat: "Без ПДВ", out_cur: o.currency || "EUR", out_fx: "", out_pay: "",
+            note: `Створено із запиту${r.req_no ? " № " + r.req_no : ""} — вкажіть ставку клієнта й перевірте умови`,
+        }],
+    };
+    if (lead?.contract_no) {
+        const dt = lead.contract_date ? String(lead.contract_date).slice(0, 10).split("-").reverse().join(".") : "";
+        payload.contract = `№ ${lead.contract_no}${dt ? ` від ${dt}` : ""}`;
+    }
+    const { data, error } = await insertTolerant(payload);
+    if (error) return alert("Не вдалося створити угоду: " + error.message);
+    await loadDeals();
+    openDealCard(data.id, "auto");
+    flashSaved(`Угода № ${data.number} створена із запиту${r.req_no ? " № " + r.req_no : ""}`);
+}
+
 // Дублювати: нова угода з новим номером, ті самі дані без фактичних дат і галочок
 async function duplicateDeal(d) {
     const skip = new Set(["id", "number", "created_at", "updated_at", "created_by", "load_date", "unload_date",
@@ -1616,7 +1686,7 @@ function renderInvoices(d, box) {
  *   Інші файли угоди       → сама угода (сховище deal-files)
  */
 const fileIcon = (n) => (/\.pdf$/i.test(n) ? "bxs-file-pdf" : /\.(jpe?g|png|webp|heic)$/i.test(n) ? "bx-image" : "bx-file");
-function fileListHtml(files, scope) {
+function fileListHtml(files, scope, target = {}, openPath = "") {
     const e = escapeHtml;
     if (!files.length) return `<div class="dv-sub dv-nofiles">Файлів ще немає</div>`;
     return files
@@ -1625,8 +1695,9 @@ function fileListHtml(files, scope) {
             <a href="#" data-fopen="${scope}:${i}" title="Відкрити">${e(f.name)}</a>
             ${f.kind ? `<span class="dv-file-kind">${e(f.kind)}</span>` : ""}
             <span class="dv-sub">${f.uploaded_at ? fmtDate(String(f.uploaded_at).slice(0, 10)) : ""}${f.by ? ` · ${e(f.by)}` : ""}</span>
+            ${window.furaDocs?.readable(f.name) ? `<button type="button" class="dr-btn ${f.ocr ? "done" : ""}" data-fread="${scope}:${i}" title="${f.ocr ? "Показати, що прочитано" : "Прочитати документ і порівняти з угодою"}"><i class="bx ${f.ocr ? "bx-check" : "bx-scan"}"></i> ${f.ocr ? "Зчитано" : "Зчитати"}</button>` : ""}
             <button type="button" class="btn-icon" data-fdel="${scope}:${i}" title="Видалити файл"><i class="bx bx-trash"></i></button>
-        </div>`)
+        </div>${f.ocr && f.path === openPath ? window.furaDocs.panelHtml(f, target, scope, COUNTRIES) : ""}`)
         .join("");
 }
 async function uploadTo(bucket, prefix, fileList) {
@@ -1662,6 +1733,9 @@ async function openStored(f, fallbackBucket) {
 
 async function renderFilesTab(d, box) {
     const e = escapeHtml;
+    // блок вкладки той самий при кожному поверненні — знімаємо старі обробники, інакше дія виконається двічі
+    box._filesOff?.abort();
+    const { signal } = (box._filesOff = new AbortController());
     box.innerHTML = `<div class="dv-dev"><i class="bx bx-loader-alt bx-spin"></i> Завантажую файли…</div>`;
     const [lr, cr] = await Promise.all([
         d.lead_id ? sbClient.from("leads").select("id, name, contract_no, contract_date, contract_files").eq("id", d.lead_id).maybeSingle() : { data: null },
@@ -1681,7 +1755,7 @@ async function renderFilesTab(d, box) {
                 <div class="dv-field"><div class="dv-label">Дата договору</div><input type="date" class="dv-in" data-cf="${scope}:contract_date" value="${e(String(rec?.contract_date || "").slice(0, 10))}" /></div>
                 <div></div>
             </div>
-            <div class="dv-files" data-flist="${scope}">${fileListHtml(list(rec), scope)}</div>
+            <div class="dv-files" data-flist="${scope}">${fileListHtml(list(rec), scope, rec || {})}</div>
             <label class="dv-upload"><i class="bx bx-upload"></i> Додати підписаний договір (PDF / фото)
                 <input type="file" multiple hidden data-fup="${scope}" accept=".pdf,image/*,.doc,.docx" /></label>`}
         </div>`;
@@ -1693,7 +1767,7 @@ async function renderFilesTab(d, box) {
                 : party("Договір з перевізником", carrier, carrier, "carrier", `<a href="#" data-carrier-card="${e(d.carrier_id)}">${e(carrier?.name || d.carrier_name || "")}</a>`, "Спершу оберіть перевізника зліва.")}
         </div>
         <div class="dv-block-title">Файли угоди</div>
-        <div class="dv-files" data-flist="deal">${fileListHtml(dealFiles, "deal")}</div>
+        <div class="dv-files" data-flist="deal">${fileListHtml(dealFiles, "deal", d)}</div>
         <div class="dv-upload-row">
             <select class="dv-in" id="dvFileKind">${FILE_KINDS.map((k) => `<option>${k}</option>`).join("")}</select>
             <label class="dv-upload"><i class="bx bx-upload"></i> Додати файл
@@ -1707,13 +1781,15 @@ async function renderFilesTab(d, box) {
     const recOf = (scope) => (scope === "lead" ? lead : scope === "carrier" ? carrier : null);
     const tableOf = (scope) => (scope === "lead" ? "leads" : "carriers");
     const filesOf = (scope) => (scope === "deal" ? dealFiles : list(recOf(scope)));
+    let openPath = ""; // файл, у якого розгорнуто прочитане
     const repaint = (scope) => {
         const el = box.querySelector(`[data-flist="${scope}"]`);
-        if (el) el.innerHTML = fileListHtml(filesOf(scope), scope);
+        if (el) el.innerHTML = fileListHtml(filesOf(scope), scope, recOf(scope) || d, openPath);
     };
     const saveFiles = async (scope, next) => {
         if (scope === "deal") {
-            if (await saveDeal(d, { files: next })) dealFiles.splice(0, dealFiles.length, ...next);
+            if (!(await saveDeal(d, { files: next }))) return repaint(scope);
+            dealFiles.splice(0, dealFiles.length, ...next);
         } else {
             const rec = recOf(scope);
             const { error } = await sbClient.from(tableOf(scope)).update({ contract_files: next }).eq("id", rec.id);
@@ -1721,22 +1797,57 @@ async function renderFilesTab(d, box) {
             rec.contract_files = next;
         }
         repaint(scope);
+        return true;
     };
     // № і дата договору → у картку контрагента і в угоду (текстом «№ 206 від 21.10.2026»)
-    box.querySelectorAll("[data-cf]").forEach((el) =>
-        el.addEventListener("change", async () => {
-            const [scope, field] = el.dataset.cf.split(":");
+    const saveContract = async (scope, patch) => {
             const rec = recOf(scope);
-            const v = el.value.trim() || null;
-            const { error } = await sbClient.from(tableOf(scope)).update({ [field]: v }).eq("id", rec.id);
+            const { error } = await sbClient.from(tableOf(scope)).update(patch).eq("id", rec.id);
             if (error) return alert("Не вдалося зберегти: " + error.message);
-            rec[field] = v;
+            Object.assign(rec, patch);
             const txt = rec.contract_no ? `№ ${rec.contract_no}${rec.contract_date ? ` від ${fmtDate(rec.contract_date)}` : ""}` : null;
             await saveDeal(d, { [scope === "lead" ? "contract" : "carrier_contract"]: txt });
             const side = detailView.querySelector(`.dv-side [data-f="${scope === "lead" ? "contract" : "carrier_contract"}"]`);
             if (side) side.value = txt || "";
+            return true;
+    };
+    box.querySelectorAll("[data-cf]").forEach((el) =>
+        el.addEventListener("change", () => {
+            const [scope, field] = el.dataset.cf.split(":");
+            saveContract(scope, { [field]: el.value.trim() || null });
         }),
     );
+    // Читання документа: скан → поля → людина відмічає, що внести
+    const readFile = async (scope, f, btn, paid = false) => {
+        if (btn.disabled) return;
+        if (paid && !confirm("Прочитати через Claude? Це точніше для рукопису й печаток, але витрачає кошти Claude API.")) return;
+        btn.disabled = true;
+        const say = (t) => { btn.innerHTML = `<i class="bx bx-loader-alt bx-spin"></i> ${escapeHtml(t)}`; };
+        say("Читаю…");
+        try {
+            const ocr = await window.furaDocs.read(sbClient, f, scope === "lead" ? CLIENT_BUCKET : DEAL_BUCKET, currentStaff?.full_name, { paid, say });
+            if (signal.aborted || !filesOf(scope).some((x) => x.path === f.path)) return;
+            openPath = f.path;
+            await saveFiles(scope, filesOf(scope).map((x) => (x.path === f.path ? { ...x, ocr } : x)));
+            ["lead", "carrier", "deal"].forEach(repaint); // розгорнутим лишається тільки цей файл
+        } catch (err) {
+            if (signal.aborted) return;
+            repaint(scope);
+            alert(`«${f.name}»: ${err.message}`);
+        }
+    };
+    const applyDoc = async (scope, f, panel, btn) => {
+        const { patch, kind } = window.furaDocs.picked(panel, f, recOf(scope) || d, scope, COUNTRIES);
+        if (!Object.keys(patch).length && !kind) return alert("Відмітьте, що внести.");
+        btn.disabled = true;
+        const next = filesOf(scope).map((x) => (x.path === f.path ? { ...x, ...(kind ? { kind } : {}) } : x));
+        if (scope === "deal") {
+            if (await saveDeal(d, { ...patch, ...(kind ? { files: next } : {}) })) if (kind) dealFiles.splice(0, dealFiles.length, ...next);
+        } else if (await saveContract(scope, patch)) {
+            Object.entries(patch).forEach(([k, v]) => { const el = box.querySelector(`[data-cf="${scope}:${k}"]`); if (el) el.value = v; });
+        }
+        repaint(scope);
+    };
     const doUpload = async (scope, fl) => {
         if (!fl.length) return;
         const target = box.querySelector(`[data-flist="${scope}"]`);
@@ -1748,15 +1859,32 @@ async function renderFilesTab(d, box) {
         else repaint(scope);
     };
     box.querySelectorAll("[data-fup]").forEach((inp) => inp.addEventListener("change", () => doUpload(inp.dataset.fup, [...inp.files]).then(() => (inp.value = ""))));
-    box.addEventListener("dragover", (ev) => ev.preventDefault());
+    box.addEventListener("dragover", (ev) => ev.preventDefault(), { signal });
     box.addEventListener("drop", (ev) => {
         ev.preventDefault();
         const scope = ev.target.closest(".dv-party")?.querySelector("[data-fup]")?.dataset.fup || "deal";
         doUpload(scope, [...(ev.dataTransfer?.files || [])]);
-    });
+    }, { signal });
     box.addEventListener("click", async (ev) => {
         const o = ev.target.closest("[data-fopen]");
         const del = ev.target.closest("[data-fdel]");
+        const rd = ev.target.closest("[data-fread]");
+        const panel = ev.target.closest("[data-drpanel]");
+        if (rd) {
+            const [scope, i] = rd.dataset.fread.split(":");
+            const f = filesOf(scope)[Number(i)];
+            if (!f.ocr) return readFile(scope, f, rd);
+            openPath = openPath === f.path ? "" : f.path;
+            ["lead", "carrier", "deal"].forEach(repaint);
+        }
+        if (panel) {
+            const scope = panel.closest("[data-flist]").dataset.flist;
+            const f = filesOf(scope).find((x) => x.path === panel.dataset.drpanel);
+            const apply = ev.target.closest("[data-drapply]"), again = ev.target.closest("[data-dragain]"), paid = ev.target.closest("[data-drpaid]");
+            if (apply) return applyDoc(scope, f, panel, apply);
+            if (again) return readFile(scope, f, again);
+            if (paid) return readFile(scope, f, paid, true);
+        }
         if (o) {
             ev.preventDefault();
             const [scope, i] = o.dataset.fopen.split(":");
@@ -1769,7 +1897,7 @@ async function renderFilesTab(d, box) {
             await sbClient.storage.from(f.bucket || (scope === "lead" ? CLIENT_BUCKET : DEAL_BUCKET)).remove([f.path]);
             await saveFiles(scope, filesOf(scope).filter((_, k) => k !== Number(i)));
         }
-    });
+    }, { signal });
     $("dvNotesSave").addEventListener("click", async () => {
         const notes = $("dvNotes").value.trim() || null;
         const ok = await saveDeal(d, { notes });
@@ -2057,7 +2185,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     const params = new URLSearchParams(location.search);
     if (params.get("new") === "1") {
         const leadId = params.get("lead");
-        if (leadId) {
+        const reqId = params.get("request");
+        if (reqId) createDealFromRequest(reqId);
+        else if (leadId) {
             sbClient.from("leads").select("*").eq("id", leadId).maybeSingle().then(({ data }) => createDeal(data || null));
         } else createDeal();
         // Нова угода відкриється на місці цього запису історії — «назад» поверне туди, звідки прийшли

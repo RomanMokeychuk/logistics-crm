@@ -1075,6 +1075,8 @@
     });
 
     // Те саме ядро підбору — для «↩ Зворотні» (return-hints.js): підказки по всіх запитах логіста
-    const lib = { EXITS, TRANSIT, tripForecast, tripPlan, paramsOf, loadTrucks, loadContext, rank, parseWhen, normPlate, cpKey, cpShort, keyCode, nice, fmtDay, fmtDT, firstName, greet, phoneD, isUA };
+    const lib = { EXITS, TRANSIT, tripForecast, tripPlan, paramsOf, loadTrucks, loadContext, rank, parseWhen, normPlate, cpKey, cpShort, keyCode, nice, fmtDay, fmtDT, firstName, greet, phoneD, isUA,
+        // для «Підібрати» (pick.js)
+        canon, COORD, BODY, distKm, dayStart, simple, offerText, personalize, BAD_OUTCOMES };
     window.furaQueueMatch = { buttonHtml, open, lib, _test: { paramsOf, rank, parseWhen, normPlate, cpKey } };
 })();

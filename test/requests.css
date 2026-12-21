@@ -1381,3 +1381,16 @@ button.btn-match { margin-left: 0; cursor: pointer; font: inherit; font-size: 13
 .rq-duo > * { margin: 0 !important; min-width: 0; }
 .rq-duo:empty { display: none; }
 @media (max-width: 640px) { .rq-duo { grid-template-columns: 1fr; } }
+
+/* «Створити угоду» із запиту (загальний план, 14.12) */
+.rq-deal-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(201, 162, 75, 0.55); background: rgba(233, 210, 154, 0.18); }
+.rq-deal-bar.has-deal { border-color: rgba(20, 108, 58, 0.35); background: rgba(20, 108, 58, 0.06); }
+.rq-deal-note { font-size: 13px; opacity: 0.85; }
+.rq-deal-btn { white-space: nowrap; text-decoration: none; }
+
+/* Найкращі ставки у вікні відповіді (загальний план, 14.12) */
+.ans-best { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(201, 162, 75, 0.55); background: rgba(233, 210, 154, 0.16); }
+.ans-best[hidden] { display: none; }
+.ans-best-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-weight: 700; font-size: 13.5px; }
+.ans-best-list { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: 13px; }
+.ans-best-item small { opacity: 0.6; margin-left: 2px; }

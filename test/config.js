@@ -34,7 +34,7 @@ window.FURA_CFG = {
     const KEY = "fura_test_theme", CSS = "fura-dark.css?v=20261217d2";
     const mq = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
     const mode = () => { try { return localStorage.getItem(KEY) || "light"; } catch (e) { return "light"; } };
-    const resolve = (m) => (m === "system" ? (mq && mq.matches ? "dark" : "light") : m === "dark" ? "dark" : "light");
+    const resolve = (m) => (m === "system" ? (mq && mq.matches ? "dark" : "light") : m === "dark" ? "dark" : m === "karpaty" ? "karpaty" : "light"); // «Карпати» — світла основа + скло на пейзажі (fura-v12.css)
     function ensureCss(sync) {
         if (document.getElementById("furaDarkCss")) return;
         if (sync && document.readyState === "loading") {
@@ -80,6 +80,20 @@ window.FURA_CFG = {
     if (mq && mq.addEventListener) mq.addEventListener("change", () => { if (mode() === "system") apply(false); });
     apply(true);
 })();
+
+/* Усі рядки таблиці порціями по 1000: Supabase за один раз віддає не більше 1000 рядків,
+ * тож без цього після 1000 запитів чи угод старіші мовчки зникали зі списків і підсумків.
+ * build — функція, що щоразу будує новий запит (з order). Повертає { data, error }, як звичайний запит. */
+window.furaAll = async function (build, size = 1000) {
+    let all = [];
+    for (let from = 0; from < 300000; from += size) {
+        const { data, error } = await build().range(from, from + size - 1);
+        if (error) return { data: all.length ? all : null, error };
+        all = all.concat(data || []);
+        if (!data || data.length < size) break;
+    }
+    return { data: all, error: null };
+};
 
 /* Пауза у фоні: коли вкладка схована, періодичні перевірки (setInterval) виконуються не частіше
  * ніж раз на 5 хв — менше навантаження на базу, а сповіщення про пошту все одно приходять. */

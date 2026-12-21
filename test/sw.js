@@ -1,7 +1,7 @@
 /* FURA — фоновий помічник браузера: сповіщення + кеш файлів із версією (?v=…).
  * Сторінки (HTML) і дані завжди свіжі з мережі; кешуються лише JS/CSS/картинки з номером версії —
  * при оновленні номер змінюється, і береться новий файл. */
-const STATIC = "fura-test-static-v2";
+const STATIC = "fura-test-static-v3";
 self.addEventListener("fetch", (e) => {
     const req = e.request;
     if (req.method !== "GET") return;

@@ -336,13 +336,14 @@ async function loadStaff(session) {
 async function loadLeads() {
     // leads_dir — усі ліди, але контакти чужих клієнтів приховані (leads_access.sql); якщо ще немає — звичайна таблиця
     let [{ data, error }, { data: reqs }] = await Promise.all([
-        sbClient
+        window.furaAll(() => sbClient
             .from("leads_dir")
             .select("*")
-            .order("created_at", { ascending: false }),
-        sbClient.from("requests").select("lead_id, status"),
+            .order("created_at", { ascending: false })
+            .order("id")),
+        window.furaAll(() => sbClient.from("requests").select("lead_id, status").order("id")),
     ]);
-    if (error) ({ data, error } = await sbClient.from("leads").select("*").order("created_at", { ascending: false }));
+    if (error) ({ data, error } = await window.furaAll(() => sbClient.from("leads").select("*").order("created_at", { ascending: false }).order("id")));
 
     if (error) {
         tableBody.innerHTML = `<tr><td colspan="11" class="empty-row">Помилка завантаження: ${escapeHtml(error.message)}<br>Можливо, ще не виконано leads.sql у Supabase.</td></tr>`;
@@ -1131,7 +1132,24 @@ document.addEventListener("DOMContentLoaded", async () => {
             }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class"] });
         }
     }
-    if (params.get("new") === "1") openLeadModal();
+    if (params.get("new") === "1") {
+        openLeadModal();
+        // Передзаповнення з «Пошуку клієнтів» (pf_*): назва, ЄДРПОУ, контакти, вантаж, напрямок
+        if (params.get("pf_name")) {
+            const pf = (k) => params.get("pf_" + k) || "";
+            setVal("lead_name", pf("name"));
+            setVal("lead_edrpou", pf("edrpou"));
+            setVal("lead_source", pf("source"));
+            setVal("lead_contact_person", pf("person"));
+            setVal("lead_email", pf("email"));
+            setVal("lead_phone", pf("phone"));
+            setVal("lead_cargo", pf("cargo"));
+            setVal("lead_directions", pf("dir"));
+            setVal("lead_notes", pf("notes"));
+            if (pf("trade")) document.querySelectorAll("input[name='lead_trade']").forEach((c) => (c.checked = c.value === pf("trade")));
+            updateFormProgress();
+        }
+    }
     if (params.get("today") === "1") {
         todayOnly.checked = true;
         if (

@@ -249,31 +249,34 @@
         }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
     })();
 
+    // Меню за ролями (загальний план): кожна роль бачить лише своє; керівник, адмін і розробник — усе.
+    const BOSS = ["head", "admin", "dev"];
     const MENU = [
         {
             group: "Робота",
             items: [
                 { href: "home.html", icon: "bx-home-alt", label: "Мої справи" },
                 { href: "reports.html", icon: "bx-bar-chart-alt-2", label: "Підсумки" },
-                { href: "rop.html", icon: "bx-crown", label: "РОП", only: ["head", "admin"] },
-                { href: "dispatch.html", icon: "bx-bolt-circle", label: "Автопідбір", only: ["head", "admin", "logist"] },
+                { href: "rop.html", icon: "bx-crown", label: "РОП", only: ["head", "admin", "dev"] },
+                { href: "dispatch.html", icon: "bx-bolt-circle", label: "Автопідбір", only: BOSS },
                 { href: "requests.html", icon: "bx-list-ul", label: "Запити" },
-                { href: "notebook.html", icon: "bx-notepad", label: "Блокнот" },
+                { href: "notebook.html", icon: "bx-notepad", label: "Блокнот", only: ["logist", ...BOSS] },
                 { href: "deals.html", icon: "bx-file", label: "Угоди" },
                 // «Контейнери» — лише в меню контейнерного відділу (CONT_MENU); в авто-відділі не потрібні (17.12)
                 // «Ринок» (17.12) — один пункт замість Черги, Радару й Ларді; перемикач розділів — угорі сторінки
-                { href: "echerha.html", icon: "bx-line-chart", label: "Ринок", group: "market" },
+                { href: "echerha.html", icon: "bx-line-chart", label: "Ринок", group: "market", only: ["logist", ...BOSS] },
                 { href: "mail.html", icon: "bx-mail-send", label: "Пошта" },
-                // { href: "sales-agent.html", icon: "bx-envelope", label: "AI-продажі" },  // сховано з меню до підключення (аудит, 13.12)
+                // «Пошук клієнтів» (колишні «AI-продажі») — тепер у групі «База» для Sales
                 // { href: "comms.html", icon: "bx-chat", label: "Переписка", only: ["head", "admin"] }, // поки канали не підключено — лише керівнику; потім прибрати only  // сховано з меню до підключення (аудит, 13.12)
             ],
         },
         {
             group: "Довідники",
             items: [
-                { href: "clients.html", icon: "bx-buildings", label: "Клієнти", only: ["sales", "head", "admin"] },
-                { href: "leads.html", icon: "bx-briefcase-alt-2", label: "Ліди", only: ["sales", "head", "admin"] },
-                { href: "carriers.html", icon: "bx-group", label: "Перевізники" },
+                { href: "clients.html", icon: "bx-buildings", label: "Клієнти", only: ["sales", ...BOSS] },
+                { href: "leads.html", icon: "bx-briefcase-alt-2", label: "Ліди", only: ["sales", ...BOSS] },
+                { href: "sales-agent.html", icon: "bx-search-alt", label: "Пошук клієнтів", only: ["sales", ...BOSS] },
+                { href: "carriers.html", icon: "bx-group", label: "Перевізники", only: ["logist", ...BOSS] },
             ],
         },
         {
@@ -403,7 +406,7 @@
         const byKey = key => items.find(it => (it.href || it.key) === key);
         const grouped = [
             ["Робота", ["home.html","requests.html","notebook.html","deals.html","mail.html","containers.html"]],
-            ["База", ["leads.html","clients.html","carriers.html"]],
+            ["База", ["leads.html","clients.html","sales-agent.html","carriers.html"]],
             ["Ринок", ["echerha.html","dispatch.html"]],
             ["Аналітика", ["reports.html","rop.html"]],
         ].map(([group, keys]) => ({group, items:keys.map(byKey).filter(Boolean)}));
@@ -431,7 +434,7 @@
                         const cur = subs.find((m) => m.href === page);
                         if (cur) activeLabel = cur.label;
                         const hidden = subs.map((m) => `<a href="${m.href}" class="fura-nav-item fura-nav-groupsub" style="display:none !important"${m.only ? ` data-only="${m.only.join(",")}" hidden` : ""} tabindex="-1" aria-hidden="true"><i class="bx ${m.icon}"></i><span>${m.label}</span></a>`).join("");
-                        return `<a href="${it.href}" class="fura-nav-item${cur ? " active" : ""}" data-group="${it.group}" title="${it.label}: Черга, Радар, Ларді"><i class="bx ${it.icon}"></i><span>${it.label}</span></a>${hidden}`;
+                        return `<a href="${it.href}" class="fura-nav-item${cur ? " active" : ""}" data-group="${it.group}"${it.only ? ` data-only="${it.only.join(",")}" hidden` : ""} title="${it.label}: Черга, Радар, Ларді"><i class="bx ${it.icon}"></i><span>${it.label}</span></a>${hidden}`;
                     }
                     const active = it.href === page;
                     if (active) activeLabel = it.label;
@@ -552,6 +555,7 @@
                 <button type="button" data-theme-set="light" role="radio" title="Світла тема"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
                 <button type="button" data-theme-set="system" role="radio" title="Як у системі (macOS)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
                 <button type="button" data-theme-set="dark" role="radio" title="Темна тема"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+                <button type="button" data-theme-set="karpaty" role="radio" title="Тема «Карпати» — скло на пейзажі"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19l6-9 4 5 3-4 5 8z"/><circle cx="17" cy="6" r="2"/></svg></button>
             </div>
             <div class="fura-date" title="${esc(dateText)}" aria-label="${esc(dateText)}"><i class="bx bx-calendar"></i> ${esc(dateText)}</div>`;
         main.prepend(bar);
@@ -748,6 +752,10 @@
         box.querySelector(".fura-user-roles").textContent = roles.map((r) => ROLE_LABELS[r] || r).join(" · ") || "—";
         document.querySelectorAll(".fura-nav-item[data-only], .fura-market-item[data-only]").forEach((a) => {
             a.hidden = !a.dataset.only.split(",").some((r) => roles.includes(r));
+        });
+        // група, де для цієї ролі не лишилось жодного пункту, — ховаємо (без зайвої лінії-розділювача)
+        document.querySelectorAll(".fura-nav-group").forEach((g) => {
+            g.hidden = !g.querySelector(".fura-nav-item:not([hidden]):not(.fura-nav-groupsub)");
         });
         const sw = document.querySelector(".fura-dept-sw");
         if (sw) sw.hidden = !canSwitchDept(roles);
@@ -1039,7 +1047,7 @@
             addScript("global-search.js?v=202612010915");
             // Фурик (персонаж внизу справа) вимкнено на прохання — furik.js не завантажуємо
             // «Зараз у FURA» — хто з колег онлайн (presence.js)
-            addScript("presence.js?v=20261216-v10");
+            addScript("presence.js?v=20261221m1");
             // Сповіщення: обрана (★) машина з «Черги» пройшла кордон (watch-notify.js)
             addScript("watch-notify.js?v=202610251500");
             // Нові листи на пошті → сповіщення (mail-watch.js)

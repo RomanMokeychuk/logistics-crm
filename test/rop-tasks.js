@@ -17,7 +17,7 @@
         payment_late: "Немає оплати",
         low_profit: "Низький профіт",
         deal_late: "Запізнення завантаження",
-        draft_wait: "Листи AI-продажів",
+        draft_wait: "Листи з «Пошуку клієнтів»",
         reply_waiting: "Клієнт відповів",
         assign_lead: "Лід без відповідального",
         client_unanswered: "Клієнт чекає відповіді",
