@@ -148,3 +148,14 @@ window.furaAll = async function (build, size = 1000) {
     window.addEventListener("unhandledrejection", (e) => report(e.reason?.message || e.reason, "promise"));
     window.furaReportError = report;
 })();
+
+/* Миттєве відкриття сторінок: останній завантажений список зберігається в пам'яті ЦІЄЇ вкладки браузера
+ * (sessionStorage — зникає, коли вкладку закрили; при виході з CRM чиститься). Сторінка спершу малює його
+ * одразу, а свіжі дані з бази підставляє, щойно вони прийдуть. */
+window.furaCache = {
+    get(k) { try { const v = sessionStorage.getItem("fc:" + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } },
+    set(k, v) { try { sessionStorage.setItem("fc:" + k, JSON.stringify(v)); } catch (e) { try { sessionStorage.removeItem("fc:" + k); } catch (_) { /* */ } } },
+    clear() { try { Object.keys(sessionStorage).filter((k) => k.startsWith("fc:")).forEach((k) => sessionStorage.removeItem(k)); } catch (e) { /* */ } },
+};
+// сторінка входу — новий вхід: старі збережені списки прибираємо
+if (/\/login\.html$/.test(location.pathname)) window.furaCache.clear();

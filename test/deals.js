@@ -142,7 +142,19 @@ async function loadStaff(session) {
 }
 
 async function loadDeals() {
-    const { data, error } = await window.furaAll(() => sbClient.from("deals").select("*").order("number", { ascending: false }).order("id"));
+    // миттєво — з пам'яті вкладки (якщо вже відкривали), далі — свіже з бази
+    const cached = window.furaCache?.get("deals");
+    if (cached && !dealsCache.length) {
+        dealsCache = cached.deals || [];
+        tripByDeal = new Map((cached.trips || []).map((t) => [String(t.deal_id), t]));
+        renderTabs();
+        renderDeals();
+    }
+    // угоди й рейси — одночасно, а не по черзі
+    const [{ data, error }, { data: trs }] = await Promise.all([
+        window.furaAll(() => sbClient.from("deals").select("*").order("number", { ascending: false }).order("id")),
+        sbClient.from("trips").select("id, deal_id, trip_no, status, created_at").not("deal_id", "is", null).order("created_at", { ascending: true }),
+    ]);
     if (error) {
         $("fwDealBoard").hidden = true;
         $("tableScrollArea").classList.remove("fw-view-hidden");
@@ -151,12 +163,8 @@ async function loadDeals() {
     }
     dealsCache = data || [];
     // Рейс кожної угоди — для позначки «Трекінг» у таблиці
-    const { data: trs } = await sbClient
-        .from("trips")
-        .select("id, deal_id, trip_no, status, created_at")
-        .not("deal_id", "is", null)
-        .order("created_at", { ascending: true });
     tripByDeal = new Map((trs || []).map((t) => [String(t.deal_id), t]));
+    window.furaCache?.set("deals", { deals: dealsCache, trips: trs || [] });
     renderTabs();
     renderDeals();
 }

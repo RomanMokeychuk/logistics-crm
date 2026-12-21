@@ -851,11 +851,17 @@ async function loadRequestsDelta() {
 async function loadRequests(opts = {}) {
     restoreReqView();
     const canDelta = reqRaw && reqMaxUpd && Date.now() - reqFullAt < 10 * 60 * 1000;
+    // перше відкриття в цій вкладці браузера — одразу показуємо збережений список, потім свіжий
+    if (!reqRaw && !requestsCache.length) {
+        const cached = window.furaCache?.get("requests");
+        if (cached?.length) { requestsCache = byDept(cached); renderRequests(); }
+    }
     if (canDelta) {
         const changed = await loadRequestsDelta().catch(() => false);
         if (changed !== false) {
             if (changed || opts.render || ++reqTick % 5 === 0) {
                 const list = [...reqRaw.values()].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)) || (a.id > b.id ? 1 : -1));
+                if (changed) window.furaCache?.set("requests", list);
                 requestsCache = byDept(list);
                 renderRequests();
             }
@@ -881,6 +887,7 @@ async function loadRequests(opts = {}) {
         reqFullAt = Date.now();
     }
     requestsCache = byDept(rows);
+    window.furaCache?.set("requests", rows);
     renderRequests();
 }
 

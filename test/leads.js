@@ -334,6 +334,14 @@ async function loadStaff(session) {
 }
 
 async function loadLeads() {
+    const cached = window.furaCache?.get("leads");
+    if (cached && !leadsCache.length) {
+        requestsByLead = new Map(cached.byLead || []);
+        leadsCache = cached.leads || [];
+        fillCountryFilter();
+        renderTabs();
+        renderLeads();
+    }
     // leads_dir — усі ліди, але контакти чужих клієнтів приховані (leads_access.sql); якщо ще немає — звичайна таблиця
     let [{ data, error }, { data: reqs }] = await Promise.all([
         window.furaAll(() => sbClient
@@ -366,6 +374,7 @@ async function loadLeads() {
     });
 
     leadsCache = data || [];
+    window.furaCache?.set("leads", { leads: leadsCache, byLead: [...requestsByLead] });
     fillCountryFilter();
     renderTabs();
     renderLeads();
