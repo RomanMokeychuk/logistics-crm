@@ -139,3 +139,7 @@ html[data-theme="dark"] .fw-skeleton .sk-card { background: rgba(255, 255, 255, 
 @media (prefers-reduced-motion: reduce) { .fw-skeleton i { animation: none; } }
 /* стара підказка «Завантаження…» більше не потрібна — є скелет */
 body.fw-workspace-host .fw-live-status:empty { display: none; }
+
+/* Контакти в картках: номер і кнопки зв'язку переносяться, а не вилазять за край картки */
+html:root:not(#_p1):not(#_p2) body .fura-tiles tbody td :is(div, span):has(> .fm-num) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; max-width: 100%; }
+html:root:not(#_p1):not(#_p2) body .fura-tiles tbody td a[href^="mailto:"] { overflow-wrap: anywhere; }
