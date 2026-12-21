@@ -9,6 +9,7 @@
  *   2. Оцінка перевізника: досвід на напрямку (митні дані), угоди з   *
  *      нами, відповіді на запити, ціна, відгуки. Приховані з підбору  *
  *      й «не працює / шахрай» — не показуємо.                          *
+ *   Показуємо всіх, хто підходить (без обмеження в 10), найкращі зверху.
  *   3. Нижче — ті, хто возить цей напрямок за митною історією, але    *
  *      зараз не в «Черзі» (може стояти вдома без вантажу).            *
  * «Запросити ставку» — перевізник іде в мій Блокнот під цей запит    *
@@ -23,7 +24,6 @@
     const DAY = 86400000;
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[c]);
     const L = () => window.furaQueueMatch?.lib;
-    const TOP = 10, MORE = 10;
 
     /* ---------- Напрямок запиту ---------- */
     function laneOf(r) {
@@ -77,7 +77,7 @@
         const trucks = [...queue.rows, ...passed.rows].filter((t) => { const k = lib.normPlate(t.tractor); if (!k || seen.has(k)) return false; seen.add(k); return true; });
         const laneMap = new Map();
         laneRoutes.rows.forEach((x) => { const k = lib.keyCode(x.edrpou); laneMap.set(k, (laneMap.get(k) || 0) + (x.records || 0)); });
-        const codes = [...new Set([...trucks.map((t) => lib.keyCode(t.edrpou)), ...[...laneMap.keys()].slice(0, 400)].filter(Boolean))];
+        const codes = [...new Set([...trucks.map((t) => lib.keyCode(t.edrpou)), ...laneMap.keys()].filter(Boolean))];
         status(`Машин: ${trucks.length}. Читаю митні дані й картки ${codes.length} перевізників…`);
         const F = forms(codes);
         const [routes, carriers] = await Promise.all([
@@ -324,15 +324,15 @@
     function render() {
         const { res, D, lane } = cur;
         const lib = L();
-        const top = res.radar.slice(0, TOP), hist = res.history.slice(0, MORE);
+        const top = res.radar, hist = res.history; // усі, без обмеження — найкращі зверху
         const stale = D.sync?.synced_at && Date.now() - new Date(D.sync.synced_at) > 6 * 3600000;
         overlay.querySelector("#pkBody").innerHTML = `
             ${stale ? `<div class="pk-warn">⚠ «Черга» не оновлювалась з ${lib.fmtDT(new Date(D.sync.synced_at))} — дати можуть бути неточні.</div>` : ""}
-            <div class="pk-sec"><b>Будуть вільні під цей запит</b> <small>прогноз Радара · ${res.radar.length} перевізників${res.radar.length > TOP ? `, показую ${TOP}` : ""}</small></div>
+            <div class="pk-sec"><b>Будуть вільні під цей запит</b> <small>прогноз Радара · ${res.radar.length} перевізників, найкращі зверху</small></div>
             ${top.length ? top.map((x, i) => row(x, i)).join("") : `<div class="pk-empty">Радар не бачить машин, які встигнуть до дати завантаження. ${lane.dir === "Імпорт" ? "Спробуйте ширші дати або перевізників з історії нижче." : "Перевізники з історії — нижче."}</div>`}
-            <div class="pk-sec"><b>Возять цей напрямок</b> <small>митна історія, зараз не в «Черзі» — може стояти вдома без вантажу · ${res.history.length}${res.history.length > MORE ? `, показую ${MORE}` : ""}</small></div>
+            <div class="pk-sec"><b>Возять цей напрямок</b> <small>митна історія, зараз не в «Черзі» — може стояти вдома без вантажу · ${res.history.length}</small></div>
             ${hist.length ? hist.map((x, i) => row(x, i)).join("") : `<div class="pk-empty">Немає перевізників з митною історією на цьому напрямку.</div>`}
-            ${res.hidden.length ? `<details class="pk-hidden"><summary>Не показано: ${res.hidden.length}</summary>${res.hidden.slice(0, 30).map((h) => `<div>${esc(h.name)} — ${esc(h.why)}</div>`).join("")}</details>` : ""}
+            ${res.hidden.length ? `<details class="pk-hidden"><summary>Не показано: ${res.hidden.length}</summary>${res.hidden.map((h) => `<div>${esc(h.name)} — ${esc(h.why)}</div>`).join("")}</details>` : ""}
             <div class="pk-note">Машин переглянуто: ${D.trucks.length}${D.cut ? " (не всі — дуже багато, обрізано)" : ""} · ${Math.round(cur.ms / 100) / 10} с. Прогноз — як на «Радарі»: ~500 км на добу, 2 робочі дні на розвантаження, вихідні, кордони поза ЄС.</div>`;
     }
 
