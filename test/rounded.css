@@ -1,0 +1,49 @@
+/* =================================================================== *
+ * FURA ТЕСТ — «усе закруглене»: жодних гострих кутів.                   *
+ * Підключається останнім. Шкала: дрібне 10px · картки 16–22px · мітки — *
+ * «пігулки» (повністю округлі краї). Знайдено обходом усіх сторінок:    *
+ * усе з фоном/рамкою і кутом менше 9px.                                 *
+ * =================================================================== */
+:root { --fura-r-xs: 8px; --fura-r-sm: 10px; --fura-r-md: 14px; --fura-r-lg: 20px; }
+
+/* Кнопки й поля, де ніхто не задав кут (нульова вага — не перебиває задане дизайном) */
+:where(button, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea, .btn) { border-radius: var(--fura-r-sm); }
+
+/* Мітки, чипи, теги, прапорці країн — «пігулки» */
+.nb-tag, .cc-chip, .badge-country, .ag-chip, .eq-body, code, .client-code { border-radius: 999px !important; }
+
+/* Дрібні кнопки та аватарки */
+.nb-cp, .nb-ansbtn, .nb-rbtn, .filter-icon, .pager-btn, i.bx.bx-filter-alt, .fw-worktab-close { border-radius: var(--fura-r-sm) !important; }
+.nb-ava { border-radius: 12px !important; }
+
+/* Смужки графіків і прогресу — заокруглені на обох кінцях */
+.hbar-track, .hbar-fill { border-radius: 999px !important; }
+.dc-bar { border-radius: 8px 8px 3px 3px !important; }
+.dc-col { border-radius: var(--fura-r-xs); }
+progress { border-radius: 999px; overflow: hidden; }
+progress::-webkit-progress-bar { border-radius: 999px; }
+progress::-webkit-progress-value { border-radius: 999px; }
+
+/* Область вкладок робочого простору — заокруглена з усіх боків */
+body.fw-workspace-host .fw-live-stage { border-radius: var(--fura-r-md) !important; }
+
+/* Таблиці: рядки з м'якими краями (тло рядка, підсвітка при наведенні, червона смужка «прострочено»).
+ * separate + spacing 0 — виглядає так само, але дозволяє заокруглити крайні клітинки. */
+.table-card table, .requests-table, .data-table, table.fura-table {
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+}
+:is(.table-card table, .requests-table, .data-table, table.fura-table) :is(tr > td:first-child, tr > th:first-child) {
+    border-top-left-radius: 12px; border-bottom-left-radius: 12px;
+}
+:is(.table-card table, .requests-table, .data-table, table.fura-table) :is(tr > td:last-child, tr > th:last-child) {
+    border-top-right-radius: 12px; border-bottom-right-radius: 12px;
+}
+/* у режимі «квадратиками» рядок сам є карткою — заокруглюємо його повністю */
+.table-card.fura-tiles tbody tr { border-radius: var(--fura-r-md) !important; overflow: hidden; }
+
+/* Випадні списки, підказки, спливні вікна — якщо десь лишився прямий кут */
+:where([role="menu"], [role="listbox"], [role="dialog"], .dropdown-menu, .popover, .tooltip, .modal, .modal-content) { border-radius: var(--fura-r-md); }
+
+/* Повзунки прокрутки — округлі */
+::-webkit-scrollbar-thumb { border-radius: 999px; }
