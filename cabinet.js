@@ -4,7 +4,7 @@
  * вкладками. Дані — лише через функцію fura-portal (тільки дозволене). *
  * ================================================================= */
 (function () {
-    const FN_URL = "https://prbfscwmemshwigiftha.supabase.co/functions/v1/fura-portal";
+    const FN_URL = window.FURA_CFG.url + "/functions/v1/fura-portal";
     const ANON =
         "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InByYmZzY3dtZW1zaHdpZ2lmdGhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA0MjA4MzEsImV4cCI6MjEwNTk5NjgzMX0.3o4STZHL9hpamTCNofPemPTDWyWfR3xOK6TZnUXlWyE";
     const TOKEN_KEY = "fura_cabinet_token";

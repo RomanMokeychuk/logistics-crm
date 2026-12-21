@@ -4,14 +4,13 @@
  * Lardi API щоранку та кнопкою «Оновити зараз»). Тут — лише перегляд.  *
  * ================================================================= */
 
-const SUPABASE_URL = "https://prbfscwmemshwigiftha.supabase.co";
-const SUPABASE_KEY =
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InByYmZzY3dtZW1zaHdpZ2lmdGhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA0MjA4MzEsImV4cCI6MjEwNTk5NjgzMX0.3o4STZHL9hpamTCNofPemPTDWyWfR3xOK6TZnUXlWyE";
+const SUPABASE_URL = window.FURA_CFG.url;
+const SUPABASE_KEY = window.FURA_CFG.key;
 
-const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: "fura-test-auth" } });
 
 async function logout() {
-    await sbClient.auth.signOut();
+    await sbClient.auth.signOut({ scope: "local" });
     window.location.href = "login.html";
 }
 
@@ -1169,6 +1168,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     const ping = () => { if (document.visibilityState === "visible") sbClient.functions.invoke("fura-lardi", { body: { action: "activity" } }).catch(() => {}); };
     setTimeout(ping, 3000);
     setInterval(ping, 5 * 60000);
-    setInterval(() => { if (!document.hidden) load(); }, 60000);
+    setInterval(() => { if (!document.hidden && window.furaWorkspaceActive?.() !== false) load(); }, 60000);
     load().catch(() => {});
 })();

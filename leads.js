@@ -2,14 +2,13 @@
  * СТОРІНКА "ЛІДИ" — клієнти та робота з ними                         *
  * ================================================================= */
 
-const SUPABASE_URL = "https://prbfscwmemshwigiftha.supabase.co";
-const SUPABASE_KEY =
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InByYmZzY3dtZW1zaHdpZ2lmdGhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA0MjA4MzEsImV4cCI6MjEwNTk5NjgzMX0.3o4STZHL9hpamTCNofPemPTDWyWfR3xOK6TZnUXlWyE";
+const SUPABASE_URL = window.FURA_CFG.url;
+const SUPABASE_KEY = window.FURA_CFG.key;
 
-const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: "fura-test-auth" } });
 
 async function logout() {
-    await sbClient.auth.signOut();
+    await sbClient.auth.signOut({ scope: "local" });
     window.location.href = "login.html";
 }
 
@@ -337,13 +336,14 @@ async function loadStaff(session) {
 async function loadLeads() {
     // leads_dir — усі ліди, але контакти чужих клієнтів приховані (leads_access.sql); якщо ще немає — звичайна таблиця
     let [{ data, error }, { data: reqs }] = await Promise.all([
-        sbClient
+        window.furaAll(() => sbClient
             .from("leads_dir")
             .select("*")
-            .order("created_at", { ascending: false }),
-        sbClient.from("requests").select("lead_id, status"),
+            .order("created_at", { ascending: false })
+            .order("id")),
+        window.furaAll(() => sbClient.from("requests").select("lead_id, status").order("id")),
     ]);
-    if (error) ({ data, error } = await sbClient.from("leads").select("*").order("created_at", { ascending: false }));
+    if (error) ({ data, error } = await window.furaAll(() => sbClient.from("leads").select("*").order("created_at", { ascending: false }).order("id")));
 
     if (error) {
         tableBody.innerHTML = `<tr><td colspan="11" class="empty-row">Помилка завантаження: ${escapeHtml(error.message)}<br>Можливо, ще не виконано leads.sql у Supabase.</td></tr>`;
@@ -1119,7 +1119,24 @@ document.addEventListener("DOMContentLoaded", async () => {
     const params = new URLSearchParams(location.search);
     const openId = params.get("open");
     if (openId) openLeadCard(openId);
-    if (params.get("new") === "1") openLeadModal();
+    if (params.get("new") === "1") {
+        openLeadModal();
+        // Передзаповнення з «Пошуку клієнтів» (pf_*): назва, ЄДРПОУ, контакти, вантаж, напрямок
+        if (params.get("pf_name")) {
+            const pf = (k) => params.get("pf_" + k) || "";
+            setVal("lead_name", pf("name"));
+            setVal("lead_edrpou", pf("edrpou"));
+            setVal("lead_source", pf("source"));
+            setVal("lead_contact_person", pf("person"));
+            setVal("lead_email", pf("email"));
+            setVal("lead_phone", pf("phone"));
+            setVal("lead_cargo", pf("cargo"));
+            setVal("lead_directions", pf("dir"));
+            setVal("lead_notes", pf("notes"));
+            if (pf("trade")) document.querySelectorAll("input[name='lead_trade']").forEach((c) => (c.checked = c.value === pf("trade")));
+            updateFormProgress();
+        }
+    }
     if (params.get("today") === "1") {
         todayOnly.checked = true;
         if (

@@ -8,7 +8,45 @@
 
 (function () {
     // Не малюємо оболонку, коли сторінка відкрита всередині іншої (вкладка «Трекінг» в угоді)
-    if (window.top !== window.self) {
+    let workspaceHost = null;
+    try {
+        if (window.parent !== window && window.parent === window.top && window.parent.FuraWorkspace?.acceptChild(window)) {
+            workspaceHost = window.parent.FuraWorkspace;
+        }
+    } catch (_) {}
+    if (workspaceHost) {
+        document.documentElement.classList.add("fura-workspace-child");
+        window.__furaWorkspaceChild = true;
+        window.furaWorkspaceActive = () => workspaceHost.childActive(window);
+        window.furaSetMailUnseen = n => window.parent.furaSetMailUnseen?.(n);
+        window.furaPushEnable = (...args) => window.parent.furaPushEnable?.(...args);
+        function follow(value) {
+            try {
+                const u = new URL(value, location.href);
+                if (u.origin !== location.origin || u.href === location.href) return false;
+                if (u.pathname === location.pathname && u.search === location.search) return false;
+                return workspaceHost.childOpen(window, u.href);
+            } catch (_) { return false; }
+        }
+        // Child-to-child navigation stays inside the host. Native anchors, external
+        // links, downloads and each module's own click handlers are unchanged.
+        document.addEventListener("click", e => {
+            if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            const a = e.target.closest?.("a[href]");
+            if (!a || a.hasAttribute("download") || (a.target && a.target !== "_self")) return;
+            if (follow(a.href)) e.preventDefault();
+        });
+        window.navigation?.addEventListener("navigate", e => {
+            if (!e.cancelable || e.destination.sameDocument || e.navigationType === "traverse" || e.hashChange || e.downloadRequest != null) return;
+            if (follow(e.destination.url)) e.preventDefault();
+        });
+        document.addEventListener("input", e => {
+            if (e.target.closest?.("form,textarea,[contenteditable=true],[role=dialog],.modal")) workspaceHost.childEdited(window);
+        }, true);
+        ["pointerdown","keydown","scroll","mousemove"].forEach(type =>
+            window.addEventListener(type, () => workspaceHost.childActivity(window), { passive:true,capture:true }));
+    }
+    if (window.top !== window.self && !workspaceHost) {
         document.documentElement.classList.add("fura-embed");
         // Картка перевізника у вікні поверх іншої сторінки (carrier-popup.js)
         if (new URLSearchParams(location.search).get("cpop") === "1") {
@@ -32,7 +70,7 @@
                     const url = new URL(a.href, location.href);
                     if (url.origin !== location.origin) return;
                     e.preventDefault();
-                    window.top.location.href = url.href;
+                    if (!window.top.FuraWorkspace?.openUrl(url.href)) window.top.location.href = url.href;
                 },
                 true,
             );
@@ -45,7 +83,7 @@
     (function resetFiltersButton() {
         const PAGES = {
             "requests.html": { box: ".rq-topbar .rq-head-search", after: true, inputs: ["#requestsSearch"], fn: "resetAllFilters",
-                has: () => { try { return Object.keys(activeFilters).length > 0; } catch (e) { return false; } } }, // eslint-disable-line no-undef
+                has: () => { try { return Object.keys(activeFilters).length > 0 || fwReqFilter !== "all"; } catch (e) { return false; } } }, // eslint-disable-line no-undef
             "carriers.html": { box: ".carriers-tools", fn: "resetCarriersFilters", has: () => typeof hasCarriersFilters === "function" && hasCarriersFilters() }, // eslint-disable-line no-undef
             "leads.html": { box: ".lead-filters", inputs: ["#leadsSearch", "#leadsTradeFilter", "#leadsCountryFilter", "#leadsSalesFilter", "#leadsTodayOnly"], fn: "furaColFiltersReset", has: () => !!window.furaColFiltersActive?.() },
             "deals.html": { box: ".lead-filters", inputs: ["#dealsSearch"] },
@@ -130,7 +168,8 @@
 
     /* ---------- Згорнуте бічне меню пам'ятаємо між оновленнями й сторінками ---------- */
     (function rememberSidebar() {
-        const KEY = "furaSidebarCollapsed";
+        if (workspaceHost) return;
+        const KEY = "furaTestSidebarCollapsed";
         const syncIcon = () => {
             const collapsed = document.body.classList.contains("sidebar-collapsed");
             document.querySelectorAll("#sidebarToggleBtn i, .sidebar-toggle-btn i").forEach((i) => {
@@ -143,65 +182,84 @@
         if (saved) document.body.classList.add("sidebar-collapsed");
         syncIcon();
         // кнопка на кожній сторінці лише перемикає клас — ловимо зміну й запам'ятовуємо
-        // Згорнуте меню: навели мишку — розкривається поверх сторінки, прибрали — згортається
+        // Згорнуте меню: навели мишку — розгортається у власному місці, прибрали — згортається
         let peekT = 0;
+        let inside = false;
+
         const peek = (on) => {
+            return; // FURA TEST: меню розгортається лише кнопкою й зсуває вміст — не перекриває верхню панель
             clearTimeout(peekT);
             peekT = setTimeout(() => {
-                if (on && !document.body.classList.contains("sidebar-collapsed")) return;
-                // клас на самому меню, а не на body — сторінка не перемальовується (без «моргання»)
-                document.querySelector(".fura-sidebar")?.classList.toggle("sb-peek", on);
-            }, on ? 140 : 220);
+                const sidebar = document.querySelector(".fura-sidebar");
+                if (!sidebar) return;
+
+                if (on && (!inside ||
+                    !document.body.classList.contains("sidebar-collapsed"))) return;
+
+                sidebar.classList.toggle("sb-peek", on);
+            }, on ? 180 : 280);
         };
+
         document.addEventListener("mouseover", (e) => {
             if (matchMedia("(max-width: 900px)").matches) return;
-            const inSide = e.target.closest?.(".fura-sidebar, #sidebarToggleBtn, .sidebar-toggle-btn");
-            if (inSide && document.body.classList.contains("sidebar-collapsed")) peek(true);
-            else if (!inSide && document.querySelector(".fura-sidebar.sb-peek")) peek(false);
+
+            const next = !!e.target.closest?.(
+                ".fura-sidebar, #sidebarToggleBtn, .sidebar-toggle-btn"
+            );
+
+            if (next === inside) return;
+            inside = next;
+            peek(next);
         }, true);
-        document.documentElement.addEventListener("mouseleave", () => peek(false));
-        // натиснули пункт меню або стрілку — прибираємо «підглядання»
-        document.addEventListener("click", (e) => { if (e.target.closest?.(".fura-sidebar a, #sidebarToggleBtn, .sidebar-toggle-btn")) { clearTimeout(peekT); document.querySelector(".fura-sidebar")?.classList.remove("sb-peek"); } }, true);
+
+        document.documentElement.addEventListener("mouseleave", () => {
+            inside = false;
+            peek(false);
+        });
+
+        document.addEventListener("click", (e) => {
+            if (e.target.closest?.(
+                ".fura-sidebar a, #sidebarToggleBtn, .sidebar-toggle-btn"
+            )) {
+                clearTimeout(peekT);
+                document.querySelector(".fura-sidebar")?.classList.remove("sb-peek");
+            }
+        }, true);
+
         new MutationObserver(() => {
             const collapsed = document.body.classList.contains("sidebar-collapsed");
             try { localStorage.setItem(KEY, collapsed ? "1" : "0"); } catch (e) { /* без збереження */ }
         }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
     })();
 
+    // Меню за ролями (загальний план): кожна роль бачить лише своє; керівник, адмін і розробник — усе.
+    const BOSS = ["head", "admin", "dev"];
     const MENU = [
         {
             group: "Робота",
             items: [
-                { href: "home.html", icon: "bx-home-alt", label: "Головна" },
+                { href: "home.html", icon: "bx-home-alt", label: "Мої справи" },
                 { href: "reports.html", icon: "bx-bar-chart-alt-2", label: "Підсумки" },
-                { href: "rop.html", icon: "bx-crown", label: "РОП", only: ["head", "admin"] },
-                { href: "dispatch.html", icon: "bx-bolt-circle", label: "Автопідбір", only: ["head", "admin", "logist"] },
+                { href: "rop.html", icon: "bx-crown", label: "РОП", only: ["head", "admin", "dev"] },
+                { href: "dispatch.html", icon: "bx-bolt-circle", label: "Автопідбір", only: BOSS },
                 { href: "requests.html", icon: "bx-list-ul", label: "Запити" },
-                { href: "notebook.html", icon: "bx-notepad", label: "Блокнот" },
+                { href: "notebook.html", icon: "bx-notepad", label: "Блокнот", only: ["logist", ...BOSS] },
                 { href: "deals.html", icon: "bx-file", label: "Угоди" },
-                // Контейнерний відділ — у розробці: бачить лише роль «Розробник» (ставить адмін у «Співробітниках»)
-                { href: "containers.html", icon: "bx-cube", label: "Контейнери", only: ["dev", "cont"] },
-                { href: "echerha.html", svg: "cherga", label: "Черга" },
-                // «Радар» — прогноз, куди їдуть машини з Черги і коли повернуться (у розробці: лише «Розробник»)
-                { href: "forecast.html", icon: "bx-radar", label: "Радар", only: ["dev"] },
-                {
-                    icon: "bx-line-chart", label: "Ларді", key: "lardi",
-                    children: [
-                        { href: "lardi.html", icon: "bx-package", label: "Вантажі" },
-                        { href: "lardi-trucks.html", icon: "bxs-truck", label: "Авто" },
-                    ],
-                },
+                // «Контейнери» — лише в меню контейнерного відділу (CONT_MENU); в авто-відділі не потрібні (17.12)
+                // «Ринок» (17.12) — один пункт замість Черги, Радару й Ларді; перемикач розділів — угорі сторінки
+                { href: "echerha.html", icon: "bx-line-chart", label: "Ринок", group: "market", only: ["logist", ...BOSS] },
                 { href: "mail.html", icon: "bx-mail-send", label: "Пошта" },
-                { href: "sales-agent.html", icon: "bx-envelope", label: "AI-продажі" },
-                { href: "comms.html", icon: "bx-chat", label: "Переписка", only: ["head", "admin"] }, // поки канали не підключено — лише керівнику; потім прибрати only
+                // «Пошук клієнтів» (колишні «AI-продажі») — тепер у групі «База» для Sales
+                // { href: "comms.html", icon: "bx-chat", label: "Переписка", only: ["head", "admin"] }, // поки канали не підключено — лише керівнику; потім прибрати only  // сховано з меню до підключення (аудит, 13.12)
             ],
         },
         {
             group: "Довідники",
             items: [
-                { href: "clients.html", icon: "bx-buildings", label: "Клієнти", only: ["sales", "head", "admin"] },
-                { href: "leads.html", icon: "bx-briefcase-alt-2", label: "Ліди", only: ["sales", "head", "admin"] },
-                { href: "carriers.html", icon: "bx-group", label: "Перевізники" },
+                { href: "clients.html", icon: "bx-buildings", label: "Клієнти", only: ["sales", ...BOSS] },
+                { href: "leads.html", icon: "bx-briefcase-alt-2", label: "Ліди", only: ["sales", ...BOSS] },
+                { href: "sales-agent.html", icon: "bx-search-alt", label: "Пошук клієнтів", only: ["sales", ...BOSS] },
+                { href: "carriers.html", icon: "bx-group", label: "Перевізники", only: ["logist", ...BOSS] },
             ],
         },
         {
@@ -213,13 +271,29 @@
         },
     ];
 
+    // Розділи «Ринку»: один пункт меню, усередині — перемикач (порядок = порядок кнопок)
+    const MARKET = [
+        { href: "echerha.html", icon: "bx-time-five", label: "Черга" },
+        { href: "forecast.html", icon: "bx-radar", label: "Радар", only: ["dev"] },
+        { href: "lardi.html", icon: "bx-package", label: "Ларді · Вантажі" },
+        { href: "lardi-trucks.html", icon: "bxs-truck", label: "Ларді · Авто" },
+    ];
+    window.FURA_MARKET_PAGES = MARKET.map((m) => m.href);
+
+    // Рідко потрібні розділи — у меню профілю (клік на своє ім'я внизу), а не в загальному списку
+    const PROFILE_LINKS = [
+        { href: "staff.html", icon: "bx-id-card", label: "Співробітники" },
+        { href: "guide.html", icon: "bx-help-circle", label: "Як працювати" },
+    ];
+    const PROFILE_PAGES = PROFILE_LINKS.map((p) => p.href);
+
     // Меню КОНТЕЙНЕРНОГО відділу (поки бачить лише «Розробник» — перемикач унизу меню).
     // Без Перевізників і Черги — їм не потрібні.
     const CONT_MENU = [
         {
             group: "Контейнерний відділ",
             items: [
-                { href: "home.html", icon: "bx-home-alt", label: "Головна" },
+                { href: "home.html", icon: "bx-home-alt", label: "Мої справи" },
                 { href: "reports.html", icon: "bx-bar-chart-alt-2", label: "Підсумки" },
                 { href: "containers.html", icon: "bx-cube", label: "Контейнери" },
                 { href: "requests.html", icon: "bx-list-ul", label: "Запити" },
@@ -243,7 +317,7 @@
     ];
     // Режим «Контейнерний відділ»: увімкнений перемикачем і лише для ролі «Розробник»
     function cachedRoles() {
-        try { return JSON.parse(sessionStorage.getItem("fura_me") || "null")?.roles || []; } catch (e) { return []; }
+        try { return JSON.parse(sessionStorage.getItem("fura_test_me") || "null")?.roles || []; } catch (e) { return []; }
     }
     // Відділ людини: роль «cont» (Контейнерний відділ) у Співробітниках.
     // Перемикатися між відділами можуть: Розробник, а також керівник/адмін із позначкою контейнерного відділу (напр. комерційний директор обох відділів).
@@ -255,7 +329,7 @@
         const mine = r.includes("cont") ? "cont" : "";
         if (!canSwitchDept(r)) return mine;
         let v = "";
-        try { v = localStorage.getItem("fura_dept") || ""; } catch (e) { /* без пам'яті */ }
+        try { v = localStorage.getItem("fura_test_dept") || ""; } catch (e) { /* без пам'яті */ }
         return v === "cont" ? "cont" : v === "auto" ? "" : mine;
     }
     let builtDept = "";
@@ -298,6 +372,7 @@
         String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[c]);
 
     function currentPage() {
+        if (window.FuraWorkspace) return window.FuraWorkspace.currentPage();
         let f = (location.pathname.split("/").pop() || "home.html").toLowerCase();
         if (!f.includes(".")) f += ".html";
         return f || "carriers.html";
@@ -309,7 +384,19 @@
         const page = currentPage();
         let activeLabel = "";
         builtDept = deptMode();
-        const MENU_NOW = builtDept === "cont" ? CONT_MENU : MENU;
+        // V4: reorganize the existing entries only. Keep every role restriction.
+        const items = MENU.flatMap(g => g.items);
+        const byKey = key => items.find(it => (it.href || it.key) === key);
+        const grouped = [
+            ["Робота", ["home.html","requests.html","notebook.html","deals.html","mail.html","containers.html"]],
+            ["База", ["leads.html","clients.html","sales-agent.html","carriers.html"]],
+            ["Ринок", ["echerha.html","dispatch.html"]],
+            ["Аналітика", ["reports.html","rop.html"]],
+        ].map(([group, keys]) => ({group, items:keys.map(byKey).filter(Boolean)}));
+        // Do not silently lose a future menu item.
+        const remainder=items.filter(it=>!grouped.some(g=>g.items.includes(it)) && !PROFILE_PAGES.includes(it.href));
+        if(remainder.length) grouped.push({group:"Інше",items:remainder});
+        const MENU_NOW = (builtDept === "cont" ? CONT_MENU : grouped).filter((g) => g.group !== "Система");
         const groups = MENU_NOW.map((g) => {
             const links = g.items
                 .map((it) => {
@@ -318,30 +405,34 @@
                         const child = it.children.find((c) => c.href === page);
                         if (child) activeLabel = `${it.label} · ${child.label}`;
                         let open = !!child;
-                        try { open = open || localStorage.getItem("fura_nav_open_" + it.key) === "1"; } catch (e) { /* без пам'яті */ }
+                        try { open = open || localStorage.getItem("fura_test_nav_open_v4_" + it.key) === "1"; } catch (e) { /* без пам'яті */ }
                         const subs = it.children.map((c) =>
-                            `<a href="${c.href}" class="fura-nav-item fura-nav-subitem${c.href === page ? " active" : ""}"><i class="bx ${c.icon}"></i><span>${c.label}</span></a>`).join("");
+                            `<a href="${c.href}" class="fura-nav-item fura-nav-subitem${c.href === page ? " active" : ""}" title="${c.label}"><i class="bx ${c.icon}"></i><span>${c.label}</span></a>`).join("");
                         return `<div class="fura-nav-branch${open ? " open" : ""}${child ? " has-active" : ""}" data-branch="${it.key}">
-                            <a href="#" class="fura-nav-item fura-nav-parent" data-branch-toggle="${it.key}"><i class="bx ${it.icon}"></i><span>${it.label}</span><i class="bx bx-chevron-down fura-nav-caret"></i></a>
+                            <a href="#" class="fura-nav-item fura-nav-parent" data-branch-toggle="${it.key}" title="${it.label}"><i class="bx ${it.icon}"></i><span>${it.label}</span><i class="bx bx-chevron-down fura-nav-caret"></i></a>
                             <div class="fura-nav-sub">${subs}</div></div>`;
+                    }
+                    if (it.group) {
+                        const subs = MARKET.filter((m) => m.href);
+                        const cur = subs.find((m) => m.href === page);
+                        if (cur) activeLabel = cur.label;
+                        const hidden = subs.map((m) => `<a href="${m.href}" class="fura-nav-item fura-nav-groupsub" style="display:none !important"${m.only ? ` data-only="${m.only.join(",")}" hidden` : ""} tabindex="-1" aria-hidden="true"><i class="bx ${m.icon}"></i><span>${m.label}</span></a>`).join("");
+                        return `<a href="${it.href}" class="fura-nav-item${cur ? " active" : ""}" data-group="${it.group}"${it.only ? ` data-only="${it.only.join(",")}" hidden` : ""} title="${it.label}: Черга, Радар, Ларді"><i class="bx ${it.icon}"></i><span>${it.label}</span></a>${hidden}`;
                     }
                     const active = it.href === page;
                     if (active) activeLabel = it.label;
                     if (it.href === "#shlyah") {
-                        return `<a href="#" class="fura-nav-item" data-shlyah="1"><i class="bx ${it.icon}"></i><span>${it.label}</span></a>`;
+                        return `<a href="#" class="fura-nav-item" data-shlyah="1" title="${it.label}"><i class="bx ${it.icon}"></i><span>${it.label}</span></a>`;
                     }
                     const ico = it.svg ? ICONS[it.svg] : `<i class="bx ${it.icon}"></i>`;
                     // Пункти лише для певних ролей — сховані, доки fillUser() не дізнається ролі
                     const only = it.only ? ` data-only="${it.only.join(",")}" hidden` : "";
-                    return `<a href="${it.href}" class="fura-nav-item${active ? " active" : ""}"${only}>${ico}<span>${it.label}</span></a>`;
+                    return `<a href="${it.href}" class="fura-nav-item${active ? " active" : ""}"${only} title="${it.label}">${ico}<span>${it.label}</span></a>`;
                 })
                 .join("");
             // Групи «Довідники» і «Система» за замовчуванням згорнуті; клік по назві — розгорнути/згорнути (пам'ятаємо)
-            const gk = g.group;
-            let closed = g.group !== MENU_NOW[0].group;
-            try { const v = localStorage.getItem("fura_nav_grp_" + gk); if (v !== null) closed = v === "0"; } catch (e) { /* без пам'яті */ }
-            if (/class="fura-nav-item[^"]*\bactive\b/.test(links)) closed = false; // тут відкрита сторінка — показуємо
-            return `<div class="fura-nav-group${closed ? " fura-grp-closed" : ""}" data-grp="${gk}"><div class="fura-nav-title fura-grp-toggle" title="Показати / сховати">${g.group}<i class="bx bx-chevron-down fura-grp-caret"></i></div>${links}</div>`;
+            // Компактне меню (17.12): замість назви групи — тонка лінія; групи не згортаються
+            return `<div class="fura-nav-group" data-grp="${g.group}" aria-label="${g.group}">${links}</div>`;
         }).join("");
 
         aside.classList.add("fura-sidebar");
@@ -354,43 +445,76 @@
                 ${builtDept === "cont" ? `<span class="fura-dept-tag">Контейнери</span>` : ""}
             </a>
             <nav class="fura-nav">${groups}</nav>
-            <button type="button" class="fura-dept-sw" hidden title="Подивитися FURA очима іншого відділу (бачите лише ви)">
-                <i class="bx bx-transfer-alt"></i><span>${builtDept === "cont" ? "Перейти в Авто-відділ" : "Контейнерний відділ"}</span>
-            </button>
-            <div class="fura-user" id="furaUser">
+            <div class="fura-user-menu" id="furaUserMenu" hidden role="menu">
+                ${PROFILE_LINKS.map((p) => `<a href="${p.href}" class="fura-nav-item fura-um-item${p.href === page ? " active" : ""}" role="menuitem" title="${p.label}"><i class="bx ${p.icon}"></i><span>${p.label}</span></a>`).join("")}
+                <button type="button" class="fura-dept-sw fura-um-item" hidden role="menuitem" title="Подивитися FURA очима іншого відділу (бачите лише ви)">
+                    <i class="bx bx-transfer-alt"></i><span>${builtDept === "cont" ? "Перейти в Авто-відділ" : "Контейнерний відділ"}</span>
+                </button>
+                <button type="button" class="fura-logout fura-um-item" role="menuitem" title="Вийти"><i class="bx bx-log-out"></i><span>Вийти</span></button>
+            </div>
+            <div class="fura-user" id="furaUser" role="button" tabindex="0" aria-haspopup="menu" title="Профіль: Співробітники, Як працювати, Вийти">
                 <span class="fura-avatar">…</span>
                 <span class="fura-user-text">
                     <span class="fura-user-name">&nbsp;</span>
                     <span class="fura-user-roles">&nbsp;</span>
                 </span>
-                <button type="button" class="fura-logout" title="Вийти"><i class="bx bx-log-out"></i></button>
+                <i class="bx bx-chevron-up fura-user-caret"></i>
             </div>`;
 
-        aside.querySelectorAll(".fura-grp-toggle").forEach((t) => t.addEventListener("click", () => {
-            const g = t.closest(".fura-nav-group");
-            const closed = g.classList.toggle("fura-grp-closed");
-            try { localStorage.setItem("fura_nav_grp_" + g.dataset.grp, closed ? "0" : "1"); } catch (err) { /* без пам'яті */ }
-        }));
+        // Меню профілю: відкривається над рядком користувача (у згорнутому меню — праворуч від аватарки)
+        // меню профілю живе в <body>, щоб бокова панель його не обрізала
+        document.querySelectorAll("body > #furaUserMenu").forEach((x) => x.remove());
+        const um = aside.querySelector("#furaUserMenu"), ubox = aside.querySelector("#furaUser");
+        document.body.append(um);
+        const umClose = () => { um.hidden = true; ubox.classList.remove("open"); };
+        const umToggle = () => {
+            if (!um.hidden) return umClose();
+            const r = ubox.getBoundingClientRect();
+            um.style.left = Math.round(r.left + 6) + "px";
+            um.style.bottom = Math.round(window.innerHeight - r.top + 6) + "px";
+            um.hidden = false; ubox.classList.add("open");
+        };
+        ubox.addEventListener("click", (e) => { e.stopPropagation(); umToggle(); });
+        ubox.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); umToggle(); } });
+        um.addEventListener("click", (e) => { if (e.target.closest(".fura-um-item")) setTimeout(umClose, 0); });
+        document.addEventListener("click", (e) => { if (!um.hidden && !um.contains(e.target)) umClose(); });
+        document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !um.hidden) umClose(); });
         aside.querySelectorAll("[data-branch-toggle]").forEach((a) => a.addEventListener("click", (e) => {
             e.preventDefault();
             const br = a.closest(".fura-nav-branch");
             const open = br.classList.toggle("open");
-            try { localStorage.setItem("fura_nav_open_" + br.dataset.branch, open ? "1" : "0"); } catch (err) { /* без пам'яті */ }
+            try { localStorage.setItem("fura_test_nav_open_v4_" + br.dataset.branch, open ? "1" : "0"); } catch (err) { /* без пам'яті */ }
         }));
         aside.querySelector("[data-shlyah]")?.addEventListener("click", (e) => {
             e.preventDefault();
             if (typeof openShlyahModal === "function") openShlyahModal();
             else window.open("https://shlyah.dsbt.gov.ua/lc.html", "_blank", "noopener");
         });
-        aside.querySelector(".fura-dept-sw").addEventListener("click", () => {
+        um.querySelector(".fura-dept-sw").addEventListener("click", () => {
             const toCont = builtDept !== "cont";
-            try { localStorage.setItem("fura_dept", toCont ? "cont" : "auto"); sessionStorage.removeItem("fura_sb"); } catch (e) { /* без пам'яті */ }
-            location.href = "home.html";
+            try { localStorage.setItem("fura_test_dept", toCont ? "cont" : "auto"); sessionStorage.removeItem("fura_test_sb_v5"); } catch (e) { /* без пам'яті */ }
+            location.href = window.FuraWorkspace ? "workspace.html" : "home.html";
         });
-        aside.querySelector(".fura-logout").addEventListener("click", () => {
+        um.querySelector(".fura-logout").addEventListener("click", () => {
+            forgetWorkspace();
             if (typeof logout === "function") logout();
         });
         return activeLabel;
+    }
+
+    // Перемикач «Черга | Радар | Ларді · Вантажі | Ларді · Авто» угорі кожної сторінки Ринку
+    function mountMarketSwitch() {
+        const page = (location.pathname.split("/").pop() || "").toLowerCase();
+        if (!MARKET.some((m) => m.href === page)) return;
+        const main = document.querySelector("main.main-content");
+        if (!main || main.querySelector(".fura-market-sw")) return;
+        const roles = cachedRoles();
+        const bar = document.createElement("nav");
+        bar.className = "fura-market-sw";
+        bar.setAttribute("aria-label", "Розділи ринку");
+        bar.innerHTML = MARKET.map((m) => `<a href="${m.href}" class="fura-market-item${m.href === page ? " active" : ""}"${m.only ? ` data-only="${m.only.join(",")}"` : ""}${m.only && !m.only.some((r) => roles.includes(r)) ? " hidden" : ""}${m.href === page ? ' aria-current="page"' : ""}><i class="bx ${m.icon}"></i><span>${m.label}</span></a>`).join("");
+        const top = main.querySelector(":scope > .fura-topbar");
+        if (top) top.after(bar); else main.prepend(bar);
     }
 
     function buildTopbar(activeLabel) {
@@ -409,8 +533,23 @@
                 <div class="fura-crumbs" id="furaCrumbs"></div>
             </div>
             <a class="fura-tr-btn${/translate(\.html)?$/.test(location.pathname) ? " on" : ""}" href="translate.html" title="Перекладач: текст, фото або PDF">🌐</a>
-            <div class="fura-date"><i class="bx bx-calendar"></i> ${esc(dateText)}</div>`;
+            <a href="home.html" class="fw-day-pill" title="Перейти до моїх справ"><span class="fw-day-dot"></span> Мій день <i class="bx bx-chevron-right"></i></a>
+            <div class="fura-theme-sw" role="radiogroup" aria-label="Тема оформлення">
+                <button type="button" data-theme-set="light" role="radio" title="Світла тема"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+                <button type="button" data-theme-set="system" role="radio" title="Як у системі (macOS)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
+                <button type="button" data-theme-set="dark" role="radio" title="Темна тема"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+                <button type="button" data-theme-set="karpaty" role="radio" title="Тема «Карпати» — скло на пейзажі"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19l6-9 4 5 3-4 5 8z"/><circle cx="17" cy="6" r="2"/></svg></button>
+            </div>
+            <div class="fura-date" title="${esc(dateText)}" aria-label="${esc(dateText)}"><i class="bx bx-calendar"></i> ${esc(dateText)}</div>`;
         main.prepend(bar);
+        // Перемикач теми: ☀ світла · 🖥 як у системі · ☾ темна
+        const paintTheme = () => {
+            const m = window.furaTheme?.().mode || "light";
+            bar.querySelectorAll("[data-theme-set]").forEach((x) => { const on = x.dataset.themeSet === m; x.classList.toggle("on", on); x.setAttribute("aria-checked", String(on)); });
+        };
+        bar.querySelectorAll("[data-theme-set]").forEach((x) => x.addEventListener("click", () => { window.furaSetTheme?.(x.dataset.themeSet); paintTheme(); }));
+        document.addEventListener("fura-theme", paintTheme);
+        paintTheme();
         // 🌐 тримаємо поруч із дзвіночком (пошук і дзвіночок додаються пізніше)
         const placeTr = () => {
             const tr = bar.querySelector(".fura-tr-btn");
@@ -420,14 +559,15 @@
         new MutationObserver(placeTr).observe(bar, { childList: true });
         // Стрілки «назад / вперед» — як у браузері, тільки всередині CRM
         bar.querySelector("#furaBack").addEventListener("click", () => {
+            if (window.FuraWorkspace) return window.FuraWorkspace.step(-1);
             // відкрили одразу на цій сторінці (з іконки, сповіщення, посилання) — «назад» веде на Головну
             if (history.length > 1) history.back();
             else location.href = "home.html";
         });
-        bar.querySelector("#furaFwd").addEventListener("click", () => history.forward());
+        bar.querySelector("#furaFwd").addEventListener("click", () => window.FuraWorkspace ? window.FuraWorkspace.step(1) : history.forward());
         const nav = window.navigation;
         const sync = () => {
-            if (!nav || typeof nav.canGoBack !== "boolean") return;
+            if (window.FuraWorkspace || !nav || typeof nav.canGoBack !== "boolean") return;
             bar.querySelector("#furaBack").disabled = !nav.canGoBack;
             bar.querySelector("#furaFwd").disabled = !nav.canGoForward;
         };
@@ -435,6 +575,125 @@
         nav?.addEventListener?.("currententrychange", sync);
         // Сторінка могла вже попросити свої «крихти» (напр. № угоди) раніше, ніж з'явилася смуга
         setCrumbs(pendingCrumbs || [activeLabel || document.title.replace(/^FURA\s*—\s*/, "")]);
+    }
+
+    /* FURA TEST V8 — browser-like workspace history (sections, not live documents).
+       Only verified menu entries. No database calls and no stored message/record IDs. */
+    const WORKSPACE_KEY = "fura_test_workspace_v8";
+    function forgetWorkspace() {
+        try { sessionStorage.removeItem(WORKSPACE_KEY); } catch (_) { /* no storage */ }
+    }
+    function mountWorkspaceTabs(owner, dept) {
+        if (!owner) return;
+        const topbar = document.querySelector("main.main-content > .fura-topbar");
+        if (!topbar) return;
+        const allowed = new Map();
+        document.querySelectorAll(".fura-nav .fura-nav-item[href], .fura-user-menu .fura-nav-item[href]").forEach(a => {
+            const page = a.getAttribute("href");
+            if (a.hidden || !/^[a-z][a-z0-9-]*\.html$/.test(page || "")) return;
+            const label = a.querySelector("span")?.textContent?.trim();
+            if (!label) return;
+            const branch = a.closest(".fura-nav-branch");
+            const title = branch ? (branch.querySelector(".fura-nav-parent span")?.textContent + " · " + label) : label;
+            allowed.set(page, { title, icon: a.querySelector("i.bx")?.className || "bx bx-grid-alt" });
+        });
+        if (topbar.querySelector('a[href="translate.html"]')) allowed.set("translate.html", { title: "Перекладач", icon: "bx bx-globe" });
+        if (!allowed.has("home.html")) return;
+        if (window.FuraWorkspace) { window.FuraWorkspace.configure(owner, dept, allowed); return; }
+        const page = currentPage();
+        const key = { owner, dept };
+        const read = () => {
+            try {
+                const data = JSON.parse(sessionStorage.getItem(WORKSPACE_KEY) || "null");
+                if (data?.owner === owner && data?.dept === dept && Array.isArray(data.paths)) return data.paths;
+            } catch (_) { /* malformed or unavailable storage */ }
+            return [];
+        };
+        const clean = paths => [...new Set(paths.filter(p => typeof p === "string" && allowed.has(p)))];
+        let paths = clean(read());
+        if (allowed.has(page) && !paths.includes(page)) paths.push(page);
+        if (!paths.length) paths.push("home.html");
+        const save = () => {
+            try { sessionStorage.setItem(WORKSPACE_KEY, JSON.stringify({ ...key, paths })); } catch (_) { /* tabs work for this page */ }
+        };
+        let nav = topbar.querySelector(".fw-worktabs");
+        if (!nav) {
+            nav = document.createElement("nav");
+            nav.className = "fw-worktabs";
+            nav.setAttribute("aria-label", "Відкриті розділи FURA");
+            topbar.append(nav);
+            // A mouse wheel can scroll the tab strip when it runs out of room.
+            nav.addEventListener("wheel", e => {
+                if (nav.scrollWidth <= nav.clientWidth || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+                const before = nav.scrollLeft;
+                nav.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? nav.clientWidth : 1);
+                if (nav.scrollLeft !== before) e.preventDefault();
+            }, { passive: false });
+        }
+        function render() {
+            const scroll = nav.scrollLeft;
+            nav.replaceChildren();
+            for (const path of paths) {
+                const item = allowed.get(path);
+                const tab = document.createElement("div");
+                tab.className = "fw-worktab" + (path === page ? " is-current" : "");
+                const link = document.createElement("a");
+                link.className = "fw-worktab-link";
+                link.href = path;
+                link.title = item.title;
+                const icon = document.createElement("i");
+                icon.className = item.icon;
+                icon.setAttribute("aria-hidden", "true");
+                const title = document.createElement("span");
+                title.textContent = item.title;
+                link.append(icon, title);
+                if (path === page) link.setAttribute("aria-current", "page");
+                link.addEventListener("click", e => {
+                    if (path === page && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) e.preventDefault();
+                });
+                const close = document.createElement("button");
+                close.type = "button";
+                close.className = "fw-worktab-close";
+                close.title = "Закрити: " + item.title;
+                close.setAttribute("aria-label", close.title);
+                close.textContent = "×";
+                close.disabled = paths.length === 1 && path === "home.html";
+                close.addEventListener("click", () => {
+                    const i = paths.indexOf(path);
+                    if (i < 0 || close.disabled) return;
+                    paths = paths.filter(p => p !== path);
+                    if (!paths.length) paths.push("home.html");
+                    save();
+                    if (path === page) {
+                        location.assign(paths[Math.min(i, paths.length - 1)]);
+                        return;
+                    }
+                    render();
+                    nav.querySelector(".is-current .fw-worktab-link")?.focus({ preventScroll: true });
+                });
+                tab.append(link, close);
+                nav.append(tab);
+            }
+            nav.scrollLeft = scroll;
+            const active = nav.querySelector(".is-current");
+            if (active) {
+                const a = active.getBoundingClientRect(), n = nav.getBoundingClientRect();
+                if (a.left < n.left) nav.scrollLeft += a.left - n.left - 4;
+                else if (a.right > n.right) nav.scrollLeft += a.right - n.right + 4;
+            }
+        }
+        save();
+        render();
+        // Back/forward cache may restore an old document; reread the current list.
+        window.addEventListener("pageshow", e => {
+            if (!e.persisted) return;
+            const stored = read();
+            if (!stored.length) { nav.remove(); return; }
+            paths = clean(stored);
+            if (allowed.has(page) && !paths.includes(page)) paths.push(page);
+            if (!paths.length) paths.push("home.html");
+            save(); render();
+        });
     }
 
     // Сторінки можуть змінити «хлібні крихти»: furaSetCrumbs([{label, href}, "№ 15"])
@@ -447,6 +706,7 @@
         }
         // Сторінка розділу: «FURA / Угоди»; всередині запису: «Угоди / № 3908»
         const own = parts.map((p) => (typeof p === "string" ? { label: p } : p));
+        box.dataset.detail = String(own.length > 1);
         const list = own.length > 1 ? own : [{ label: "FURA", href: "home.html" }, ...own];
         box.innerHTML = list
             .map((p, i) =>
@@ -458,7 +718,7 @@
             )
             .join(`<span class="fura-sep">/</span>`);
     }
-    window.furaSetCrumbs = setCrumbs;
+    window.furaSetCrumbs = workspaceHost ? parts => workspaceHost.childCrumbs(window, parts) : setCrumbs;
 
     // Показати користувача й пункти меню одразу з пам'яті вкладки (без «блимання» при переході між сторінками)
     function applyUser(box, name, roles) {
@@ -473,8 +733,12 @@
         box.querySelector(".fura-user-name").textContent = name || "";
         box.querySelector(".fura-user-name").title = name || "";
         box.querySelector(".fura-user-roles").textContent = roles.map((r) => ROLE_LABELS[r] || r).join(" · ") || "—";
-        document.querySelectorAll(".fura-nav-item[data-only]").forEach((a) => {
+        document.querySelectorAll(".fura-nav-item[data-only], .fura-market-item[data-only]").forEach((a) => {
             a.hidden = !a.dataset.only.split(",").some((r) => roles.includes(r));
+        });
+        // група, де для цієї ролі не лишилось жодного пункту, — ховаємо (без зайвої лінії-розділювача)
+        document.querySelectorAll(".fura-nav-group").forEach((g) => {
+            g.hidden = !g.querySelector(".fura-nav-item:not([hidden]):not(.fura-nav-groupsub)");
         });
         const sw = document.querySelector(".fura-dept-sw");
         if (sw) sw.hidden = !canSwitchDept(roles);
@@ -494,7 +758,7 @@
         const box = document.getElementById("furaUser");
         if (!box || typeof sbClient === "undefined") return;
         try {
-            const c = JSON.parse(sessionStorage.getItem("fura_me") || "null");
+            const c = JSON.parse(sessionStorage.getItem("fura_test_me") || "null");
             if (c && c.name) applyUser(box, c.name, c.roles || []);
         } catch (e) { /* немає кешу */ }
         try {
@@ -503,13 +767,17 @@
             } = await sbClient.auth.getSession();
             if (!session) return;
             const email = (session.user?.email || "").toLowerCase();
-            const { data } = await sbClient.from("staff").select("full_name, role, roles, email").ilike("email", email).limit(1);
+            const { data } = await (typeof window.furaHomeStaff === "function"
+                ? window.furaHomeStaff(sbClient, session)
+                : sbClient.from("staff").select(window.FuraWorkspace ? "full_name, role, roles, email, active" : "full_name, role, roles, email").ilike("email", email).limit(1));
             const me = data?.[0];
             const name = me?.full_name || email;
             const roles = Array.isArray(me?.roles) && me.roles.length ? me.roles : me?.role ? [me.role] : [];
             applyUser(box, name, roles);
-            try { sessionStorage.setItem("fura_me", JSON.stringify({ name, roles })); } catch (e) { /* без кешу */ }
+            try { sessionStorage.setItem("fura_test_me", JSON.stringify({ name, roles })); } catch (e) { /* без кешу */ }
             syncDept(name, roles);
+            if (window.FuraWorkspace && (!me || !me.active)) { window.FuraWorkspace.endSession(); return; }
+            if (me && session.user?.id) mountWorkspaceTabs(session.user.id, builtDept);
         } catch (e) {
             console.warn("FURA shell:", e);
         }
@@ -555,7 +823,7 @@
         document.getElementById("furaBurger")?.addEventListener("click", () => open(true));
         backdrop.addEventListener("click", () => open(false));
         document.querySelector("aside.sidebar")?.addEventListener("click", (e) => {
-            if (e.target.closest("a")) open(false);
+            if (e.target.closest("a:not([data-branch-toggle])")) open(false);
         });
         document.addEventListener("keydown", (e) => {
             if (e.key === "Escape") open(false);
@@ -671,11 +939,11 @@
     function keepSidebarScroll() {
         const nav = document.querySelector(".fura-nav");
         if (!nav) return;
-        try { nav.scrollTop = Number(sessionStorage.getItem("fura_nav_scroll") || 0); } catch (e) { /* ні */ }
+        try { nav.scrollTop = Number(sessionStorage.getItem("fura_test_nav_scroll") || 0); } catch (e) { /* ні */ }
         addEventListener("pagehide", () => {
-            try { sessionStorage.setItem("fura_nav_scroll", String(nav.scrollTop)); } catch (e) { /* ні */ }
+            try { sessionStorage.setItem("fura_test_nav_scroll", String(nav.scrollTop)); } catch (e) { /* ні */ }
             // Готове меню — у пам'ять вкладки: наступна сторінка покаже його миттєво, ще до завантаження решти
-            try { sessionStorage.setItem("fura_sb", document.querySelector("aside.sidebar")?.innerHTML || ""); } catch (e) { /* ні */ }
+            try { sessionStorage.setItem("fura_test_sb_v5", document.querySelector("aside.sidebar")?.innerHTML || ""); } catch (e) { /* ні */ }
         });
     }
 
@@ -692,7 +960,7 @@
     }
 
     /* ---------- Лічильники в меню: непрочитані листи (Пошта), запити, що чекають на вас (Запити) ---------- */
-    const NAV_BADGES = (() => { try { return JSON.parse(sessionStorage.getItem("fura_nav_badges") || "{}") || {}; } catch (e) { return {}; } })();
+    const NAV_BADGES = (() => { try { return JSON.parse(sessionStorage.getItem("fura_test_nav_badges") || "{}") || {}; } catch (e) { return {}; } })();
     function paintNavBadges() {
         document.querySelectorAll("aside.sidebar .fura-nav-item[href]").forEach((a) => {
             if (!a.title) a.title = a.querySelector("span")?.textContent.trim() || ""; // підказка, коли меню згорнуте до значків
@@ -714,27 +982,35 @@
         });
     }
     window.furaNavBadge = (href, n) => {
+        if (workspaceHost) return window.parent.furaNavBadge?.(href,n);
         n = Math.max(0, Number(n) || 0);
         if ((NAV_BADGES[href] || 0) === n) return;
         NAV_BADGES[href] = n;
-        try { sessionStorage.setItem("fura_nav_badges", JSON.stringify(NAV_BADGES)); } catch (e) { /* без пам'яті */ }
+        try { sessionStorage.setItem("fura_test_nav_badges", JSON.stringify(NAV_BADGES)); } catch (e) { /* без пам'яті */ }
         paintNavBadges();
     };
 
     function init() {
-        keepSessionFresh();
-        checkClock();
-        // Клік по назві перевізника будь-де — повна картка у вікні (carrier-popup.js)
-        if (!window.furaCarrierPopup) addScript("carrier-popup.js?v=202612010915");
-        const label = buildSidebar();
-        paintNavBadges();
-        keepSidebarScroll();
-        buildTopbar(label);
-        prefetchPages();
-        setupMobileMenu();
+        if (!window.furaCarrierPopup) addScript("carrier-popup.js?v=20261216-v10");
+        mountMarketSwitch(); // і у звичайному режимі, і у вкладці робочого простору
+        if (!workspaceHost) {
+            keepSessionFresh();
+            checkClock();
+            const label = buildSidebar();
+            paintNavBadges();
+            keepSidebarScroll();
+            buildTopbar(label);
+            if (!window.FuraWorkspace) prefetchPages();
+            setupMobileMenu();
+            fillUser();
+            loadAssistant();
+        } else {
+            const css = document.createElement("link");
+            css.rel = "stylesheet"; css.href = "mobile.css?v=202612010915";
+            document.head.appendChild(css);
+            addScript("mobile-ux.js?v=202612010915");
+        }
         watchTables();
-        fillUser();
-        loadAssistant();
         // Номер телефону → дзвінок / Viber / WhatsApp / Telegram (phone-links.js)
         addScript("phone-links.js?v=202612010915");
         // Платні ШІ-функції (Claude API) — поки ВИМКНЕНО, щоб не витрачати кошти.
@@ -754,7 +1030,7 @@
             addScript("global-search.js?v=202612010915");
             // Фурик (персонаж внизу справа) вимкнено на прохання — furik.js не завантажуємо
             // «Зараз у FURA» — хто з колег онлайн (presence.js)
-            addScript("presence.js?v=202612010915");
+            addScript("presence.js?v=20261218p1");
             // Сповіщення: обрана (★) машина з «Черги» пройшла кордон (watch-notify.js)
             addScript("watch-notify.js?v=202610251500");
             // Нові листи на пошті → сповіщення (mail-watch.js)
@@ -817,4 +1093,29 @@
 
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
     else init();
+})();
+
+/* ТЕСТОВА КОПІЯ FURA (папка /test/): помітна смужка зверху — щоб не сплутати з робочою */
+(function () {
+    if (window.__furaWorkspaceChild || window.top !== window.self || !/\/test2\//.test(location.pathname)) return; // лише у головному вікні, не в картці-вікні
+    const add = () => {
+        if (document.getElementById("furaTestBar")) return;
+        const b = document.createElement("div");
+        b.id = "furaTestBar";
+        b.textContent = "🧪 ТЕСТ 2 (новий дизайн) — дані справжні, перевіряйте обережно · ";
+        const link = document.createElement("a");
+        const target = new URL(location.href);
+        target.pathname = target.pathname.replace("/test2/", "/");
+        if (window.FuraWorkspace) { target.pathname = target.pathname.replace(/workspace\.html$/, "home.html"); target.search = ""; }
+        target.hash = "";
+        link.href = target.href;
+        link.textContent = "відкрити робочу версію";
+        link.style.cssText = "color:#fff;text-decoration:underline";
+        b.appendChild(link);
+        b.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:99999;background:#b45309;color:#fff;font:600 13px/1.3 system-ui;padding:6px 14px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:94vw;text-align:center";
+        document.body.appendChild(b);
+    };
+    if (document.body) add(); else document.addEventListener("DOMContentLoaded", add);
+    // кеш файлів (sw.js) — лише в тестовій копії, поки перевіряємо
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();

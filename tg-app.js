@@ -1,7 +1,7 @@
 /* ===================== FURA — спільне для форм у Telegram ===================== */
 
 const FURA_API =
-    "https://prbfscwmemshwigiftha.supabase.co/functions/v1/fura-bot";
+    window.FURA_CFG.url + "/functions/v1/fura-bot";
 
 const tg = window.Telegram?.WebApp;
 

@@ -8,7 +8,7 @@
 (function () {
     const client = typeof sbClient !== "undefined" ? sbClient : null;
     if (!client) return;
-    const FN_URL = "https://prbfscwmemshwigiftha.supabase.co/functions/v1/fura-portal";
+    const FN_URL = window.FURA_CFG.url + "/functions/v1/fura-portal";
     const esc = (s) =>
         String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[c]);
     const fmtDT = (v) => (v ? new Date(v).toLocaleString("uk-UA", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");

@@ -5,14 +5,13 @@
  * і всі угоди з ним (з «Угод», за lead_id).                          *
  * ================================================================= */
 
-const SUPABASE_URL = "https://prbfscwmemshwigiftha.supabase.co";
-const SUPABASE_KEY =
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InByYmZzY3dtZW1zaHdpZ2lmdGhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA0MjA4MzEsImV4cCI6MjEwNTk5NjgzMX0.3o4STZHL9hpamTCNofPemPTDWyWfR3xOK6TZnUXlWyE";
+const SUPABASE_URL = window.FURA_CFG.url;
+const SUPABASE_KEY = window.FURA_CFG.key;
 
-const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: "fura-test-auth" } });
 
 async function logout() {
-    await sbClient.auth.signOut();
+    await sbClient.auth.signOut({ scope: "local" });
     window.location.href = "login.html";
 }
 
@@ -151,11 +150,12 @@ async function loadStaff(session) {
 async function loadClients() {
     const [{ data: leads, error }, { data: deals }] = await Promise.all([
         // leads_dir — усі клієнти, але контакти й реквізити чужих приховані (leads_access.sql)
-        sbClient.from("leads_dir").select("*").order("name").then(async (r) => (r.error ? await sbClient.from("leads").select("*").order("name") : r)),
-        sbClient
+        window.furaAll(() => sbClient.from("leads_dir").select("*").order("name").order("id")).then(async (r) => (r.error ? await window.furaAll(() => sbClient.from("leads").select("*").order("name").order("id")) : r)),
+        window.furaAll(() => sbClient
             .from("deals")
             .select("id, number, lead_id, client, created_at, load_country, load_address, unload_country, unload_address, load_date_plan, load_date, unload_date, carrier_name, carrier_id, carrier_edrpou, truck_plate, services, paid_by_client")
-            .order("number", { ascending: false }),
+            .order("number", { ascending: false })
+            .order("id")),
     ]);
     if (error) {
         $("clientsTableBody").innerHTML = `<tr><td colspan="7" class="empty-row">Помилка завантаження: ${e(error.message)}</td></tr>`;

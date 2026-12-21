@@ -878,3 +878,20 @@ a.ml-who:hover { background: #dbe8ff; }
 .sa-sig-size { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: #374151; }
 .sa-sig-size input { width: 140px; accent-color: #c9a23a; }
 .sa-sig-size b { min-width: 46px; font-weight: 600; }
+
+/* «Пошук клієнтів» (тест 2): вкладка «Пошта» — лише в розділі «Пошта», тут вона дублювала б меню */
+body:not(.sa-only-mail) .sa-tab[data-tab="mail"] { display: none !important; }
+
+/* «Пошук клієнтів» (тест 2): лише база компаній — без рядка підключень, воронки й вкладок */
+body:not(.sa-only-mail) #saStatus,
+body:not(.sa-only-mail) #saFunnel,
+body:not(.sa-only-mail) .sa-tabs { display: none !important; }
+/* У робочому просторі сторінка гортається сама (раніше низ бази був недосяжний) */
+html.fura-workspace-child body:not(.sa-only-mail) .main-content.sa-page { overflow-y: auto !important; overscroll-behavior: contain; }
+/* Шапка таблиці лишається видимою під час гортання */
+body:not(.sa-only-mail) .sa-page .sa-table-wrap { overflow: visible; }
+body:not(.sa-only-mail) .sa-page .sa-table thead th { position: sticky; top: 0; z-index: 2; background: var(--n-card-2, #f5f6f8); }
+.sa-lead-cell { white-space: nowrap; text-align: right; }
+.sa-lead-btn { padding: 5px 10px !important; font-size: 13px !important; min-height: 0 !important; gap: 4px; }
+#poolMore { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+body:not(.sa-only-mail) #saComposeBtn { display: none !important; }

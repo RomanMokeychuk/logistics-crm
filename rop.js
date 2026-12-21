@@ -7,11 +7,10 @@
  * Усі зміни робить сервер (функція fura-rop).                        *
  * ================================================================= */
 
-const SUPABASE_URL = "https://prbfscwmemshwigiftha.supabase.co";
-const SUPABASE_KEY =
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InByYmZzY3dtZW1zaHdpZ2lmdGhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA0MjA4MzEsImV4cCI6MjEwNTk5NjgzMX0.3o4STZHL9hpamTCNofPemPTDWyWfR3xOK6TZnUXlWyE";
+const SUPABASE_URL = window.FURA_CFG.url;
+const SUPABASE_KEY = window.FURA_CFG.key;
 
-const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: "fura-test-auth" } });
 
 const KIND_LABEL = {
     logist_reply: "Запит без відповіді логіста",
@@ -24,7 +23,7 @@ const KIND_LABEL = {
     payment_late: "Немає оплати",
     low_profit: "Низький профіт",
     deal_late: "Запізнення завантаження",
-    draft_wait: "Листи AI-продажів",
+    draft_wait: "Листи з «Пошуку клієнтів»",
     reply_waiting: "Клієнт відповів",
     assign_lead: "Лід без відповідального",
     client_unanswered: "Клієнт чекає відповіді",
@@ -43,7 +42,7 @@ const SETTINGS_FIELDS = [
     ["client_silent_days", "Клієнт «затих» — без запитів", "дн."],
     ["payment_days", "Оплата клієнта після розвантаження", "дн."],
     ["min_profit_usd", "Мінімальний профіт угоди", "$"],
-    ["draft_wait_hours", "Лист AI-продажів чекає схвалення", "год"],
+    ["draft_wait_hours", "Лист із «Пошуку клієнтів» чекає схвалення", "год"],
     ["daily_hour", "Ранковий звіт — година (Київ)", "год"],
     ["daily_minute", "Ранковий звіт — хвилини", "хв"],
     ["weekly_day", "Тижневий звіт — день (1 = понеділок)", ""],
@@ -63,7 +62,7 @@ let tasks = [];
 /* ---------------- Дрібниці ---------------- */
 
 async function logout() {
-    await sbClient.auth.signOut();
+    await sbClient.auth.signOut({ scope: "local" });
     window.location.href = "login.html";
 }
 

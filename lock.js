@@ -18,27 +18,28 @@
     const client = typeof sbClient !== "undefined" ? sbClient : null;
     if (!client) return;
 
-    const KEY_UNLOCKED = "fura_unlocked";
-    const KEY_TICK = "fura_tick";
-    const KEY_RESET = "fura_reset_pin";
+    let pinUserId = null;
+    const KEY_UNLOCKED = "fura_test_unlocked";
+    const KEY_TICK = "fura_test_tick";
+    const KEY_RESET = "fura_test_reset_pin";
     const SLEEP_GAP_MS = 3 * 60 * 1000; // пауза понад 3 хв = ноутбук спав
 
     const ss = {
         get: (k) => {
             try {
-                return sessionStorage.getItem(k);
+                return sessionStorage.getItem(k + ':' + pinUserId);
             } catch (_) {
                 return null;
             }
         },
         set: (k, v) => {
             try {
-                sessionStorage.setItem(k, v);
+                sessionStorage.setItem(k + ':' + pinUserId, v);
             } catch (_) {}
         },
         del: (k) => {
             try {
-                sessionStorage.removeItem(k);
+                sessionStorage.removeItem(k + ':' + pinUserId);
             } catch (_) {}
         },
     };
@@ -86,6 +87,7 @@
 
     /* ---------------- Екран блокування ---------------- */
     function showOverlay(html) {
+        window.FuraWorkspace?.setLocked(true);
         if (!overlay) {
             overlay = document.createElement("div");
             overlay.className = "fura-lock";
@@ -110,13 +112,14 @@
             overlay.remove();
             overlay = null;
         }
+        window.FuraWorkspace?.setLocked(false);
     }
 
     async function signOutToLogin(resetPin) {
         if (resetPin) ss.set(KEY_RESET, "1");
         ss.del(KEY_UNLOCKED);
         try {
-            await client.auth.signOut();
+            await client.auth.signOut({ scope: "local" });
         } catch (_) {}
         window.location.href = "login.html";
     }
@@ -256,12 +259,9 @@
 
     /* ---------------- Старт ---------------- */
     let myName = "";
-    const needLockOnStart =
-        ss.get(KEY_UNLOCKED) !== "1" ||
-        Date.now() - (Number(ss.get(KEY_TICK)) || Date.now()) > SLEEP_GAP_MS;
-
-    // Закриваємо екран одразу, поки перевіряємо — щоб нічого не "мигнуло"
-    if (needLockOnStart) showLoading();
+    let needLockOnStart = true;
+    /* PIN STATE */
+    showLoading();
 
     async function start() {
         const {
@@ -269,10 +269,19 @@
         } = await client.auth.getSession();
         if (!session) return; // сторінка сама відправить на login.html
 
+        pinUserId = session.user.id;
+        const tick = Number(ss.get(KEY_TICK));
+        needLockOnStart =
+            ss.get(KEY_UNLOCKED) !== "1" ||
+            !tick ||
+            Date.now() < tick ||
+            Date.now() - tick > SLEEP_GAP_MS;
+
         const { data, error } = await client.rpc("pin_status");
         if (error) {
             // pin.sql ще не виконано — не блокуємо роботу
             console.warn("FURA PIN: функції ще не створені в базі (pin.sql)", error.message);
+            if (window.FuraWorkspace) { showOverlay('<div class="fura-lock-title">Не вдалося перевірити PIN</div><p>Оновіть сторінку або відкрийте звичайну тестову CRM.</p><a href="home.html" target="_blank" rel="noopener">Звичайна FURA TEST ↗</a>'); return; }
             unlock();
             return;
         }

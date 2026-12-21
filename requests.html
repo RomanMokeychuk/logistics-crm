@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="uk">
     <head>
+        <script src="config.js?v=20261217d3"></script>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>FURA — Запити</title>
@@ -23,18 +24,24 @@
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
         <link rel="stylesheet" href="style.css?v=202612071615" />
-        <link rel="stylesheet" href="requests.css?v=202612040930" />
+        <link rel="stylesheet" href="requests.css?v=12141830" />
         <link
             href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css"
             rel="stylesheet" />
             <link rel="stylesheet" href="furik-reply.css?v=202611302205" />
             <link rel="stylesheet" href="bids.css?v=202611302205" />
             <link rel="stylesheet" href="request-match.css?v=202612040930" />
+            <link rel="stylesheet" href="pick.css?v=20261221a" />
             <link rel="stylesheet" href="return-hints.css?v=202612040905" />
         <link rel="stylesheet" href="theme.css?v=202611302205" />
         <link rel="stylesheet" href="design.css?v=202612030315" />
-    </head>
-    <body>
+
+        <link rel="stylesheet" href="fura-theme.css?v=20261216m1" />
+        <link rel="stylesheet" href="fura-components.css?v=20261217r1" />
+        <link rel="stylesheet" href="fura-workspace.css?v=20261217d2" />
+        <link rel="stylesheet" href="fura-v12.css?v=20261218p1" />
+</head>
+    <body class="fw-requests-page">
         <aside class="sidebar">
             <a href="home.html" class="logo" title="Головна сторінка">
                 <img
@@ -56,7 +63,7 @@
                 <a href="staff.html"><i class="bx bx-id-card"></i> Співробітники</a>
             </nav>
         </aside>
-        <script>/* FURA: меню з пам'яті вкладки — одразу, без «блимання» (shell.js потім оновить його) */try{var a=document.querySelector("aside.sidebar"),h=sessionStorage.getItem("fura_sb");if(a&&h&&innerWidth>900){a.innerHTML=h;a.classList.add("fura-sidebar");var p=(location.pathname.split("/").pop()||"home.html").toLowerCase();if(p.indexOf(".")<0)p+=".html";a.querySelectorAll(".fura-nav-item.active").forEach(function(x){x.classList.remove("active")});var l=a.querySelector('.fura-nav-item[href="'+p+'"]');if(l)l.classList.add("active");var n=a.querySelector(".fura-nav");if(n)n.scrollTop=+sessionStorage.getItem("fura_nav_scroll")||0}}catch(e){}</script>
+        <script>/* FURA: меню з пам'яті вкладки — одразу, без «блимання» (shell.js потім оновить його) */try{var a=document.querySelector("aside.sidebar"),h=sessionStorage.getItem("fura_test_sb_v5");if(a&&h&&innerWidth>900){a.innerHTML=h;a.classList.add("fura-sidebar");var p=(location.pathname.split("/").pop()||"home.html").toLowerCase();if(p.indexOf(".")<0)p+=".html";a.querySelectorAll(".fura-nav-item.active").forEach(function(x){x.classList.remove("active")});var l=a.querySelector('.fura-nav-item[href="'+p+'"]');if(l)l.classList.add("active");var n=a.querySelector(".fura-nav");if(n)n.scrollTop=+sessionStorage.getItem("fura_test_nav_scroll")||0}}catch(e){}</script>
 
         <button
             type="button"
@@ -93,6 +100,8 @@
             </header>
 
 
+            <div class="fw-request-metrics" id="fwRequestMetrics" aria-live="polite"></div>
+            <div class="fw-filter-tabs" id="fwRequestTabs" aria-label="Фільтри запитів"></div>
             <section class="table-card" id="tableScrollArea">
                 <table class="requests-table">
                     <thead>
@@ -102,66 +111,66 @@
                                 <span
                                     class="th-label sortable"
                                     data-sort="client"
-                                    >КЛІЄНТ <i class="bx sort-icon"></i
+                                    >Клієнт <i class="bx sort-icon"></i
                                 ></span>
                             </th>
                             <th>
                                 <span
                                     class="th-label sortable"
                                     data-sort="request_type"
-                                    >ТИП <i class="bx sort-icon"></i
+                                    >Тип <i class="bx sort-icon"></i
                                 ></span>
                             </th>
                             <th>
                                 <span
                                     class="th-label sortable"
                                     data-sort="load_country"
-                                    >ЗВІДКИ <i class="bx sort-icon"></i
+                                    >Звідки <i class="bx sort-icon"></i
                                 ></span>
                             </th>
                             <th>
                                 <span
                                     class="th-label sortable"
                                     data-sort="unload_country"
-                                    >КУДИ <i class="bx sort-icon"></i
+                                    >Куди <i class="bx sort-icon"></i
                                 ></span>
                             </th>
                             <th>
                                 <span
                                     class="th-label sortable"
                                     data-sort="status"
-                                    >СТАТУС <i class="bx sort-icon"></i
+                                    >Статус <i class="bx sort-icon"></i
                                 ></span>
                             </th>
                             <th>
                                 <span
                                     class="th-label sortable"
                                     data-sort="desired_date"
-                                    >БАЖАНА ДАТА <i class="bx sort-icon"></i
+                                    >Бажана дата <i class="bx sort-icon"></i
                                 ></span>
                             </th>
                             <th>
                                 <span
                                     class="th-label sortable"
                                     data-sort="sales"
-                                    >SALES <i class="bx sort-icon"></i
+                                    >Sales <i class="bx sort-icon"></i
                                 ></span>
                             </th>
                             <th>
                                 <span
                                     class="th-label sortable"
                                     data-sort="logistician"
-                                    >LOGISTICIAN <i class="bx sort-icon"></i
+                                    >Логіст <i class="bx sort-icon"></i
                                 ></span>
                             </th>
                             <th>
                                 <span
                                     class="th-label sortable"
                                     data-sort="created_at"
-                                    >ДАТА СТВОРЕННЯ <i class="bx sort-icon"></i
+                                    >Створено <i class="bx sort-icon"></i
                                 ></span>
                             </th>
-                            <th>ДІЇ</th>
+                            <th>Дії</th>
                         </tr>
                     </thead>
                     <tbody id="requestsTableBody">
@@ -486,11 +495,13 @@
         <div
             class="column-filter-dropdown"
             id="columnFilterDropdown"
+            role="dialog" aria-labelledby="fwColumnFilterTitle"
             style="display: none"
             onclick="event.stopPropagation()">
+            <h3 class="fw-filter-title" id="fwColumnFilterTitle">Фільтр</h3>
             <div class="column-filter-header-info">
-                <a id="selectAllLink">Вибрати всі (0)</a>
-                <a id="clearAllLink">Очистити</a>
+                <button type="button" id="selectAllLink">Вибрати всі (0)</button>
+                <button type="button" id="clearAllLink">Очистити</button>
             </div>
             <div class="column-filter-search-box">
                 <i class="bx bx-search search-icon-inside"></i>
@@ -651,19 +662,18 @@
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
         <script src="carrier-search.js?v=12101030"></script>
         <script src="co-sales.js?v=202612030300"></script>
-        <script src="requests.js?v=12110955"></script>
-        <script src="request-match.js?v=12091721"></script>
-        <script src="return-hints.js?v=12091614"></script>
+        <script src="lazy.js?v=12131900"></script>
+        <script src="requests.js?v=20261221b"></script>
+        <script src="request-match.js?v=20261221a"></script>
+        <script src="pick.js?v=20261221b"></script>
         <script src="target-rate.js?v=12101030"></script>
         <script src="dispatch.js?v=202611302205"></script>
         <!-- bids.js (ставки перевізників) тимчасово вимкнено -->
         <script src="portal-admin.js?v=202611302205"></script>
         <!-- furik-reply.js («Фурик підкаже» в картці запиту) тимчасово вимкнено -->
         <script src="address-suggest.js?v=12101030"></script>
-        <script src="route-map.js?v=202611302205"></script>
-        <script src="broadcast.js?v=202611302205"></script>
-        <script src="shell.js?v=12091531"></script>
+        <script src="shell.js?v=20261218s5"></script>
         <script src="notify.js?v=12090811"></script>
-        <script src="lock.js?v=202611302205"></script>
+        <script src="lock.js?v=20261216-v10"></script>
     </body>
 </html>

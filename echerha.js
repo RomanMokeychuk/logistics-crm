@@ -4,14 +4,13 @@
  * Edge Function fura-echerha). Тут лише перегляд + «Додати у FURA».   *
  * ================================================================= */
 
-const SUPABASE_URL = "https://prbfscwmemshwigiftha.supabase.co";
-const SUPABASE_KEY =
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InByYmZzY3dtZW1zaHdpZ2lmdGhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA0MjA4MzEsImV4cCI6MjEwNTk5NjgzMX0.3o4STZHL9hpamTCNofPemPTDWyWfR3xOK6TZnUXlWyE";
+const SUPABASE_URL = window.FURA_CFG.url;
+const SUPABASE_KEY = window.FURA_CFG.key;
 
-const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: "fura-test-auth" } });
 
 async function logout() {
-    await sbClient.auth.signOut();
+    await sbClient.auth.signOut({ scope: "local" });
     window.location.href = "login.html";
 }
 
@@ -647,7 +646,7 @@ const EQ = (() => {
     // Колеги пробивають — підтягуємо їхні ✓ щохвилини (лише змінене, без перезавантаження всіх перевізників)
     let chkSince = new Date(Date.now() - 60 * 1000).toISOString();
     setInterval(async () => {
-        if (document.hidden || !FURA?.size) return;
+        if (document.hidden || window.furaWorkspaceActive?.() === false || !FURA?.size) return;
         const from = chkSince;
         chkSince = new Date().toISOString();
         const { data, error } = await sbClient.from("carriers").select("edrpou, checked_at, checked_by, checked_how, profile_url").gt("checked_at", from).limit(500);
@@ -1104,6 +1103,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     EQ.live();
     // дані з Черги приходять раз на ~30 хв — підтягуємо раз на 5 хв
     // раз на 5 хв перевіряємо, чи є нове (вкладка у фоні — не чіпаємо)
-    setInterval(() => { if (!document.hidden) EQ.load().catch(() => {}); }, 5 * 60 * 1000);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) EQ.load().catch(() => {}); });
+    setInterval(() => { if (!document.hidden && window.furaWorkspaceActive?.() !== false) EQ.load().catch(() => {}); }, 5 * 60 * 1000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && window.furaWorkspaceActive?.() !== false) EQ.load().catch(() => {}); });
 });

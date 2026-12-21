@@ -7,11 +7,10 @@
  * Усе надсилання й зміни робить сервер (функція fura-sales).         *
  * ================================================================= */
 
-const SUPABASE_URL = "https://prbfscwmemshwigiftha.supabase.co";
-const SUPABASE_KEY =
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InByYmZzY3dtZW1zaHdpZ2lmdGhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA0MjA4MzEsImV4cCI6MjEwNTk5NjgzMX0.3o4STZHL9hpamTCNofPemPTDWyWfR3xOK6TZnUXlWyE";
+const SUPABASE_URL = window.FURA_CFG.url;
+const SUPABASE_KEY = window.FURA_CFG.key;
 
-const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: "fura-test-auth" } });
 
 const STAGES = {
     new: { label: "Новий", cls: "" },
@@ -58,7 +57,7 @@ let parsedRows = null;
 /* ---------------- Дрібниці ---------------- */
 
 async function logout() {
-    await sbClient.auth.signOut();
+    await sbClient.auth.signOut({ scope: "local" });
     window.location.href = "login.html";
 }
 
@@ -235,9 +234,11 @@ function filteredProspects() {
     });
 }
 
+// Показуємо порціями по 300 — «Показати ще» дописує наступні (уся база доступна гортанням)
+let poolLimit = 300;
 function renderPool() {
     const list = filteredProspects();
-    const LIMIT = 300;
+    const LIMIT = poolLimit;
     const shown = list.slice(0, LIMIT);
     shownIds = shown.map((p) => p.id);
     $("poolBody").innerHTML = shown.length
@@ -252,11 +253,16 @@ function renderPool() {
             <td>${escapeHtml(firstCountry(p))}</td>
             <td class="sa-cargo" title="${escapeHtml(p.facts?.cargo || "")}">${escapeHtml(String(p.facts?.cargo || "").slice(0, 60))}</td>
             <td>${stageChip(p.stage)}</td>
+            <td class="sa-lead-cell">${p.lead_id
+                ? `<a href="leads.html?open=${encodeURIComponent(p.lead_id)}" class="btn btn-secondary sa-lead-btn" title="Картка ліда вже є — відкрити"><i class="bx bx-link-external"></i> Лід</a>`
+                : `<button type="button" class="btn btn-secondary sa-lead-btn" data-mklead="${p.id}" title="Створити картку ліда з цієї компанії"><i class="bx bx-user-plus"></i> Лід</button>`}</td>
         </tr>`,
               )
               .join("")
-        : `<tr><td colspan="8" class="ag-empty">Нічого не знайдено. Завантажте Excel з митної бази або змініть фільтри.</td></tr>`;
-    $("poolMore").textContent = list.length > LIMIT ? `Показано ${LIMIT} з ${list.length}. Уточніть фільтри, щоб побачити інших.` : `Показано ${list.length}.`;
+        : `<tr><td colspan="9" class="ag-empty">Нічого не знайдено. Завантажте Excel з митної бази або змініть фільтри.</td></tr>`;
+    $("poolMore").innerHTML = list.length > LIMIT
+        ? `Показано ${LIMIT} з ${list.length}. <button type="button" class="btn btn-secondary" id="poolMoreBtn"><i class="bx bx-chevron-down"></i> Показати ще ${Math.min(300, list.length - LIMIT)}</button> <button type="button" class="btn btn-secondary" id="poolAllBtn">Показати всі</button>`
+        : `Показано ${list.length}.`;
     $("poolAll").checked = shown.length > 0 && shown.every((p) => selected.has(p.id));
     updateSelected();
 }
@@ -406,8 +412,64 @@ $("poolAll").addEventListener("change", (e) => {
     renderPool();
 });
 ["poolSearch", "poolStage", "poolTrade", "poolSegment", "poolMinScore"].forEach((id) =>
-    $(id).addEventListener("input", () => renderPool()),
+    $(id).addEventListener("input", () => { poolLimit = 300; renderPool(); }),
 );
+$("poolMore").addEventListener("click", (e) => {
+    if (e.target.closest("#poolMoreBtn")) { poolLimit += 300; renderPool(); }
+    if (e.target.closest("#poolAllBtn")) { poolLimit = 1e6; renderPool(); }
+});
+
+/* ---------------- Компанія → картка ліда ---------------- */
+// Відкриває форму «Додати ліда» в розділі «Ліди» з уже заповненими даними компанії й контактами.
+// Зберігає Sales сам (там перевірка на дублікат і вибір відповідального).
+async function createLeadFromProspect(id, btn) {
+    const p = prospects.find((x) => String(x.id) === String(id));
+    if (!p) return;
+    if (btn) btn.disabled = true;
+    let contacts = [];
+    try {
+        const { data } = await sbClient.from("sales_contacts").select("kind, value, person_name, position, is_primary, confidence").eq("prospect_id", p.id).order("is_primary", { ascending: false }).order("confidence", { ascending: false });
+        contacts = data || [];
+    } catch (_) {}
+    if (btn) btn.disabled = false;
+    const email = contacts.find((c) => c.kind === "email");
+    const phone = contacts.find((c) => c.kind === "phone");
+    const person = contacts.find((c) => c.person_name);
+    const f = p.facts || {};
+    const trade = /експорт/i.test(p.trade_type || "") ? "Експорт" : /імпорт/i.test(p.trade_type || "") ? "Імпорт" : /україн/i.test(p.trade_type || "") ? "По Україні" : "";
+    const notes = [
+        p.hook && "Зачіпка: " + p.hook,
+        f.trips && `Машин за місяць (митна база${p.period ? ", " + p.period : ""}): ${f.trips}`,
+        f.vehicle && "Тип ТЗ: " + f.vehicle,
+        p.website && "Сайт: " + p.website,
+        p.director && "Керівник: " + p.director,
+        contacts.length > 2 && "Ще контакти: " + contacts.slice(0, 6).map((c) => c.value).join(", "),
+    ].filter(Boolean).join("\n");
+    const q = new URLSearchParams({ new: "1", pf_from: String(p.id) });
+    const put = (k, v) => { if (v) q.set(k, String(v).slice(0, 1500)); };
+    put("pf_name", p.name);
+    put("pf_edrpou", p.edrpou);
+    put("pf_source", "Пошук клієнтів (митна база)");
+    put("pf_person", person && [person.person_name, person.position].filter(Boolean).join(", "));
+    put("pf_email", email?.value);
+    put("pf_phone", phone?.value);
+    put("pf_trade", trade);
+    put("pf_cargo", f.cargo);
+    put("pf_dir", f.countries || f.route);
+    put("pf_notes", notes);
+    // через <a>: у робочому просторі відкриється вкладка «Ліди», поза ним — звичайний перехід
+    const a = document.createElement("a");
+    a.href = "leads.html?" + q.toString();
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+}
+document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-mklead]");
+    if (!b) return;
+    e.preventDefault();
+    createLeadFromProspect(b.dataset.mklead, b);
+});
 
 $("enqueueBtn").addEventListener("click", () =>
     withBusy($("enqueueBtn"), async () => {
@@ -695,6 +757,9 @@ async function openCard(id) {
                 <div class="sa-actions">
                     <button type="button" class="btn btn-primary" data-card="enrich"><i class="bx bx-search-alt"></i> Знайти контакти зараз</button>
                     <button type="button" class="btn btn-secondary" data-card="draft"><i class="bx bx-edit"></i> Підготувати лист</button>
+                    ${p.lead_id
+                        ? `<a class="btn btn-secondary" href="leads.html?open=${encodeURIComponent(p.lead_id)}"><i class="bx bx-link-external"></i> Відкрити ліда</a>`
+                        : `<button type="button" class="btn btn-primary" data-mklead="${p.id}"><i class="bx bx-user-plus"></i> Створити ліда</button>`}
                     <button type="button" class="btn btn-secondary" data-card="skip"><i class="bx bx-block"></i> Не наш клієнт</button>
                     ${p.lead_id ? `<a class="btn btn-secondary" href="leads.html?open=${encodeURIComponent(p.lead_id)}"><i class="bx bx-briefcase-alt-2"></i> Картка в «Ліди»</a>` : ""}
                 </div>
@@ -830,10 +895,12 @@ document.addEventListener("DOMContentLoaded", async () => {
             .join("");
 
     const onlyMail = document.body.classList.contains("sa-only-mail");
-    let tab = "approve";
+    // «Пошук клієнтів»: Sales починають із бази компаній; «Пошта» — окремий розділ меню
+    let tab = "pool";
     try {
-        tab = localStorage.getItem("fura-sales-tab") || "approve";
+        tab = localStorage.getItem("fura-sales-tab") || "pool";
     } catch (_) {}
+    if (!onlyMail) tab = "pool"; // «Пошук клієнтів»: лише база компаній (вкладки сховані)
     if (onlyMail) tab = "mail";
     showTab(tab);
 
@@ -1488,6 +1555,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         return t.toDateString() === now.toDateString() ? t.toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" }) : t.toLocaleDateString("uk-UA", { day: "2-digit", month: "2-digit", year: t.getFullYear() === now.getFullYear() ? undefined : "2-digit" });
     };
     function needAccess(msg) {
+        hideMailOverview();
         $("mlList").innerHTML = `<p class="ag-empty">${escapeHtml(msg)}</p>`;
         $("mlFolders").innerHTML = "";
         $("mlRead").innerHTML = "";
@@ -1534,6 +1602,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     async function loadList() {
         if (ML.book) return;
+        ML.v8Loading = true;
+        paintMailOverview(null);
         const nF = ML.q ? ML.folders.filter((f) => f.kind !== "\\Trash").length : 1;
         $("mlList").innerHTML = skeleton(ML.q ? `Шукаю «${ML.q}» у ${nF} папках…` : "Завантажую листи…");
         // об'єднаний «Спам»: беремо з кожної папки і зливаємо за датою
@@ -1542,6 +1612,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const my = ++ML.seq;
         const res = await Promise.all(paths.map((fp) => api({ action: "mail_list", folder: fp, page: ML.page, q: ML.q, limit: 50 }).then((r) => (r.list || []).map((m) => ({ ...m, fp }))).catch(() => [])));
         if (my !== ML.seq) return; // уже шукаємо інше
+        ML.v8Loading = false;
         ML.list = res.flat().sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0)).slice(0, ML.q ? 100 : 50 * paths.length);
         renderList();
         prefetch();
@@ -1560,6 +1631,37 @@ document.addEventListener("DOMContentLoaded", async () => {
     const prefSave = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(PREF)); } catch (_) { /* */ } };
     ML.filt = "all"; ML.exp = new Set();
     const FILTS = [["all", "Усі"], ["unseen", "Непрочитані"], ["flagged", "⭐ Важливі"], ["att", "📎 З файлами"], ["crm", "🏢 Клієнти"]];
+    /* FURA TEST V8: only current loaded messages; no server aggregates. */
+    const mailOverview = document.getElementById("fwMailOverview");
+    function mailMetrics(messages) {
+        return { all: messages.length, unseen: messages.filter(m => !m.seen).length,
+            flagged: messages.filter(m => m.flagged).length, att: messages.filter(m => m.att).length };
+    }
+    function hideMailOverview() {
+        if (mailOverview) mailOverview.hidden = true;
+    }
+    function paintMailOverview(messages) {
+        if (!mailOverview || ML.book || document.body.classList.contains("sa-mail-connect")) { hideMailOverview(); return; }
+        mailOverview.hidden = false;
+        const metrics = messages ? mailMetrics(messages) : null;
+        mailOverview.querySelector(".fw-mail-scope").textContent = metrics
+            ? (ML.q ? "Завантажені результати пошуку" : "Завантажені листи · сторінка " + (ML.page + 1))
+            : "Завантаження листів…";
+        mailOverview.querySelectorAll("button[data-metric]").forEach(btn => {
+            const kind = btn.dataset.metric;
+            const value = metrics?.[kind];
+            btn.querySelector(".fw-mail-num").textContent = value == null ? "—" : String(value);
+            btn.disabled = !metrics;
+            btn.setAttribute("aria-pressed", String(ML.filt === kind));
+            btn.style.setProperty("--metric-pct", (metrics?.all ? Math.round(value / metrics.all * 100) : 0) + "%");
+        });
+    }
+    mailOverview?.addEventListener("click", e => {
+        const btn = e.target.closest("button[data-metric]");
+        if (!btn || btn.disabled || ML.book || ML.v8Loading) return;
+        const existing = $("mlList").querySelectorAll("button[data-filt]");
+        [...existing].find(b => b.dataset.filt === btn.dataset.metric)?.click();
+    });
     // тема без «Re: / Fwd: / AW: / RE[2]:» — щоб зібрати ланцюжок
     const thrKey = (subj) => {
         let t = String(subj || "").trim(), prev;
@@ -1621,6 +1723,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     ML.thread = (m) => (m ? ML.list.filter((x) => thrKey(x.subject) && thrKey(x.subject) === thrKey(m.subject)) : []);
     function renderList() {
+        paintMailOverview(ML.v8Loading ? null : ML.list);
         const isSent = kindOf(ML.folder) === "\\Sent";
         const fname = (ML.folders.find((f) => f.path === ML.folder) || {});
         const list = filtered();
@@ -1673,24 +1776,38 @@ document.addEventListener("DOMContentLoaded", async () => {
         } catch (_) { /* не критично */ } finally { prefetching = false; }
     }
     /* ---------- HTML листа в рамці на всю висоту (без власної прокрутки) ---------- */
-    const FRAME_CSS = "html,body{height:auto!important;min-height:0!important;max-height:none!important;overflow:hidden!important}body{font-family:Arial,sans-serif;font-size:14px;color:#222;margin:10px 12px;word-wrap:break-word}img{max-width:100%;height:auto}#__fw{overflow:hidden}";
+    const FRAME_CSS = "html,body{height:auto!important;min-height:0!important;max-height:none!important;overflow:auto!important}body{font-family:Arial,sans-serif;font-size:14px;color:#222;margin:10px 12px;word-wrap:break-word}img{max-width:100%;height:auto}#__fw{display:flow-root;overflow:visible!important;height:auto!important;min-height:0!important;max-height:none!important}";
     const frameDoc = (inner, isHtml) => `<base target="_blank"><style>${FRAME_CSS}${isHtml ? "" : "#__fw{white-space:pre-wrap}"}</style><div id="__fw">${inner}</div>`;
     function fitFrame(fr) {
-        let last = 0;
+        let last = 0, observer = null;
         const fit = () => {
-            try {
-                const w = fr.contentDocument.getElementById("__fw") || fr.contentDocument.body;
-                const h = Math.ceil(w.getBoundingClientRect().height) + 24;
-                if (Math.abs(h - last) > 2) { last = h; fr.style.height = Math.max(40, h) + "px"; }
-            } catch (_) { fr.style.height = "600px"; fr.removeAttribute("scrolling"); }
-        };
-        fr.onload = () => {
-            fit();
+            if (!fr.isConnected) { observer?.disconnect(); return; }
             try {
                 const d = fr.contentDocument;
-                d.querySelectorAll("img").forEach((im) => { if (!im.complete) im.addEventListener("load", fit, { once: true }); });
-                new ResizeObserver(fit).observe(d.getElementById("__fw") || d.body);
-            } catch (_) { /* */ }
+                const w = d.getElementById("__fw") || d.body;
+                const rect = w.getBoundingClientRect();
+                // Include overflow and late images, but not the iframe viewport itself:
+                // documentElement.scrollHeight could grow with each measurement.
+                const h = Math.max(40, Math.ceil(Math.max(rect.height, w.scrollHeight, w.offsetHeight) + Math.max(0, rect.top) + 14));
+                if (Math.abs(h - last) > 2) { last = h; fr.style.height = h + "px"; }
+                // Native scrolling is kept as a fallback for unusual HTML emails.
+                fr.removeAttribute("scrolling");
+            } catch (_) {
+                fr.style.height = "600px"; fr.removeAttribute("scrolling");
+            }
+        };
+        fr.onload = () => {
+            observer?.disconnect(); observer = null; last = 0;
+            fit();
+            requestAnimationFrame(fit);
+            try {
+                const d = fr.contentDocument;
+                d.querySelectorAll("img").forEach(im => {
+                    if (!im.complete) { im.addEventListener("load", fit, { once: true }); im.addEventListener("error", fit, { once: true }); }
+                });
+                observer = new ResizeObserver(fit);
+                observer.observe(d.getElementById("__fw") || d.body);
+            } catch (_) { /* Native scrollbar remains available. */ }
         };
     }
     // Відповідь без цитати попередніх листів (Outlook / Gmail / Apple Mail) — для стрічки переписки
@@ -1787,6 +1904,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         fp = fp || realPaths(ML.folder)[0];
         ML.open = { uid, fp };
         readMode(true);
+        $("mlRead").scrollTop = 0;
         renderList();
         const it = ML.list.find((x) => x.uid === uid && x.fp === fp);
         let m = MCACHE.get(ck(fp, uid));
@@ -2118,6 +2236,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
     // Підключити свою пошту: e-mail + пароль від неї (сервер для @grandarltd.com підставиться сам)
     async function connectForm() {
+        hideMailOverview();
         const { data } = await sbClient.auth.getSession();
         const login = data?.session?.user?.email || "";
         const dom = status?.mail_default_domain || "";
@@ -2329,7 +2448,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const mb = (n) => (n / 1048576).toFixed(1).replace(".", ",") + " МБ";
     /* ---------- Кеш вкладень у браузері: вдруге файл відкривається миттєво, без пошти ---------- *
      * Лише на цьому комп'ютері й лише для власника скриньки (ключ містить id користувача). Живе 30 днів. */
-    const FC_NAME = "fura-mail-files-v1", FC_MAX = 25 * 1048576, FC_DAYS = 30;
+    const FC_NAME = "fura-test-mail-files-v1", FC_MAX = 25 * 1048576, FC_DAYS = 30;
     let FC_USER = "";
     async function fcUser() {
         if (FC_USER) return FC_USER;
@@ -2759,6 +2878,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         return !q ? BOOK.list : BOOK.list.filter((c) => [c.email, c.name, c.company, c.position, c.phone, c.note, c.signature].join(" ").toLowerCase().includes(q));
     }
     function renderBookList() {
+        hideMailOverview();
         const list = bookFiltered();
         $("mlList").innerHTML = `<div class="sa-ml-head"><b>Адреси</b><span>${BOOK.list.length} контактів</span></div>
             <div class="sa-bk-bar"><input id="bkQ" type="search" placeholder="Пошук: e-mail, ім'я, компанія, телефон…" value="${escapeHtml(BOOK.q)}" /><button type="button" class="btn btn-primary" data-bk-new><i class="bx bx-plus"></i> Додати</button></div>
@@ -2789,6 +2909,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         $("bkForm").addEventListener("submit", (e) => { e.preventDefault(); saveBook(e.submitter || $("bkForm").querySelector('[type="submit"]')); });
     }
     async function openBook(pre) {
+        hideMailOverview();
         ML.book = true; ML.open = null;
         if (!BOOK.loaded) await BOOK.load().catch(() => {});
         if (pre) BOOK.sel = pre._new ? { ...pre } : pre;
@@ -2847,7 +2968,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     window.addEventListener("fura-draft-saved", () => { if (ML.loaded && !ML.book && kindOf(ML.folder) === "\\Drafts") loadList().catch(() => {}); });
     // нові листи — раз на 2 хвилини, коли пошта відкрита
     setInterval(() => {
-        if (!ML.loaded || ML.book || document.hidden || document.querySelector('.sa-panel[data-panel="mail"]').hidden) return;
+        if (!ML.loaded || ML.book || document.hidden || window.furaWorkspaceActive?.() === false || document.querySelector('.sa-panel[data-panel="mail"]').hidden) return;
         loadFolders().catch(() => {});
         if (!ML.page && !ML.q && realPaths(ML.folder).length === 1) {
             const fp = realPaths(ML.folder)[0];

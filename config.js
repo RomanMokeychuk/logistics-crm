@@ -1,0 +1,148 @@
+/* FURA — єдині налаштування підключення (замість копій у кожному файлі).
+ * Ключ тут публічний (anon) — він і так видимий у браузері; доступ до даних обмежують правила бази (RLS). */
+window.FURA_CFG = {
+    url: "https://prbfscwmemshwigiftha.supabase.co",
+    key:
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InByYmZzY3dtZW1zaHdpZ2lmdGhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA0MjA4MzEsImV4cCI6MjEwNTk5NjgzMX0.3o4STZHL9hpamTCNofPemPTDWyWfR3xOK6TZnUXlWyE",
+};
+
+/* FURA TEST — усі розділи відкриваються всередині робочого простору (вкладки без перезавантаження).
+ * Звичайна сторінка, відкрита напряму (закладка, посилання, нова вкладка браузера), одразу
+ * переходить у workspace.html з цим розділом. Вимкнути для сесії: додати ?classic=1 до адреси. */
+(function () {
+    try {
+        if (window.top !== window.self) return; // уже всередині робочого простору / вікна картки
+        // робоча версія (корінь сайту); у папках /test/ і /test2/ — їхні власні копії
+        if (/\/test2?\//.test(location.pathname)) return;
+        const m = location.pathname.match(/\/([a-z][a-z0-9-]*\.html)?$/);
+        if (!m) return;
+        const page = m[1] || "home.html";
+        const SECTIONS = ["home.html", "requests.html", "notebook.html", "deals.html", "mail.html", "containers.html",
+            "leads.html", "clients.html", "carriers.html", "echerha.html", "lardi.html", "lardi-trucks.html",
+            "forecast.html", "dispatch.html", "reports.html", "staff.html", "rop.html", "comms.html", "trips.html",
+            "guide.html", "translate.html", "sales-agent.html"];
+        const q = new URLSearchParams(location.search);
+        if (q.get("classic") === "1") { sessionStorage.setItem("fura_test2_classic", "1"); return; }
+        if (sessionStorage.getItem("fura_test2_classic") === "1" || !SECTIONS.includes(page) || q.has("embed")) return;
+        const section = page + location.search + location.hash;
+        location.replace("workspace.html" + (section === "home.html" ? "" : "?section=" + encodeURIComponent(section)));
+        document.documentElement.style.visibility = "hidden"; // не блимати старою сторінкою
+    } catch (e) { /* без переходу */ }
+})();
+
+/* FURA TEST — тема (світла / темна / як у системі). Ставиться ДО показу сторінки, тому світла не блимає.
+ * Вибір — у меню профілю; зберігається на цьому комп'ютері й одразу діє в усіх вкладках. */
+(function () {
+    const KEY = "fura_test2_theme", CSS = "fura-dark.css?v=20261217d2";
+    const mq = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
+    const mode = () => { try { return localStorage.getItem(KEY) || "light"; } catch (e) { return "light"; } };
+    const resolve = (m) => (m === "system" ? (mq && mq.matches ? "dark" : "light") : m === "dark" ? "dark" : m === "karpaty" ? "karpaty" : "light"); // «Карпати» — світла основа + скло на пейзажі (fura-v12.css)
+    function ensureCss(sync) {
+        if (document.getElementById("furaDarkCss")) return;
+        if (sync && document.readyState === "loading") {
+            document.write('<link rel="stylesheet" id="furaDarkCss" href="' + CSS + '">'); // блокує показ, доки темні стилі не завантажені
+        } else {
+            const l = document.createElement("link");
+            l.rel = "stylesheet"; l.id = "furaDarkCss"; l.href = CSS;
+            document.head.appendChild(l);
+        }
+    }
+    function apply(sync) {
+        const t = resolve(mode());
+        const root = document.documentElement;
+        if (t === "dark") ensureCss(sync);
+        const css = document.getElementById("furaDarkCss");
+        if (css && css.media !== "all") css.media = "all";
+        if (root.dataset.theme && root.dataset.theme !== t) {
+            // миттєва зміна: на мить вимикаємо всі плавні переходи кольорів (інакше сотні елементів «перетікають» по черзі)
+            const st = document.createElement("style");
+            st.textContent = "*,*::before,*::after{transition:none!important;animation-duration:0s!important}";
+            document.head.appendChild(st);
+            root.dataset.theme = t;
+            requestAnimationFrame(() => requestAnimationFrame(() => st.remove()));
+        } else root.dataset.theme = t;
+        document.dispatchEvent(new CustomEvent("fura-theme", { detail: { mode: mode(), theme: t } }));
+    }
+    // Світла тема: темні стилі тихо завантажуються у фоні, щоб перемикання було миттєвим
+    window.addEventListener("load", () => {
+        const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
+        idle(() => {
+            if (document.getElementById("furaDarkCss")) return;
+            const l = document.createElement("link");
+            l.rel = "stylesheet"; l.id = "furaDarkCss"; l.href = CSS; l.media = "not all"; // не діє, доки не увімкнуть темну
+            document.head.appendChild(l);
+        }, { timeout: 4000 });
+    });
+    window.furaTheme = () => ({ mode: mode(), theme: resolve(mode()) });
+    window.furaSetTheme = (m) => {
+        try { localStorage.setItem(KEY, m); } catch (e) { /* без пам'яті */ }
+        apply(false);
+    };
+    window.addEventListener("storage", (e) => { if (e.key === KEY) apply(false); });
+    if (mq && mq.addEventListener) mq.addEventListener("change", () => { if (mode() === "system") apply(false); });
+    apply(true);
+})();
+
+/* Усі рядки таблиці порціями по 1000: Supabase за один раз віддає не більше 1000 рядків,
+ * тож без цього після 1000 запитів чи угод старіші мовчки зникали зі списків і підсумків.
+ * build — функція, що щоразу будує новий запит (з order). Повертає { data, error }, як звичайний запит. */
+window.furaAll = async function (build, size = 1000) {
+    let all = [];
+    for (let from = 0; from < 300000; from += size) {
+        const { data, error } = await build().range(from, from + size - 1);
+        if (error) return { data: all.length ? all : null, error };
+        all = all.concat(data || []);
+        if (!data || data.length < size) break;
+    }
+    return { data: all, error: null };
+};
+
+/* Пауза у фоні: коли вкладка схована, періодичні перевірки (setInterval) виконуються не частіше
+ * ніж раз на 5 хв — менше навантаження на базу, а сповіщення про пошту все одно приходять. */
+(function () {
+    const orig = window.setInterval.bind(window);
+    window.setInterval = function (fn, ms, ...args) {
+        if (typeof fn !== "function") return orig(fn, ms, ...args);
+        let last = 0;
+        return orig(function () {
+            if (document.hidden) {
+                const now = Date.now();
+                if (now - last < 300000) return;
+                last = now;
+            } else last = Date.now();
+            return fn.apply(this, args);
+        }, ms);
+    };
+})();
+
+/* Журнал помилок: коли на сторінці щось ламається — тихо записуємо в базу (таблиця client_errors).
+ * Не більше 5 записів на сторінку, однакові — один раз. Бачать розробник і адмін у «Співробітниках». */
+(function () {
+    const seen = new Set();
+    let sent = 0;
+    const token = () => {
+        try {
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (/^sb-.*-auth-token$/.test(k)) return JSON.parse(localStorage.getItem(k))?.access_token || "";
+            }
+        } catch (_) { /* */ }
+        return "";
+    };
+    const report = (message, source) => {
+        const msg = String(message || "").slice(0, 500);
+        if (!msg || seen.has(msg) || sent >= 5 || /ResizeObserver loop|Script error\.?$/.test(msg)) return;
+        const t = token();
+        if (!t) return; // не увійшов — не пишемо
+        seen.add(msg); sent++;
+        fetch(window.FURA_CFG.url + "/rest/v1/client_errors", {
+            method: "POST",
+            headers: { apikey: window.FURA_CFG.key, Authorization: "Bearer " + t, "Content-Type": "application/json", Prefer: "return=minimal" },
+            body: JSON.stringify({ page: location.pathname.split("/").pop() + location.search.slice(0, 80), message: msg, source: String(source || "").slice(0, 200), agent: navigator.userAgent.slice(0, 160) }),
+            keepalive: true,
+        }).catch(() => {});
+    };
+    window.addEventListener("error", (e) => report(e.message, e.filename ? `${e.filename.split("/").pop()}:${e.lineno}` : ""));
+    window.addEventListener("unhandledrejection", (e) => report(e.reason?.message || e.reason, "promise"));
+    window.furaReportError = report;
+})();

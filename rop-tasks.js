@@ -17,7 +17,7 @@
         payment_late: "Немає оплати",
         low_profit: "Низький профіт",
         deal_late: "Запізнення завантаження",
-        draft_wait: "Листи AI-продажів",
+        draft_wait: "Листи з «Пошуку клієнтів»",
         reply_waiting: "Клієнт відповів",
         assign_lead: "Лід без відповідального",
         client_unanswered: "Клієнт чекає відповіді",
@@ -115,7 +115,9 @@
         } = await sbClient.auth.getSession();
         if (!session) return;
         const email = (session.user?.email || "").toLowerCase();
-        const { data } = await sbClient.from("staff").select("id, full_name, email, role, roles").ilike("email", email).limit(1);
+        const { data } = await (typeof window.furaHomeStaff === "function"
+            ? window.furaHomeStaff(sbClient, session)
+            : sbClient.from("staff").select("id, full_name, email, role, roles").ilike("email", email).limit(1));
         me = data?.[0] || null;
         boss = rolesOf(me).some((r) => r === "head" || r === "admin");
         await load();

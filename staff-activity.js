@@ -69,7 +69,7 @@
     })();
 
     function mountBtn() {
-        if (window.top !== window.self || document.querySelector(".sa-act-btn")) return; // картка у вікні — без кнопки
+        if ((window.top !== window.self && !window.__furaWorkspaceChild) || document.querySelector(".sa-act-btn")) return; // картка у вікні — без кнопки
         const b = document.createElement("button");
         b.type = "button";
         b.className = "btn btn-secondary sa-act-btn";

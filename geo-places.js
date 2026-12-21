@@ -233,7 +233,7 @@
     function mount() {
         const eq = isEq();
         const anchor = eq ? document.getElementById("eqFiltersToggle") : document.getElementById("openModalBtn");
-        if (!anchor || document.getElementById("geoFltBtn") || window.self !== window.top) return !!anchor;
+        if (!anchor || document.getElementById("geoFltBtn") || (window.self !== window.top && !window.__furaWorkspaceChild)) return !!anchor;
         btn = document.createElement("button");
         btn.type = "button";
         btn.id = "geoFltBtn";

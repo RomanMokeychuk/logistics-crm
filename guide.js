@@ -4,13 +4,12 @@
  * Черга, Часті питання. Тексти — тут, у масиві GUIDE.                  *
  * ================================================================= */
 
-const SUPABASE_URL = "https://prbfscwmemshwigiftha.supabase.co";
-const SUPABASE_KEY =
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InByYmZzY3dtZW1zaHdpZ2lmdGhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA0MjA4MzEsImV4cCI6MjEwNTk5NjgzMX0.3o4STZHL9hpamTCNofPemPTDWyWfR3xOK6TZnUXlWyE";
-const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const SUPABASE_URL = window.FURA_CFG.url;
+const SUPABASE_KEY = window.FURA_CFG.key;
+const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: "fura-test-auth" } });
 
 async function logout() {
-    await sbClient.auth.signOut();
+    await sbClient.auth.signOut({ scope: "local" });
     window.location.href = "login.html";
 }
 function toggleSidebar() {
@@ -58,7 +57,7 @@ const GUIDE = [
                     <tr><td><b>Запити</b></td><td>усі запити клієнтів: від Sales, з Telegram, з кабінету клієнта (позначка 🌐)</td></tr>
                     <tr><td><b>Угоди</b></td><td>підтверджені перевезення: перевізник, авто, водій, дати, розрахунок, трекінг</td></tr>
                     <tr><td><b>Черга</b></td><td>машини в черзі на кордоні (єЧерга) — звідси беремо перевізників, що їдуть потрібним напрямком</td></tr>
-                    <tr><td><b>AI-продажі</b></td><td>пошук нових клієнтів у митній базі і листи їм</td></tr>
+                    <tr><td><b>Пошук клієнтів</b></td><td>база компаній з митних даних: пошук нових клієнтів, їхніх контактів і перший лист</td></tr>
                     <tr><td><b>Клієнти / Ліди</b></td><td>картки компаній-клієнтів і потенційних клієнтів</td></tr>
                     <tr><td><b>Перевізники</b></td><td>реєстр перевізників: телефони, напрямки, машини, історія, кабінет</td></tr>
                     <tr><td><b>Співробітники</b></td><td>хто має доступ до FURA і з якими правами (керівник)</td></tr>
@@ -156,7 +155,7 @@ const GUIDE = [
                     `Людина входить у FURA зі своїм e-mail. Неактивний співробітник одразу втрачає доступ до всіх даних.`,
                 ])}
                 ${warn("Дані CRM бачать лише активні співробітники зі списку — навіть якщо хтось чужий має пароль до Supabase. Клієнти й перевізники до таблиць CRM доступу не мають взагалі — тільки свій кабінет.")}`)}
-            ${card("bx-envelope", "AI-продажі", `<p>${go("sales-agent.html", "AI-продажі")}: завантажте Excel з митної бази → агент знайде контакти і підготує листи → Sales натискає «Відкрити в Outlook», перечитує і надсилає зі своєї пошти, потім «Так, надіслав». Жоден лист не йде без людини. Новим компаніям — не більше 10–30 листів на день.</p>`)}`,
+            ${card("bx-search-alt", "Пошук клієнтів", `<p>${go("sales-agent.html", "Пошук клієнтів")}: завантажте Excel з митної бази → агент знайде контакти і підготує листи → Sales натискає «Відкрити в Outlook», перечитує і надсилає зі своєї пошти, потім «Так, надіслав». Жоден лист не йде без людини. Новим компаніям — не більше 10–30 листів на день.</p>`)}`,
     },
     {
         key: "cabinets",

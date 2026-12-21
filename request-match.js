@@ -621,7 +621,6 @@
                 <div class="qm-foot">
                     <span id="qmPicked">Оберіть перевізників</span>
                     <button type="button" class="btn btn-secondary qm-vbtn" data-qm="viber" disabled title="Написати обраним у свій Viber по черзі — з готовим текстом"><i class="bx bxs-message-rounded-dots"></i> Написати у Viber</button>
-                    <button type="button" class="btn btn-primary" data-qm="bids" disabled><i class="bx bx-bot"></i> Запросити ставки</button>
                 </div>
             </div>`;
         document.body.appendChild(overlay);
@@ -868,12 +867,10 @@
     }
 
     function updatePicked() {
-        const btn = overlay.querySelector('[data-qm="bids"]');
-        btn.disabled = !picked.size;
         overlay.querySelector('[data-qm="viber"]').disabled = !picked.size;
         overlay.querySelector("#qmPicked").textContent = picked.size
-            ? `Обрано перевізників: ${picked.size}. Агент підготує запити ставки — ви переглянете й надішлете.`
-            : "Оберіть перевізників (✓), щоб запросити ставки";
+            ? `Обрано перевізників: ${picked.size}. Надішліть їм запит у Viber кнопкою нижче.`
+            : "Оберіть перевізників (✓), щоб написати їм у Viber";
     }
 
     // Повідомлення перевізнику: лише маршрут, дата, транспорт, вантаж — БЕЗ назви клієнта
@@ -1053,10 +1050,6 @@
             }
             return;
         }
-        if (act === "bids" && picked.size) {
-            const q = new URLSearchParams({ request: current.r.id, carriers: [...picked].join(",") });
-            window.location.href = `agents.html?${q.toString()}`;
-        }
     }
 
     // Кнопка в картці запиту (картка перемальовується — слухаємо на документі)
@@ -1082,6 +1075,8 @@
     });
 
     // Те саме ядро підбору — для «↩ Зворотні» (return-hints.js): підказки по всіх запитах логіста
-    const lib = { EXITS, TRANSIT, tripForecast, tripPlan, paramsOf, loadTrucks, loadContext, rank, parseWhen, normPlate, cpKey, cpShort, keyCode, nice, fmtDay, fmtDT, firstName, greet, phoneD, isUA };
+    const lib = { EXITS, TRANSIT, tripForecast, tripPlan, paramsOf, loadTrucks, loadContext, rank, parseWhen, normPlate, cpKey, cpShort, keyCode, nice, fmtDay, fmtDT, firstName, greet, phoneD, isUA,
+        // для «Підібрати» (pick.js)
+        canon, COORD, BODY, distKm, dayStart, simple, offerText, personalize, BAD_OUTCOMES };
     window.furaQueueMatch = { buttonHtml, open, lib, _test: { paramsOf, rank, parseWhen, normPlate, cpKey } };
 })();

@@ -14,7 +14,7 @@
 
 (function () {
     if (window.furaCarrierPopup) return;
-    if (window.top !== window.self) return; // усередині самої картки — не потрібно
+    if (window.top !== window.self && !window.__furaWorkspaceChild) return; // усередині самої картки — не потрібно
 
     const db = () => (typeof sbClient !== "undefined" ? sbClient : window.sbClient || null);
     const digits = (v) => String(v || "").replace(/\D/g, "").replace(/^0+/, "");
@@ -110,7 +110,7 @@
         frame.addEventListener("load", () => {
             try {
                 const loc = frame.contentWindow.location;
-                if (loc.href !== "about:blank" && !/\/carriers(\.html)?\/?$/.test(loc.pathname)) window.location.href = loc.href; // Cloudflare подає /carriers без .html
+                if (loc.href !== "about:blank" && !/\/carriers(\.html)?\/?$/.test(loc.pathname)) if (!(window.__furaWorkspaceChild && window.parent.FuraWorkspace?.childOpen(window,loc.href))) window.location.href = loc.href; // Cloudflare подає /carriers без .html
             } catch (_) { /* */ }
         });
         wrap.appendChild(frame);

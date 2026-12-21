@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="uk">
     <head>
+        <script src="config.js?v=20261217d3"></script>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>Вхід — FURA</title>
@@ -15,6 +16,7 @@
         <link
             href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css"
             rel="stylesheet" />
+        <link rel="stylesheet" href="fura-v12.css?v=20261218p1" />
         <style>
             body {
                 display: flex;
@@ -50,7 +52,21 @@
                 text-align: center;
             }
         </style>
-        <script>/* Новий вхід — очищаємо локальну пам'ять FURA */try{indexedDB.deleteDatabase("fura-cache");sessionStorage.removeItem("fura_sb");sessionStorage.removeItem("fura_me");}catch(e){}</script>
+        <script>
+window.furaCacheReset = new Promise((resolve) => {
+    try {
+        sessionStorage.removeItem("fura_test_sb");
+        sessionStorage.removeItem("fura_test_me");
+        if (!window.indexedDB) return resolve(true);
+        const req = indexedDB.deleteDatabase("fura-test-cache");
+        req.onsuccess = () => resolve(true);
+        req.onerror = () => resolve(false);
+        req.onblocked = () => resolve(false);
+    } catch (e) {
+        resolve(false);
+    }
+});
+</script>
     </head>
     <body>
         <div class="auth-card">
@@ -121,10 +137,7 @@
             const SUPABASE_URL = "https://prbfscwmemshwigiftha.supabase.co";
             const SUPABASE_KEY =
                 "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InByYmZzY3dtZW1zaHdpZ2lmdGhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA0MjA4MzEsImV4cCI6MjEwNTk5NjgzMX0.3o4STZHL9hpamTCNofPemPTDWyWfR3xOK6TZnUXlWyE";
-            const sbClient = window.supabase.createClient(
-                SUPABASE_URL,
-                SUPABASE_KEY,
-            );
+            const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: "fura-test-auth" } });
 
             const loginForm = document.getElementById("loginForm");
             const authEmail = document.getElementById("authEmail");
@@ -134,6 +147,11 @@
             loginForm.addEventListener("submit", async (e) => {
                 e.preventDefault();
                 authError.textContent = "";
+
+                if (!(await window.furaCacheReset)) {
+                    authError.textContent = "Закрийте інші вкладки тестової FURA та оновіть сторінку.";
+                    return;
+                }
 
                 const { data, error } = await sbClient.auth.signInWithPassword({
                     email: authEmail.value,
@@ -145,8 +163,8 @@
                 } else {
                     // Щойно ввели пароль — PIN зараз не питаємо
                     try {
-                        sessionStorage.setItem("fura_unlocked", "1");
-                        sessionStorage.setItem("fura_tick", String(Date.now()));
+                        sessionStorage.setItem("fura_test_unlocked:" + data.user.id, "1");
+                        sessionStorage.setItem("fura_test_tick:" + data.user.id, String(Date.now()));
                     } catch (_) {}
                     // Підказуємо браузеру/телефону зберегти логін і пароль (Chrome / Android; iPhone пропонує сам)
                     try {
