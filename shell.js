@@ -53,11 +53,11 @@
             document.documentElement.classList.add("fura-cpop");
             const css = document.createElement("link");
             css.rel = "stylesheet";
-            css.href = "mobile.css?v=202612010915";
+            css.href = "mobile.css?v=202612010915-p20261221";
             document.head.appendChild(css);
             // Номер телефону → дзвінок / Viber / WhatsApp / Telegram — і в картці у вікні
             const pl = document.createElement("script");
-            pl.src = "phone-links.js?v=202612010915";
+            pl.src = "phone-links.js?v=202612010915-p20261221";
             document.head.appendChild(pl);
             // Посилання з картки на інші сторінки CRM відкриваємо в головному вікні, а не всередині картки
             document.addEventListener(
@@ -802,7 +802,7 @@
         const mark = document.createElement("meta");
         mark.dataset.furaAssistant = "1";
         document.head.appendChild(mark);
-        if (ASSISTANT_ENABLED) return addScript("assistant.js?v=202610192330");
+        if (ASSISTANT_ENABLED) return addScript("assistant.js?v=202610192330-p20261221");
         // carrier-search.js був потрібен лише «Помічнику»
         // «Помічник» (кнопка внизу справа) вимкнено на прохання — helper.js не завантажуємо
     }
@@ -811,10 +811,10 @@
     function setupMobileMenu() {
         const css = document.createElement("link");
         css.rel = "stylesheet";
-        css.href = "mobile.css?v=202612010915";
+        css.href = "mobile.css?v=202612010915-p20261221";
         document.head.appendChild(css);
-        addScript("mobile-ux.js?v=202612010915");
-        addScript("mobile-kit.js?v=202611302205");
+        addScript("mobile-ux.js?v=202612010915-p20261221");
+        addScript("mobile-kit.js?v=202611302205-p20261221");
 
         const backdrop = document.createElement("div");
         backdrop.className = "fura-menu-backdrop";
@@ -991,7 +991,7 @@
     };
 
     function init() {
-        if (!window.furaCarrierPopup) addScript("carrier-popup.js?v=20261216-v10");
+        if (!window.furaCarrierPopup) addScript("carrier-popup.js?v=20261216-v10-p20261221");
         mountMarketSwitch(); // і у звичайному режимі, і у вкладці робочого простору
         if (!workspaceHost) {
             keepSessionFresh();
@@ -1006,13 +1006,13 @@
             loadAssistant();
         } else {
             const css = document.createElement("link");
-            css.rel = "stylesheet"; css.href = "mobile.css?v=202612010915";
+            css.rel = "stylesheet"; css.href = "mobile.css?v=202612010915-p20261221";
             document.head.appendChild(css);
-            addScript("mobile-ux.js?v=202612010915");
+            addScript("mobile-ux.js?v=202612010915-p20261221");
         }
         watchTables();
         // Номер телефону → дзвінок / Viber / WhatsApp / Telegram (phone-links.js)
-        addScript("phone-links.js?v=202612010915");
+        addScript("phone-links.js?v=202612010915-p20261221");
         // Платні ШІ-функції (Claude API) — поки ВИМКНЕНО, щоб не витрачати кошти.
         // Щоб увімкнути назад: AI_PAID_OFF = false.
         const AI_PAID_OFF = true;
@@ -1023,18 +1023,18 @@
             document.head.appendChild(st);
         } else {
             // ✨ Помічник тексту в полях для листів і повідомлень (ai-writer.js)
-            addScript("ai-writer.js?v=202612010915");
+            addScript("ai-writer.js?v=202612010915-p20261221");
         }
         // Один пошук на всю CRM у верхній смузі (global-search.js)
         if (window.top === window.self) {
-            addScript("global-search.js?v=202612010915");
+            addScript("global-search.js?v=202612010915-p20261221");
             // Фурик (персонаж внизу справа) вимкнено на прохання — furik.js не завантажуємо
             // «Зараз у FURA» — хто з колег онлайн (presence.js)
-            addScript("presence.js?v=20261218p1");
+            addScript("presence.js?v=20261218p1-p20261221");
             // Сповіщення: обрана (★) машина з «Черги» пройшла кордон (watch-notify.js)
-            addScript("watch-notify.js?v=202610251500");
+            addScript("watch-notify.js?v=202610251500-p20261221");
             // Нові листи на пошті → сповіщення (mail-watch.js)
-            addScript("mail-watch.js?v=202612010915");
+            addScript("mail-watch.js?v=202612010915-p20261221");
         }
     }
 

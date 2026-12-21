@@ -17,7 +17,7 @@
 
     const css = document.createElement("link");
     css.rel = "stylesheet";
-    css.href = "global-search.css?v=202610200010";
+    css.href = "global-search.css?v=202610200010-p20261221";
     document.head.appendChild(css);
 
     /* ---------------- Підготовка тексту ---------------- */

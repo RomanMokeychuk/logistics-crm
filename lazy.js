@@ -1,7 +1,7 @@
 /* FURA · модулі «за потреби»: не вантажимо разом зі сторінкою, а лише коли вони знадобились.
  * Розсилка (broadcast), карта маршруту (route-map), «Зворотні» (return-hints). */
 (function () {
-    const SRC = { broadcast: "broadcast.js?v=202611302205", routeMap: "route-map.js?v=202611302205", returnHints: "return-hints.js?v=12091614" };
+    const SRC = { broadcast: "broadcast.js?v=202611302205-p20261221", routeMap: "route-map.js?v=202611302205-p20261221", returnHints: "return-hints.js?v=12091614-p20261221" };
     const loading = {};
     const load = (k) => loading[k] || (loading[k] = new Promise((ok, fail) => {
         const s = document.createElement("script");

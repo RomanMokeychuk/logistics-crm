@@ -79,7 +79,7 @@
 
     const link = document.createElement("link");
     link.rel = "stylesheet";
-    link.href = "assistant.css?v=202610192330";
+    link.href = "assistant.css?v=202610192330-p20261221";
     document.head.appendChild(link);
 
     const fab = document.createElement("button");

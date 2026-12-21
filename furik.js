@@ -420,7 +420,7 @@
 
     const css = document.createElement("link");
     css.rel = "stylesheet";
-    css.href = "furik.css?v=202610200830";
+    css.href = "furik.css?v=202610200830-p20261221";
     document.head.appendChild(css);
 
     const root = document.createElement("div");

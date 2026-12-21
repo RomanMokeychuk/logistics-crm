@@ -9,7 +9,7 @@
     if (!document.querySelector('link[href^="echerha.css"]')) {
         const l = document.createElement("link");
         l.rel = "stylesheet";
-        l.href = "echerha.css?v=202612091525";
+        l.href = "echerha.css?v=202612091525-p20261221";
         document.head.appendChild(l);
     }
     const esc = (s) =>
@@ -26,7 +26,7 @@
         if (window.furaQueueMatch?.lib) return Promise.resolve(window.furaQueueMatch.lib);
         if (!libP) libP = new Promise((res) => {
             const sc = document.createElement("script");
-            sc.src = "request-match.js?v=12091721";
+            sc.src = "request-match.js?v=12091721-p20261221";
             sc.onload = () => res(window.furaQueueMatch?.lib || null);
             sc.onerror = () => res(null);
             document.head.appendChild(sc);
