@@ -2370,7 +2370,9 @@ html body .main-content .nb-head .nb-btn-ghost {
 
 /* Перемикання розділу: підсвітка пункту меню змінюється миттєво, без згасання/спалаху */
 html body .fura-sidebar .fura-nav-item,
-html body .fura-sidebar .fura-nav-item *,
+html body .fura-sidebar .fura-nav-item i,
+html body .fura-sidebar .fura-nav-item span,
+html body .fura-sidebar .fura-nav-item svg,
 html body .fura-sidebar .fura-nav-item::before,
 html body .fura-sidebar .fura-nav-item::after {
     transition: none !important;
