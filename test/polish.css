@@ -69,3 +69,33 @@ html[data-theme="dark"]:root:not(#_p1):not(#_p2) body .fura-tiles tbody td:last-
 /* «№» і «Дії» в шапці карток не потрібні (як і було) */
 html:root:not(#_p1):not(#_p2) body .fura-tiles thead th:first-child,
 html:root:not(#_p1):not(#_p2) body .fura-tiles thead th:last-child { display: none !important; }
+
+/* У вигляді «квадратиками» кнопок «✕ Сховати колонку» немає — вони налазили на фільтри
+ * (сховати колонку — через «Колонки»). */
+html:root:not(#_p1):not(#_p2) body .fura-tiles thead .fura-col-hide,
+html:root:not(#_p1):not(#_p2) body .fura-tiles thead .fura-col-resize { display: none !important; }
+
+/* =================================================================== *
+ * СІТКА СТОРІНКИ (кожна вкладка робочого простору)                     *
+ *  • поле зліва/справа 24px, зверху 20px — усе починається з однієї лінії;
+ *  • шапка (назва + інструменти) → 20px → вкладки/мітки → 16px → таблиця/картки;
+ *  • усередині шапки крок 12px між елементами, назва відділена 24px.
+ * =================================================================== */
+html:root:not(#_p1):not(#_p2).fura-workspace-child body .main-content {
+    padding: 20px 24px 16px !important;
+}
+html:root:not(#_p1):not(#_p2).fura-workspace-child body .main-content > .top-bar {
+    margin: 0 0 20px !important; padding: 0 !important;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px !important;
+}
+html:root:not(#_p1):not(#_p2).fura-workspace-child body .main-content > .top-bar > h1 { margin: 0 12px 0 0 !important; line-height: 1.1; }
+html:root:not(#_p1):not(#_p2).fura-workspace-child body .main-content > .top-bar .filters-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px !important;
+}
+/* рядок міток/вкладок (Усі · Новий · Контакт…) */
+html:root:not(#_p1):not(#_p2).fura-workspace-child body .main-content > :is(.lead-tabs, .fw-filter-tabs, .rep-tabs, .deal-tabs, .fw-request-metrics) {
+    margin: 0 0 16px !important;
+}
+html:root:not(#_p1):not(#_p2).fura-workspace-child body :is(.lead-tabs, .fw-filter-tabs) { gap: 8px !important; }
+/* підсумок унизу («Лідів: 216») — на тій самій лінії, що й таблиця */
+html:root:not(#_p1):not(#_p2).fura-workspace-child body .main-content > .carriers-count-bar { padding: 12px 4px 0 !important; }
