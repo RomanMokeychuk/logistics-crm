@@ -66,3 +66,6 @@ html:root:not(#_p1):not(#_p2) body .fura-tiles tbody td:last-child > * { margin:
 /* темна тема — лінії світлі */
 html[data-theme="dark"]:root:not(#_p1):not(#_p2) body .fura-tiles tbody td:nth-child(2),
 html[data-theme="dark"]:root:not(#_p1):not(#_p2) body .fura-tiles tbody td:last-child { border-color: rgba(255, 255, 255, .08) !important; }
+/* «№» і «Дії» в шапці карток не потрібні (як і було) */
+html:root:not(#_p1):not(#_p2) body .fura-tiles thead th:first-child,
+html:root:not(#_p1):not(#_p2) body .fura-tiles thead th:last-child { display: none !important; }
