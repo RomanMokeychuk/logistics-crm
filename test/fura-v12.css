@@ -1162,8 +1162,8 @@ html[data-theme="dark"]:root:not(#_) body .eq-rep-tgl ~ *,
 html[data-theme="dark"]:root:not(#_) body .eq-rep-bar { background: transparent !important; }
 /* Запити: таблиця вміщується на ноутбуці — компактніші бокові відступи клітинок */
 /* (лише рядками: у вигляді «квадратиками» відступ зліва — місце під підпис ТИП / ЗВІДКИ / СТАТУС…) */
-html:root:not(#_) body .table-card:not(.fura-tiles) .requests-table th,
 @media (min-width: 701px) { /* на телефоні таблиця — картки з підписом зліва, там свій відступ */
+html:root:not(#_) body .table-card:not(.fura-tiles) .requests-table th,
 html:root:not(#_) body .table-card:not(.fura-tiles) .requests-table td { padding-left: 8px !important; padding-right: 8px !important; }
 }
 /* «Зараз у FURA» — розкривний рядок у стилі меню */
