@@ -196,6 +196,8 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
     function skeleton(on) {
         const stage = document.getElementById("fwLiveStage");
         let sk = document.getElementById("fwSkeleton");
+        // поки скелет — сама сторінка схована (інакше крізь скелет просвічує напівготова сторінка)
+        stage?.classList.toggle("fw-sk-on", !!on);
         if (on) {
             if (!sk && stage && SK_TPL) { stage.insertAdjacentHTML("beforeend", SK_TPL); sk = document.getElementById("fwSkeleton"); }
             sk?.classList.remove("is-out");
@@ -211,7 +213,7 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
             let ok = Date.now() - t0 > 4000;
             try {
                 const d = f.contentDocument, m = d && d.querySelector(".main-content");
-                if (d && (d.querySelector("tbody tr, .ag-card, .deal-card, .nb-card, .home-card, .kanban-col, .rep-card") || (m && m.scrollHeight > 420))) ok = true;
+                if (d && (d.querySelector("tbody tr") || (m && m.querySelectorAll("*").length > 250))) ok = true;
             } catch (_) { ok = true; }
             if (ok) done(); else setTimeout(tick, 80);
         };

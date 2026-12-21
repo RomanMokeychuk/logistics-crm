@@ -143,3 +143,6 @@ body.fw-workspace-host .fw-live-status:empty { display: none; }
 /* Контакти в картках: номер і кнопки зв'язку переносяться, а не вилазять за край картки */
 html:root:not(#_p1):not(#_p2) body .fura-tiles tbody td :is(div, span):has(> .fm-num) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; max-width: 100%; }
 html:root:not(#_p1):not(#_p2) body .fura-tiles tbody td a[href^="mailto:"] { overflow-wrap: anywhere; }
+/* поки йде скелет — сторінка під ним схована, потім плавно з'являється */
+body.fw-workspace-host .fw-live-frame { transition: opacity .25s ease; }
+body.fw-workspace-host .fw-live-stage.fw-sk-on .fw-live-frame { opacity: 0 !important; }
