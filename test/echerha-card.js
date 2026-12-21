@@ -6,7 +6,7 @@
 (function () {
     const client = typeof sbClient !== "undefined" ? sbClient : null;
     if (!client) return;
-    if (!document.querySelector('link[href^="echerha.css"]')) {
+    if (!document.querySelector('link[href*="echerha.css"]')) {
         const l = document.createElement("link");
         l.rel = "stylesheet";
         l.href = "echerha.css?v=202612091525";
