@@ -832,8 +832,36 @@ function renderTypePicker(selected) {
  * 5. ЗАВАНТАЖЕННЯ ТА ВІДОБРАЖЕННЯ                                    *
  * ================================================================= */
 
-async function loadRequests() {
+/* Швидкість: перший раз — уся таблиця, далі — лише змінені рядки (колонка updated_at, req_speed.sql)
+ * + легкий список id, щоб помітити видалені. Повністю — раз на 10 хв. Без updated_at — як раніше. */
+let reqRaw = null, reqMaxUpd = "", reqFullAt = 0, reqTick = 0;
+async function loadRequestsDelta() {
+    const { data, error } = await sbClient.from("requests").select("*").gt("updated_at", reqMaxUpd).order("updated_at").limit(1000);
+    if (error || !data || data.length >= 1000) return false;
+    const { data: ids, error: e2 } = await window.furaAll(() => sbClient.from("requests").select("id").order("id"));
+    if (e2 || !ids) return false;
+    const alive = new Set(ids.map((x) => String(x.id)));
+    let changed = data.length > 0;
+    data.forEach((r) => { reqRaw.set(String(r.id), r); if (String(r.updated_at) > reqMaxUpd) reqMaxUpd = String(r.updated_at); });
+    for (const id of [...reqRaw.keys()]) if (!alive.has(id)) { reqRaw.delete(id); changed = true; }
+    if (alive.size !== reqRaw.size) return false; // щось не зійшлося — повне завантаження
+    return changed;
+}
+
+async function loadRequests(opts = {}) {
     restoreReqView();
+    const canDelta = reqRaw && reqMaxUpd && Date.now() - reqFullAt < 10 * 60 * 1000;
+    if (canDelta) {
+        const changed = await loadRequestsDelta().catch(() => false);
+        if (changed !== false) {
+            if (changed || opts.render || ++reqTick % 5 === 0) {
+                const list = [...reqRaw.values()].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)) || (a.id > b.id ? 1 : -1));
+                requestsCache = byDept(list);
+                renderRequests();
+            }
+            return;
+        }
+    }
     const { data, error } = await window.furaAll(() => sbClient
         .from("requests")
         .select("*")
@@ -846,7 +874,13 @@ async function loadRequests() {
         return;
     }
 
-    requestsCache = byDept(data || []);
+    const rows = data || [];
+    if (rows.length && "updated_at" in rows[0]) {
+        reqRaw = new Map(rows.map((r) => [String(r.id), r]));
+        reqMaxUpd = rows.reduce((m, r) => (String(r.updated_at || "") > m ? String(r.updated_at) : m), "");
+        reqFullAt = Date.now();
+    }
+    requestsCache = byDept(rows);
     renderRequests();
 }
 
@@ -2872,7 +2906,7 @@ async function saveRefusal(e) {
     }
     document.getElementById("refusalOverlay").classList.remove("active");
     const id = refusalRequestId;
-    await loadRequests();
+    await loadRequests({ render: true });
     openRequestCard(id);
 }
 
@@ -2898,7 +2932,7 @@ async function chatNote(requestId, text) {
 }
 
 async function reopenCard(id) {
-    await loadRequests();
+    await loadRequests({ render: true });
     openRequestCard(id);
 }
 
@@ -3049,7 +3083,7 @@ async function chooseAnswer(requestId, logistId, offerIndex = null) {
         alert("Помилка Supabase: " + error.message);
         return;
     }
-    await loadRequests();
+    await loadRequests({ render: true });
     openRequestCard(r.id);
 }
 
@@ -3638,7 +3672,7 @@ answerForm.addEventListener("submit", async (e) => {
     }
 
     closeAnswerModal();
-    await loadRequests();
+    await loadRequests({ render: true });
     openRequestCard(id); // одразу показуємо картку з відповіддю
 });
 

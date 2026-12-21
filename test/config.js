@@ -62,7 +62,8 @@ window.FURA_CFG = {
         document.dispatchEvent(new CustomEvent("fura-theme", { detail: { mode: mode(), theme: t } }));
     }
     // Світла тема: темні стилі тихо завантажуються у фоні, щоб перемикання було миттєвим
-    window.addEventListener("load", () => {
+    // (лише в головному вікні: у вкладках робочого простору файл уже буде в кеші, а розбирати 240 КБ у кожній — зайве)
+    if (window.top === window.self) window.addEventListener("load", () => {
         const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
         idle(() => {
             if (document.getElementById("furaDarkCss")) return;
@@ -103,7 +104,10 @@ window.furaAll = async function (build, size = 1000) {
         if (typeof fn !== "function") return orig(fn, ms, ...args);
         let last = 0;
         return orig(function () {
-            if (document.hidden) {
+            // схована вкладка браузера АБО неактивна вкладка робочого простору FURA
+            let off = document.hidden;
+            if (!off && ms >= 1000) try { off = window.furaWorkspaceActive?.() === false; } catch (_) { /* */ }
+            if (off) {
                 const now = Date.now();
                 if (now - last < 300000) return;
                 last = now;

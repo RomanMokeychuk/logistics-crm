@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="uk">
     <head>
-        <script src="config.js?v=20261221m1"></script>
+        <script src="config.js?v=20261221s1"></script>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>Вхід — FURA</title>
@@ -13,10 +13,8 @@
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="FURA" />
         <link rel="stylesheet" href="style.css?v=202612071615" />
-        <link
-            href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css"
-            rel="stylesheet" />
-        <link rel="stylesheet" href="fura-v12.css?v=20261221m2" />
+        <link rel="stylesheet" href="vendor/boxicons/css/boxicons.min.css?v=2.1.4" />
+        <link rel="stylesheet" href="fura-v12.css?v=20261221s1" />
         <style>
             body {
                 display: flex;
@@ -132,7 +130,7 @@ window.furaCacheReset = new Promise((resolve) => {
 
         </div>
 
-        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="vendor/supabase.js?v=2.121.0"></script>
         <script>
             const SUPABASE_URL = "https://prbfscwmemshwigiftha.supabase.co";
             const SUPABASE_KEY =

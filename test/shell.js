@@ -141,7 +141,15 @@
             if (cfg.after) box.after(btn); else box.appendChild(btn);
             paint();
         }
-        const start = () => { mount(); setInterval(() => { mount(); paint(); }, 800); };
+        // Швидкість: замість перевірки кожні 0,8 с — лише коли щось змінилося (ввід, вибір, нові елементи на сторінці)
+        let raf = 0;
+        const tick = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; mount(); paint(); }); };
+        const start = () => {
+            mount();
+            ["input", "change", "click"].forEach((t) => document.addEventListener(t, () => setTimeout(tick, 0), true));
+            new MutationObserver(() => { if (!btn?.isConnected) tick(); }).observe(document.body, { childList: true, subtree: true });
+            setInterval(() => { if (!document.hidden) tick(); }, 5000); // поле заповнила сама сторінка (збережений пошук)
+        };
         if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
     })();
 
@@ -831,7 +839,7 @@
         css.href = "mobile.css?v=202612010915";
         document.head.appendChild(css);
         addScript("mobile-ux.js?v=202612010915");
-        addScript("mobile-kit.js?v=202611302205");
+        addScript("mobile-kit.js?v=20261221s1");
 
         const backdrop = document.createElement("div");
         backdrop.className = "fura-menu-backdrop";
@@ -1085,7 +1093,12 @@
         if (open && !guarded) { guarded = true; try { history.pushState({ ...(history.state || {}), furaGuard: 1 }, ""); } catch (_) { /* */ } }
         else if (!open && guarded) { guarded = false; if (history.state?.furaGuard) { skipPop = true; history.back(); } }
     }
-    setInterval(syncGuard, 400);
+    // Швидкість: замість перевірки кожні 0,4 с — коли на сторінці змінились класи/стилі (відкрилось чи закрилось вікно)
+    let guardRaf = 0;
+    new MutationObserver(() => {
+        if (guardRaf) return;
+        guardRaf = requestAnimationFrame(() => { guardRaf = 0; syncGuard(); });
+    }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style", "hidden"] });
     document.addEventListener("click", () => setTimeout(syncGuard, 60), true);
     addEventListener("popstate", (e) => {
         if (skipPop) { skipPop = false; e.stopImmediatePropagation(); return; }

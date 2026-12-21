@@ -597,7 +597,7 @@
         };
         sync();
         nav?.addEventListener?.("currententrychange", sync);
-        setInterval(sync, 1500);
+        addEventListener("popstate", sync); bar.addEventListener("click", () => setTimeout(sync, 300));
         bar.addEventListener("click", (e) => {
             const b = e.target.closest("[data-mk]");
             if (!b) return;

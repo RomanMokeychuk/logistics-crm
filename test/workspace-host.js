@@ -178,6 +178,7 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
         if (g) groupCur[g] = key;
         // Existing documents stay attached and retain DOM, scroll position, inputs, and listeners.
         if (!t.frame) create(t);
+        sleepOld();
         syncFrames();
         notice(t.ready ? "" : "Завантаження розділу…");
         updateMenu(); paint(); persist();
@@ -187,6 +188,16 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
     // Не більше TAB_MAX вкладок: нова вкладка тихо закриває ту, якою найдовше не користувались
     // (не активну, не «Мої справи» і не ту, де могли лишитися незбережені зміни). Так назви не стискаються до «М… З…».
     const TAB_MAX = 7;
+    // Швидкість: «живими» (зі сторінкою в пам'яті) лишаються 5 останніх вкладок. Старші — лише назва;
+    // сторінка вивантажується і відкривається заново при кліку. Не чіпаємо активну, «Мої справи» і незбережені.
+    const LIVE_MAX = 5;
+    function sleepOld() {
+        const live = [...tabs.values()].filter(t => t.frame).sort((a, b) => (b.used || 0) - (a.used || 0));
+        live.slice(LIVE_MAX).forEach((t) => {
+            if (t.key === active || t.key === "home.html" || t.edited) return;
+            t.frame.remove(); t.frame = null; t.ready = false;
+        });
+    }
     function add(r) {
         if (tabs.has(r.key)) return true;
         while (tabs.size >= TAB_MAX) {

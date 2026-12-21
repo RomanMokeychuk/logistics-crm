@@ -210,6 +210,7 @@
         const myId = String(me.id);
         const before = known.get(String(r.id));
         known.set(String(r.id), snapshot(r));
+        setTimeout(() => window.__furaBadge?.(), 0);
 
         // Оновлення, а ми цей запит раніше не бачили — запам'ятовуємо і оновлюємо сторінку
         if (type === "UPDATE" && !before) {
@@ -399,7 +400,9 @@
             window.furaNavBadge?.("requests.html|green", g);
         };
         paintBadge();
-        setInterval(paintBadge, 3000);
+        // лічильник — одразу після кожної зміни (handleChange) і про всяк випадок раз на 30 с
+        window.__furaBadge = paintBadge;
+        setInterval(paintBadge, 30000);
 
         // Живий канал. Явно передаємо токен входу, щоб база віддавала
         // зміни саме цьому користувачу (з урахуванням RLS).
@@ -412,6 +415,7 @@
             .on("postgres_changes", { event: "*", schema: "public", table: "requests" }, (p) => {
                 if (p.eventType === "DELETE") {
                     known.delete(String(p.old?.id));
+                    window.__furaBadge?.();
                     refreshPage();
                     return;
                 }
@@ -432,13 +436,33 @@
         // Запасний варіант: раз на хвилину самі перевіряємо свіжі запити.
         // Якщо живий канал уже показав зміну — повтору не буде.
         // Лише коли вкладка на екрані і раз на хвилину (менше навантаження на базу).
+        // Швидкість: раз на 5 хв (живий канал і так показує зміни одразу) і лише змінені запити,
+        // якщо в базі є updated_at (req_speed.sql); без неї — як раніше, свіжі за 30 днів.
+        const FIELDS = "id, created_at, client, request_type, load_country, unload_country, sales, sales_id, status, logistician_id, logistician_ids, answers";
+        let pollFrom = new Date().toISOString(), hasUpd = null;
         setInterval(async () => {
             if (document.hidden) return;
+            const startedAt = new Date(Date.now() - 60000).toISOString(); // запас на різницю годинників
+            if (hasUpd !== false) {
+                const { data, error } = await client.from("requests").select(FIELDS + ", updated_at").gt("updated_at", pollFrom);
+                if (!error) {
+                    hasUpd = true;
+                    pollFrom = startedAt;
+                    const old30 = new Date(Date.now() - 30 * 86400000).toISOString();
+                    (data || []).forEach((r) => {
+                        const before = known.get(String(r.id));
+                        if (!before && String(r.created_at || "") < old30) { known.set(String(r.id), snapshot(r)); return; }
+                        if (!before) handleChange("INSERT", r);
+                        else if (!sameSnapshot(before, snapshot(r))) handleChange("UPDATE", r);
+                    });
+                    pollChat();
+                    return;
+                }
+                hasUpd = false;
+            }
             const { data } = await client
                 .from("requests")
-                .select(
-                    "id, client, request_type, load_country, unload_country, sales, sales_id, status, logistician_id, logistician_ids, answers",
-                )
+                .select(FIELDS)
                 .gte("created_at", new Date(Date.now() - 30 * 86400000).toISOString());
             const seen = new Set();
             (data || []).forEach((r) => {
@@ -457,7 +481,7 @@
             }
             if (removed) refreshPage();
             pollChat();
-        }, 60000);
+        }, 5 * 60000);
 
         // Повернулися на вкладку після перерви — одразу оновлюємо
         // (Chrome "присипляє" фонові вкладки, і живий канал може відстати)
