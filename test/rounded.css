@@ -29,18 +29,18 @@ body.fw-workspace-host .fw-live-stage { border-radius: var(--fura-r-md) !importa
 
 /* Таблиці: рядки з м'якими краями (тло рядка, підсвітка при наведенні, червона смужка «прострочено»).
  * separate + spacing 0 — виглядає так само, але дозволяє заокруглити крайні клітинки. */
-.table-card table, .requests-table, .data-table, table.fura-table {
+html:root:not(#_r1):not(#_r2) body :is(.table-card table, .requests-table, .data-table, table.fura-table) {
     border-collapse: separate !important;
     border-spacing: 0 !important;
 }
-:is(.table-card table, .requests-table, .data-table, table.fura-table) :is(tr > td:first-child, tr > th:first-child) {
-    border-top-left-radius: 12px; border-bottom-left-radius: 12px;
+html:root:not(#_r1):not(#_r2) body :is(.table-card table, .requests-table, .data-table, table.fura-table) :is(tr > td:first-child, tr > th:first-child) {
+    border-top-left-radius: 12px !important; border-bottom-left-radius: 12px !important;
 }
-:is(.table-card table, .requests-table, .data-table, table.fura-table) :is(tr > td:last-child, tr > th:last-child) {
-    border-top-right-radius: 12px; border-bottom-right-radius: 12px;
+html:root:not(#_r1):not(#_r2) body :is(.table-card table, .requests-table, .data-table, table.fura-table) :is(tr > td:last-child, tr > th:last-child) {
+    border-top-right-radius: 12px !important; border-bottom-right-radius: 12px !important;
 }
 /* у режимі «квадратиками» рядок сам є карткою — заокруглюємо його повністю */
-.table-card.fura-tiles tbody tr { border-radius: var(--fura-r-md) !important; overflow: hidden; }
+html:root:not(#_r1):not(#_r2) body .table-card.fura-tiles tbody tr { border-radius: var(--fura-r-md) !important; overflow: hidden; }
 
 /* Випадні списки, підказки, спливні вікна — якщо десь лишився прямий кут */
 :where([role="menu"], [role="listbox"], [role="dialog"], .dropdown-menu, .popover, .tooltip, .modal, .modal-content) { border-radius: var(--fura-r-md); }
