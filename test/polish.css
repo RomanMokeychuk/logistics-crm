@@ -2,6 +2,7 @@
  * FURA ТЕСТ — відступи «як у дизайнера»: одна шкала 4 · 8 · 12 · 16 · 20 · 24 px.
  * Підключається останнім. Зараз — вигляд «квадратиками» (Ліди, Клієнти, Перевізники, Запити…).
  * =================================================================== */
+@media (min-width: 901px) {
 html:root:not(#_p1):not(#_p2) body {
     --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px;
 }
@@ -102,6 +103,9 @@ html:root:not(#_p1):not(#_p2).fura-workspace-child body :is(.lead-tabs, .fw-filt
 /* підсумок унизу («Лідів: 216») — на тій самій лінії, що й таблиця */
 html:root:not(#_p1):not(#_p2).fura-workspace-child body .main-content > .carriers-count-bar { padding: 12px 4px 0 !important; }
 
+
+} /* кінець: лише для комп'ютера */
+
 /* =================================================================== *
  * «Скелет» під час завантаження вкладки (замість крутилки)             *
  * =================================================================== */
@@ -140,9 +144,12 @@ html[data-theme="dark"] .fw-skeleton .sk-card { background: rgba(255, 255, 255, 
 /* стара підказка «Завантаження…» більше не потрібна — є скелет */
 body.fw-workspace-host .fw-live-status:empty { display: none; }
 
+@media (min-width: 901px) {
 /* Контакти в картках: номер і кнопки зв'язку переносяться, а не вилазять за край картки */
 html:root:not(#_p1):not(#_p2) body .fura-tiles tbody td :is(div, span):has(> .fm-num) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; max-width: 100%; }
 html:root:not(#_p1):not(#_p2) body .fura-tiles tbody td a[href^="mailto:"] { overflow-wrap: anywhere; }
+}
+
 /* поки йде скелет — сторінка під ним схована, потім плавно з'являється */
 body.fw-workspace-host .fw-live-frame { transition: opacity .25s ease; }
 body.fw-workspace-host .fw-live-stage.fw-sk-on .fw-live-frame { opacity: 0 !important; }
