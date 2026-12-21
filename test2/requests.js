@@ -2702,6 +2702,7 @@ function answerSectionHtml(r) {
             <div class="card-section-title answer-section-title">
                 <span><i class='bx bx-dollar-circle'></i> ${title}</span>
                 ${answerInfoHtml(r, answers)}
+                ${window.furaPick ? window.furaPick.buttonHtml(r) : ""}
                 ${window.furaQueueMatch ? window.furaQueueMatch.buttonHtml(r) : ""}
                 ${matchLinkHtml(r)}
                 <button type="button" class="btn-answer" id="openAnswerFromCardBtn">
