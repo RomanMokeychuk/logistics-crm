@@ -326,6 +326,7 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
         if (t.key === active && !locked) window.furaSetCrumbs?.(parts);
     }
     function childEdited(win) { const t = frameTab(win); if (t) t.edited = true; }
+    function childClean(win) { const t = frameTab(win); if (t) t.edited = false; } // вікно з вводом закрили (зберегли чи скасували)
     function relay(name, args) {
         for (const t of tabs.values()) {
             try { if (t.frame && t.ready) t.frame.contentWindow[name]?.(...args); } catch (_) {}
@@ -334,7 +335,7 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
     window.furaNbReload = () => relay("furaNbReload", []);
     window.furaOnRequestsChanged = (...args) => relay("furaOnRequestsChanged", args);
     window.furaOnRequestMessage = (...args) => relay("furaOnRequestMessage", args);
-    window.FuraWorkspace = { configure, setLocked, acceptChild, childOpen, childActive, childCrumbs, childEdited, childActivity, openUrl, step,
+    window.FuraWorkspace = { configure, setLocked, acceptChild, childOpen, childActive, childCrumbs, childEdited, childClean, childActivity, openUrl, step,
         currentPage: () => tabs.get(active)?.page || "home.html", endSession };
     document.addEventListener("click", e => {
         if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

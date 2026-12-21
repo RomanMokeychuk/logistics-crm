@@ -1088,8 +1088,13 @@
     // «Назад» (стрілка FURA, кнопка/жест телефона чи трекпада), поки відкрите вікно, — нічого не закриває і не йде зі сторінки:
     // вікно закривається тільки хрестиком. Без вікна «назад» — рівно на один крок.
     let guarded = false, skipPop = false;
+    // Чи ви щось вписали у відкритому вікні (лише ваш ввід, не програмний). Закрили вікно — скидається.
+    let typed = false;
+    document.addEventListener("input", (e) => { if (e.isTrusted && modalOpen()) typed = true; }, true);
+    document.addEventListener("change", (e) => { if (e.isTrusted && modalOpen()) typed = true; }, true);
     function syncGuard() {
         const open = modalOpen();
+        if (!open && typed) { typed = false; try { window.__furaWorkspaceChild && window.parent.FuraWorkspace?.childClean?.(window); } catch (_) { /* */ } }
         if (open && !guarded) { guarded = true; try { history.pushState({ ...(history.state || {}), furaGuard: 1 }, ""); } catch (_) { /* */ } }
         else if (!open && guarded) { guarded = false; if (history.state?.furaGuard) { skipPop = true; history.back(); } }
     }
@@ -1114,7 +1119,8 @@
     document.addEventListener("keydown", (e) => { if (e.key === "Enter") lastClick = Date.now(); }, true);
     addEventListener("beforeunload", (e) => {
         if (Date.now() - lastClick < 2500) return;
-        if (modalOpen()) { e.preventDefault(); e.returnValue = ""; }
+        // питаємо лише коли у відкритому вікні справді щось вписали (просто відкрита картка — не питаємо)
+        if (typed && modalOpen()) { e.preventDefault(); e.returnValue = ""; }
     });
     try {
         document.documentElement.style.overscrollBehaviorX = "none";
