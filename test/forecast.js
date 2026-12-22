@@ -253,12 +253,13 @@ const FC = (() => {
         }
         // один тягач — один рядок (свіжіший запис)
         const seen = new Set();
+        performance.mark("radar:data"); 
         const trucks = [...queue, ...passed].filter((t) => { const k = String(t.tractor || "").toUpperCase(); if (!k || seen.has(k)) return false; seen.add(k); return true; });
 
         const codes = [...new Set(trucks.map((t) => keyCode(t.edrpou)).filter(Boolean))];
         const forms = [...new Set(codes.flatMap((c) => [c, c.padStart(8, "0")]))];
         $("#fcRows").innerHTML = `<div class="fc-empty">Машин: ${trucks.length}. Завантажую митні дані й картки перевізників…</div>`;
-        const D = await loadDirectory(forms);
+        const D = await loadDirectory(forms); performance.mark("radar:dir"); 
         const routes = D.routes, carriers = D.carriers;
         const R = new Map();
         routes.forEach((r) => { const k = keyCode(r.edrpou); (R.get(k) || R.set(k, []).get(k)).push(r); });
@@ -266,7 +267,7 @@ const FC = (() => {
         // пов'язані компанії (той самий власник: ТОВ + ФОП…) — carriers.group_id
         GROUP = new Map();
         [...new Set(carriers.map((c) => c.group_id).filter(Boolean))].forEach((g) => GROUP.set(g, D.groups[g] || []));
-        await geoP;
+        await geoP; performance.mark("radar:geo"); 
 
         ROWS = trucks.map((t) => {
             const k = keyCode(t.edrpou);
@@ -281,7 +282,7 @@ const FC = (() => {
             const cycle = gaps.length ? Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length) : null;
             return { t, c, f, k, crossed, hist, cycle, passed: !!t.passed_at, empty: /порожн/i.test(t.qtype || ""), reg: t.reg_at ? L.parseWhen(t.reg_at) : null };
         });
-        fillSelects();
+        performance.mark("radar:rows"); fillSelects(); performance.mark("radar:selects"); 
     }
 
     // Дати для конкретної країни — як у «Карті маршруту» запиту: норми водія, черги на кордонах, 48 год розвантаження + 48 год завантаження
@@ -969,7 +970,7 @@ const FC = (() => {
             await load();
             if (SYNC?.synced_at) $("#fcSync").textContent = `Дані «Черги» на ${fmtDT(new Date(SYNC.synced_at))}`;
             writeF({ ...DEFAULTS, ...(last || {}) }); // країни в списках з'явились після завантаження
-            apply();
+            apply(); performance.mark("radar:apply"); 
         } catch (e) {
             $("#fcRows").innerHTML = `<div class="fc-empty">Помилка: ${esc(e.message || e)}</div>`;
         }
