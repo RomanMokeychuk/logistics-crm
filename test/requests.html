@@ -35,7 +35,7 @@
         <link rel="stylesheet" href="m/rounded.css?v=dac9d55010" />
         <link rel="stylesheet" href="m/polish.css?v=3d33197b85" />
         <link rel="stylesheet" href="m/ds.css?v=1d78b5005d" />
-        <link rel="stylesheet" href="m/enterprise.css?v=b52a2f1c9f" />
+        <link rel="stylesheet" href="m/enterprise.css?v=40341a7334" />
 </head>
     <body class="fw-requests-page">
         <aside class="sidebar">
@@ -669,6 +669,13 @@
         <script src="m/portal-admin.js?v=ad9d6abbe3"></script>
         <!-- furik-reply.js («Фурик підкаже» в картці запиту) тимчасово вимкнено -->
         <script src="m/address-suggest.js?v=caee9c0a3a"></script>
+        <script src="m/table-columns.js?v=fbfe86975c"></script>
+        <script>
+            // Колонки таблиці: сховати / ширина (table-columns.js)
+            document.addEventListener("DOMContentLoaded", () => {
+                furaTableColumns(document.querySelector("#tableScrollArea table"), "fura_test_cols_requests", { barHost: document.getElementById("openRequestModalBtn"), fixed: [0, 1, 10] });
+            });
+        </script>
         <script src="m/shell.js?v=9ef2adbe14"></script>
         <script src="m/notify.js?v=54587d90c2"></script>
         <script src="m/lock.js?v=41e91eabc9"></script>

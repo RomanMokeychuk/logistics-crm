@@ -16,7 +16,7 @@ html[data-theme="dark"]:root {
 
 /* ---------- 1. Кути елементів, що були «пігулками» ---------- */
 html:root:not(#_e1):not(#_e2):not(#_e3) body :is(.fw-day-pill, .fura-theme-sw, .fura-theme-sw button, .fw-filter-tabs .fw-tab, .fura-topbar .gs, .fura-topbar .gs input, .fura-market-item, .fura-date, .fura-compact-btn) { border-radius: 6px !important; }
-html:root:not(#_e1):not(#_e2):not(#_e3) body :is(.badge-country, .type-badge, .client-code, .nb-tag, .cc-chip, .ag-chip, .eq-body, code, .fw-count, .fw-tag, .new-badge) { border-radius: 5px !important; }
+html:root:not(#_e1):not(#_e2):not(#_e3) body :is(.badge-country, .type-badge, .client-code, .nb-tag, .cc-chip, .ag-chip, .eq-body, code, .fw-count, .fw-tag, .new-badge, .role-badge, .role-chip) { border-radius: 5px !important; }
 html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-sidebar .fura-nav-badge { border-radius: 5px !important; min-width: 20px; height: 18px; line-height: 18px; padding: 0 5px; font-size: 11.5px; font-weight: 700; text-align: center; box-sizing: border-box; }
 html:root:not(#_e1):not(#_e2):not(#_e3) body :is(.table-card table, .requests-table, .data-table, table.fura-table) :is(tr > td:first-child, tr > th:first-child) { border-top-left-radius: 0 !important; border-bottom-left-radius: 0 !important; }
 html:root:not(#_e1):not(#_e2):not(#_e3) body :is(.table-card table, .requests-table, .data-table, table.fura-table) :is(tr > td:last-child, tr > th:last-child) { border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; }
@@ -51,10 +51,14 @@ html:root:not(#_e1):not(#_e2):not(#_e3) body .main-content :is(input, textarea):
     html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar > .fw-worktabs { gap: 3px; }
     html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fw-worktab {
         flex: 1 1 158px; min-width: 88px; max-width: 176px; height: 36px; border-radius: 6px 6px 0 0;
-        background: color-mix(in srgb, var(--n-card) 55%, transparent); border: 1px solid var(--n-line); border-bottom: 0;
+        background: color-mix(in srgb, var(--n-text) 6%, transparent) !important; border: 1px solid color-mix(in srgb, var(--n-text) 12%, transparent) !important; border-bottom: 0 !important;
     }
-    html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fw-worktab:not(.is-current):hover { background: var(--n-card); }
-    html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fw-worktab.is-current { background: var(--n-card); border-color: var(--n-line); box-shadow: inset 0 3px 0 var(--n-gold-2); }
+    html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fw-worktab:not(.is-current):hover { background: var(--n-card) !important; }
+    html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fw-worktab.is-current { background: var(--n-card) !important; box-shadow: inset 0 3px 0 var(--n-gold-2) !important; }
+    /* багато вкладок: ✕ лише на активній і під курсором — більше місця для назви */
+    html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fw-worktabs.is-tight .fw-worktab { min-width: 104px; }
+    html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fw-worktabs.is-tight .fw-worktab:not(.is-current):not(:hover):not(:focus-within) .fw-worktab-close { display: none; }
+    html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fw-worktabs.is-tight .fw-worktab-link { gap: 5px; padding-left: 7px; }
     html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fw-worktab-link { padding: 0 2px 0 10px; min-width: 0; }
     html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fw-worktab-link span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fw-worktab:not(.is-current) .fw-worktab-link { color: #3f454e !important; font-weight: 500; }
@@ -99,9 +103,9 @@ body.sidebar-collapsed .fura-sidebar:not(.sb-peek) .fura-test-chip { top: 3px; r
 
 /* ---------- 7. Таблиці: рядок 40–48 px, шапка закріплена ---------- */
 @media (min-width: 901px) {
-    html.fura-compact:root:not(#_e1):not(#_e2):not(#_e3) body .main-content .requests-table tbody td { padding: 4px 8px !important; font-size: 13px; line-height: 1.3; vertical-align: middle; }
-    html.fura-compact:root:not(#_e1):not(#_e2):not(#_e3) body .table-card:not(.fura-tiles) .requests-table .cell-country { white-space: nowrap; max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
-    html.fura-compact:root:not(#_e1):not(#_e2):not(#_e3) body .table-card:not(.fura-tiles) .requests-table .cell-country > * { display: inline !important; margin: 0 5px 0 0 !important; }
+    html.fura-compact:root:not(#_e1):not(#_e2):not(#_e3) body .main-content .table-card:not(.fura-tiles) .requests-table tbody td { padding: 4px 8px !important; font-size: 13px; line-height: 1.3; vertical-align: middle; }
+    html.fura-compact:root:not(#_e1):not(#_e2):not(#_e3) body .table-card:not(.fura-tiles) .requests-table .cell-country { white-space: nowrap !important; max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
+    html.fura-compact:root:not(#_e1):not(#_e2):not(#_e3) body .table-card:not(.fura-tiles) .requests-table .cell-country > * { display: inline !important; margin: 0 5px 0 0 !important; white-space: nowrap !important; -webkit-line-clamp: none !important; }
     html.fura-compact:root:not(#_e1):not(#_e2):not(#_e3) body .table-card:not(.fura-tiles) .requests-table .cell-country > .badge-country { display: inline-block !important; height: auto; padding: 1px 5px; line-height: 1.35; }
     html.fura-compact:root:not(#_e1):not(#_e2):not(#_e3) body .table-card:not(.fura-tiles) .requests-table .cell-client { max-width: 230px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     html.fura-compact:root:not(#_e1):not(#_e2):not(#_e3) body .table-card:not(.fura-tiles) .requests-table .cell-person { white-space: nowrap; max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
@@ -110,8 +114,8 @@ body.sidebar-collapsed .fura-sidebar:not(.sb-peek) .fura-test-chip { top: 3px; r
     html.fura-compact:root:not(#_e1):not(#_e2):not(#_e3) body .table-card:not(.fura-tiles) .requests-table .cell-actions { white-space: nowrap; }
     html.fura-compact:root:not(#_e1):not(#_e2):not(#_e3) body .table-card:not(.fura-tiles) .requests-table .cell-actions .btn-icon { width: 28px; height: 28px; min-height: 0; }
     html:root:not(#_e1):not(#_e2):not(#_e3) body .table-card:not(.fura-tiles) table thead th { position: sticky; top: 0; z-index: 4; }
-    html:root:not(#_e1):not(#_e2):not(#_e3) body .table-card:not(.fura-tiles) .requests-table tbody tr.rq-c-red > td { background: color-mix(in srgb, var(--st-bad-bg) 45%, transparent) !important; }
-    html:root:not(#_e1):not(#_e2):not(#_e3) body .table-card:not(.fura-tiles) .requests-table tbody tr.req-last > td { background: color-mix(in srgb, var(--n-gold-2) 20%, transparent) !important; }
+    html:root:not(#_e1):not(#_e2):not(#_e3) body .table-card:not(.fura-tiles) .requests-table tbody tr.rq-c-red > td { background: color-mix(in srgb, var(--st-bad) 7%, var(--n-card)) !important; }
+    html:root:not(#_e1):not(#_e2):not(#_e3) body .table-card:not(.fura-tiles) .requests-table tbody tr.req-last > td { background: color-mix(in srgb, var(--n-gold-2) 20%, var(--n-card)) !important; }
 }
 /* показники в «Запитах»: нижчі, натискаються */
 @media (min-width: 901px) {
@@ -136,7 +140,10 @@ body.sidebar-collapsed .fura-sidebar:not(.sb-peek) .fura-test-chip { top: 3px; r
     }
     html.fura-rpanel:root:not(#_e1):not(#_e2):not(#_e3) body #requestCardOverlay :is(.card-columns, .card-grid) { grid-template-columns: minmax(0, 1fr) !important; }
     html.fura-rpanel:root:not(#_e1):not(#_e2):not(#_e3) body #requestCardOverlay .carrier-card-topbar { background: var(--n-card) !important; padding: 8px 12px !important; }
-    html.fura-rpanel:root:not(#_e1):not(#_e2):not(#_e3) body #requestCardOverlay .carrier-card-topbar h2 { font-size: 14.5px; }
+    html.fura-rpanel:root:not(#_e1):not(#_e2):not(#_e3) body #requestCardOverlay .carrier-card-topbar h2 { display: none; }
+    html.fura-rpanel:root:not(#_e1):not(#_e2):not(#_e3) body #requestCardOverlay .carrier-card-actions { flex: 1; }
+    html.fura-rpanel:root:not(#_e1):not(#_e2):not(#_e3) body #requestCardOverlay .carrier-card-actions .close-btn { margin-left: auto; order: 9; }
+    html.fura-rpanel:root:not(#_e1):not(#_e2):not(#_e3) body #requestCardOverlay :is(.rc-coll-title, .card-section-title, .answer-head) { flex-wrap: wrap; row-gap: 6px; }
     html.fura-rpanel:root:not(#_e1):not(#_e2):not(#_e3) body #requestCardOverlay .carrier-card-actions > button { height: 34px; min-height: 0; padding: 0 10px !important; font-size: 12.5px !important; white-space: nowrap; }
 }
 
@@ -170,3 +177,16 @@ html:root:not(#_e1):not(#_e2):not(#_e3) body .fw-daily-panel .fw-metric.is-bad :
     html:root:not(#_e1):not(#_e2):not(#_e3) body .fw-daily-panel { margin-bottom: 12px; }
 }
 @media (max-width: 900px) { .home-tools { width: 100%; margin: 0; justify-content: space-between; } .home-setup { left: 0; right: 0; width: auto; } }
+
+@media (max-width: 1199px) { html:root:not(#_e1):not(#_e2):not(#_e3) body .modal > .carrier-card-topbar .carrier-card-actions > button.rc-panel-btn { display: none !important; } }
+
+/* ---------- 10. Запити: №, клієнт і дії лишаються на місці, коли таблицю гортають убік ---------- */
+@media (min-width: 901px) {
+    html:root:not(#_e1):not(#_e2):not(#_e3) body.fw-requests-page .table-card:not(.fura-tiles) .requests-table :is(td, th):is(:nth-child(1), :nth-child(2), :last-child):not([colspan]) { position: sticky; z-index: 2; background-color: var(--n-card); }
+    html:root:not(#_e1):not(#_e2):not(#_e3) body.fw-requests-page .table-card:not(.fura-tiles) .requests-table :is(td, th):nth-child(1):not([colspan]) { left: 0; width: 64px !important; min-width: 64px; max-width: 64px; box-sizing: border-box; }
+    html:root:not(#_e1):not(#_e2):not(#_e3) body.fw-requests-page .table-card:not(.fura-tiles) .requests-table :is(td, th):nth-child(2) { left: 64px; }
+    html:root:not(#_e1):not(#_e2):not(#_e3) body.fw-requests-page .table-card:not(.fura-tiles) .requests-table :is(td, th):last-child:not([colspan]) { right: 0; }
+    html:root:not(#_e1):not(#_e2):not(#_e3) body.fw-requests-page .table-card:not(.fura-tiles) .requests-table thead th:is(:nth-child(1), :nth-child(2), :last-child) { z-index: 5; }
+    html:root:not(#_e1):not(#_e2):not(#_e3) body.fw-requests-page .fura-cols-bar { margin: 0; }
+}
+@media (max-width: 900px) { body.fw-requests-page .fura-cols-bar { display: none; } }

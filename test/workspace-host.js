@@ -120,12 +120,14 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
             more.addEventListener("click", e => { e.stopPropagation(); const r = more.getBoundingClientRect(); listMenu(r.right, r.bottom + 4); });
             nav.append(more);
         }
+        nav.classList.toggle("is-tight", nav.querySelectorAll(".fw-worktab").length > 6);
         nav.scrollLeft = scroll;
         const item = nav.querySelector(".is-current");
         if (item) {
             const a = item.getBoundingClientRect(), b = nav.getBoundingClientRect();
             if (a.left < b.left) nav.scrollLeft += a.left - b.left;
-            if (a.right > b.right) nav.scrollLeft += a.right - b.right;
+            const edge = b.right - (nav.querySelector(".fw-tabs-more")?.offsetWidth + 6 || 0); // не ховаємо активну під кнопкою списку
+            if (a.right > edge) nav.scrollLeft += a.right - edge;
         }
         const back = document.getElementById("furaBack"), fwd = document.getElementById("furaFwd");
         if (back) back.disabled = cursor <= 0;
