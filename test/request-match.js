@@ -413,7 +413,8 @@
         const alt = sorted.slice(1, 3).filter(([, b]) => total && b.w / total >= 0.12).map(([c]) => c);
         // усі варіанти з імовірністю та містами — для розділу «Прогноз»
         const probs = sorted.map(([c, b]) => ({ country: c, p: total ? b.w / total : 0, cities: [...b.cities.entries()].sort((x, y) => y[1] - x[1]).slice(0, 12).map(([n]) => n) }));
-        return { country, conf: total ? a.w / total : 0, cities, own, alt, probs, src: "customs" };
+        // trips — на скількох митних рейсах перевізника тримається прогноз (для чесного пояснення в Радарі)
+        return { country, conf: total ? a.w / total : 0, cities, own, alt, probs, src: "customs", trips: rows.reduce((s, r) => s + (Number(r.records) || 0), 0) };
     }
     // Запасний варіант — напрямки з картки перевізника («ГРУЗІЯ;ГРЕЦІЯ - Арта, Салоніки;…»), лише ті, куди веде цей виїзд
     function predictFromCard(destStr, t) {

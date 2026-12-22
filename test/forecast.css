@@ -330,3 +330,5 @@ body.fc-drawer-open .fc-colf { display: none; }
 .fc-folded .fc-sum { display: block; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: #6b6358; }
 .fc-folded .fc-fold i { transform: rotate(180deg); }
 @media (max-width: 700px) { .fc-folded .fc-head-t { display: none; } }
+/* Етап 16 · слабкий прогноз (мало митних даних або лише картка) — приглушено */
+.fc-p.fc-p-weak { background: #f1ede4 !important; color: #6b6358 !important; }

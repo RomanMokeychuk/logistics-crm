@@ -611,6 +611,12 @@ const FC = (() => {
         const route = ["UA", ex, pick ? iso(pick.country) : "?"].filter((v, i, a) => v && a.indexOf(v) === i).join(" – ");
         const p = pick ? Math.round(pick.p * 100) : 0;
         const tone = !pick ? "none" : p >= 60 ? "hi" : p >= 35 ? "mid" : "lo";
+        // Етап 16 (ТЗ 9.3): не показуємо «100%» як гарантію — пояснюємо, на чому тримається прогноз
+        const trips = f?.trips || 0, few = f?.src === "customs" && trips < 5;
+        const pLabel = !pick ? "" : f?.src === "card" ? "картка" : p >= 100 ? "єдиний" : `${p}%`;
+        const pTitle = !pick ? "" : f?.src === "card"
+            ? "Митних даних немає — напрямок узято з картки перевізника. Імовірність невідома."
+            : `${p >= 100 ? "У митних даних перевізника лише ця країна" : `Частка митних рейсів перевізника в цю країну: ${p}%`} (${trips} ${trips === 1 ? "рейс" : trips < 5 ? "рейси" : "рейсів"}; свої рейси цього тягача рахуються ×4, той самий кордон ×2). Це оцінка, не гарантія.${few ? " Мало даних." : ""}`;
         const why = !f ? "немає даних" : f.src === "card" ? "за напрямками в картці" : f.own ? "цей тягач уже так їздив" : "за митними даними";
         const others = (f?.probs || []).filter((o) => !pick || o.country !== pick.country).slice(0, 3);
         const phones = phonesOf(c);
@@ -619,12 +625,12 @@ const FC = (() => {
             ? window.furaCarrierPopup.link(name, { id: c?.id, code: t.edrpou, name })
             : esc(name);
         return `<div class="fc-r tone-${tone}${x.passed ? " passed" : ""}${OPEN === x ? " sel" : ""}" data-i="${SHOWN.indexOf(x)}">
-            <div class="fc-c c-route"><b>${esc(route)}</b>${p ? `<span class="fc-p">${p}%</span>` : ""}<small>${x.passed ? "проїхав кордон" : "у черзі"}</small></div>
+            <div class="fc-c c-route"><b>${esc(route)}</b>${pLabel ? `<span class="fc-p${few || f?.src === "card" ? " fc-p-weak" : ""}" title="${esc(pTitle)}">${pLabel}${few ? " · мало даних" : ""}</span>` : ""}<small>${x.passed ? "проїхав кордон" : "у черзі"}</small></div>
             <div class="fc-c">${x.passed ? `<b>${fmtDT(x.crossed)}</b><small>проїхав</small>` : `<b>${fmtDT(x.crossed)}</b><small>в'їзд на кордон</small>${x.reg ? `<small>у черзі з ${fmt(x.reg)}${x.crossed ? ` · ${Math.max(0, Math.round((x.crossed - x.reg) / DAY))} дн` : ""}</small>` : ""}`}</div>
             <div class="fc-c"><i class="bx bxs-truck"></i> ${(() => { const own = String(t.trailer_body || "").trim(); if (!BODY_UNKNOWN.test(own)) return `<b>${esc(nice(own))}</b>`; const bo = bodyOf(x); return `<b class="fc-body-unk" title="Причіп ще не перевірений ботом${bo.guess ? " — за карткою перевізника: " + esc(nice(x.c?.trailer_type || t.trailer_model || "")) : ""}">${bo.guess ? esc(nice(x.c?.trailer_type || t.trailer_model || "")) + " ?" : "не перевірено ?"}</b>`; })()}<small>${x.empty ? "порожній" : "з вантажем"}</small></div>
             <div class="fc-c"><span class="fc-pin"><i class="bx bx-map"></i> ${esc(cpShort(t.checkpoint))}</span><small>${esc(nice(t.country || ""))}</small></div>
             <div class="fc-c">${pick ? `<span class="fc-pin"><i class="bx bx-map"></i> <b>${esc(nice(pick.country))}</b>${pick.cities.length ? ` (${esc(pick.cities.slice(0, 3).join(", "))}${pick.cities.length > 3 ? "…" : ""})` : ""}</span>
-                <div class="fc-bar"><i style="width:${p}%"></i></div><small>${esc(why)}</small>
+                <div class="fc-bar" title="${esc(pTitle)}"><i style="width:${f?.src === "card" ? 0 : p}%"></i></div><small>${esc(why)}${f?.src === "customs" && trips ? ` · ${trips} ${trips === 1 ? "рейс" : trips < 5 ? "рейси" : "рейсів"}` : ""}</small>
                 ${others.length ? `<small>або ${others.map((o) => `${esc(nice(o.country))} ${Math.round(o.p * 100)}%`).join(", ")}</small>` : ""}` : `<small>Куди — невідомо: немає митних даних і напрямків у картці</small>`}</div>
             <div class="fc-c"><span class="fc-tag">${esc(t.tractor || "")}${t.trailer ? " / " + esc(t.trailer) : ""}</span>${t.trailer_model ? `<small>${esc(t.trailer_model)}</small>` : ""}</div>
             <div class="fc-c">${pick ? `<span class="fc-chip">там ~${fmt(x.dates.arrive)}</span><span class="fc-chip good">вільний там ~${fmt(x.dates.freeThere)}</span><span class="fc-chip">в Україні ~${fmt(x.dates.back)}</span><span class="fc-chip good">вільний в UA ~${fmt(x.dates.free)}</span>${x.dates.free && x.dates.free < dayStart(new Date()) ? `<span class="fc-chip now" title="За прогнозом машина вже повернулась в Україну">✓ ймовірно в UA</span>` : ""}${x.hist.length ? `<small>раніше виїжджав: ${x.hist.slice(0, 3).map((h) => fmt(h.at)).join(", ")}${x.cycle ? ` · рейс ~${x.cycle} дн` : ""}</small>` : ""}${x.dates.plan ? `<small>≈ ${x.dates.plan.km.toLocaleString("uk-UA")} км в один бік</small>` : ""}` : "—"}</div>
@@ -710,7 +716,7 @@ const FC = (() => {
                     </section>
                     <section><h4>Маршрут (прогноз)</h4>
                         <div class="fd-route"><div class="fd-pt"><i class="bx bxs-map" style="color:#2a8bd8"></i><b>Україна</b><small>виїзд через ${esc(cpShort(t.checkpoint))}</small></div>
-                        ${(f?.probs || []).slice(0, 5).map((o) => { const d = datesFor(x, o.country); return `<div class="fd-pt"><i class="bx bxs-map" style="color:#d9443b"></i><b>${esc(nice(o.country))} <span class="fd-pp">${Math.round(o.p * 100)}%</span></b>
+                        ${(f?.probs || []).slice(0, 5).map((o) => { const d = datesFor(x, o.country); return `<div class="fd-pt"><i class="bx bxs-map" style="color:#d9443b"></i><b>${esc(nice(o.country))} <span class="fd-pp">${f.src === "card" ? "за карткою" : Math.round(o.p * 100) >= 100 ? `єдиний (${f.trips || 0} рейс.)` : Math.round(o.p * 100) + "%"}</span></b>
                             ${o.cities.length ? `<small>${esc(o.cities.slice(0, 6).join(", "))}${o.cities.length > 6 ? ` і ще ${o.cities.length - 6}` : ""}</small>` : ""}<small><b class="fd-lbl">експорт:</b> там ~${fmt(d.arrive)} · вільний там ~${fmt(d.freeThere)}</small><small><b class="fd-lbl">імпорт:</b> в Україні ~${fmt(d.back)} · вільний ~${fmt(d.free)}</small></div>`; }).join("") || `<small>Немає митних даних і напрямків у картці</small>`}</div>
                         <small class="fd-src">${!f ? "" : f.src === "card" ? "Джерело: напрямки з картки перевізника (митних даних немає)" : f.own ? "Джерело: митні дані — цей тягач уже їздив цими напрямками" : "Джерело: митні дані перевізника"}</small>
                     </section>
