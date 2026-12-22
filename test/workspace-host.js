@@ -23,6 +23,7 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
     function route(value) {
         try {
             const u = new URL(value, root);
+            u.searchParams.delete("_b"); // службова позначка версії (див. withBuild) — не частина адреси розділу
             if (u.origin !== root.origin || !u.pathname.startsWith(root.pathname)) return null;
             const page = u.pathname.slice(root.pathname.length);
             if (!/^[a-z][a-z0-9-]*\.html$/.test(page) || !allowed.has(page)) return null;
@@ -131,6 +132,14 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
     function frameTab(win) {
         return [...tabs.values()].find(t => t.frame?.contentWindow === win);
     }
+    // Сторінка у вкладці завжди свіжа після оновлення CRM: до адреси додається номер збірки
+    // (<meta name="fura-build"> у workspace.html, ставить build-min.py). Інакше браузер до 10 хв
+    // показував стару копію сторінки навіть після Cmd+Shift+R.
+    const BUILD = document.querySelector('meta[name="fura-build"]')?.content || "";
+    function withBuild(url) {
+        if (!BUILD) return url;
+        try { const u = new URL(url, root); u.searchParams.set("_b", BUILD); return u.href; } catch (_) { return url; }
+    }
     function create(t) {
         if (t.frame || locked || ended) return;
         const f = document.createElement("iframe");
@@ -164,7 +173,7 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
                 if (active === t.key) notice("Не вдалося відкрити сторінку. Виберіть вкладку ще раз.", true);
             }
         });
-        f.src = t.url;
+        f.src = withBuild(t.url);
         stage.append(f);
     }
     function activate(key, record = true) {

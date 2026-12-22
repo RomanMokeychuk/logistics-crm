@@ -91,6 +91,18 @@ for h in glob.glob("*.html"):
     if t != s:
         open(h, "w").write(t)
 
+# Номер збірки для workspace.html: змінюється, коли змінилась будь-яка сторінка чи файл —
+# робочий простір додає його до адрес вкладок, щоб браузер не брав застарілу копію сторінки.
+allh = hashlib.sha1()
+for h in sorted(glob.glob("*.html")):
+    if h != "workspace.html": allh.update(open(h, "rb").read())
+for k in sorted(built): allh.update(built[k].encode())
+build_id = allh.hexdigest()[:10]
+w = open("workspace.html").read()
+meta = '<meta name="fura-build" content="%s" />' % build_id
+w2 = re.sub(r'<meta name="fura-build" content="[^"]*" />', meta, w) if 'name="fura-build"' in w else w.replace("<head>", "<head>\n        " + meta, 1)
+if w2 != w: open("workspace.html", "w").write(w2)
+
 raw = sum(os.path.getsize(f) for f in sources)
 small = sum(len(v.encode()) for k, v in built.items() if k != "fura-core.css")
 print("FURA build: %d файлів, %d КБ → %d КБ" % (len(sources), raw // 1024, small // 1024))
