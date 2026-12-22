@@ -67,7 +67,9 @@
     document.head.appendChild(css);
 
     function headerText(th) {
-        const t = (th.textContent || "").replace(/\s+/g, " ").trim();
+        const c = th.cloneNode(true);
+        c.querySelectorAll("button, .fura-col-resize").forEach((e) => e.remove());
+        const t = (c.textContent || "").replace(/\s+/g, " ").trim();
         return t || "(без назви)";
     }
 
