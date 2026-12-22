@@ -42,7 +42,7 @@ html:root:not(#_d1):not(#_d2) body :is(.fw-filter-tabs .fw-tab, .lead-tab, .nb-c
 html:root:not(#_d1):not(#_d2) body .status-badge {
     align-items: center; height: 22px; padding: 0 10px !important;
     border-radius: 999px !important; font-size: var(--ds-fs-xs) !important; font-weight: 600 !important;
-    line-height: 1 !important; white-space: nowrap; border-width: 1px; border-style: solid;
+    line-height: 20px !important; white-space: nowrap; border-width: 1px; border-style: solid; box-sizing: border-box;
 }
 
 /* --- Шапки таблиць — однаково в усіх розділах --- */

@@ -219,3 +219,50 @@ html:root:not(#_p1):not(#_p2) body .req-timer.req-timer-late { color: #a86b00 !i
     html:root:not(#_m1) body .sa-mail-grid > .sa-split.s2 { display: none !important; }
     html:root:not(#_m1) body .sa-mail-grid > .sa-mail-read { grid-column: 1 / -1 !important; max-height: none !important; }
 }
+
+/* ================= Вікна й картки на телефоні: на весь екран, без руху вбік ================= */
+.mk-card-head { display: none; }
+@media (max-width: 700px) {
+    html:root:not(#_m1):not(#_m2) body .modal-overlay { padding: 0 !important; align-items: stretch !important; }
+    html:root:not(#_m1):not(#_m2) body .modal-overlay > .modal {
+        width: 100% !important; max-width: 100% !important; height: 100% !important; min-height: 100% !important; max-height: none !important;
+        margin: 0 !important; border-radius: 0 !important; overflow-x: hidden !important; overflow-y: auto !important;
+        padding-top: 0 !important; padding-bottom: 0 !important; box-sizing: border-box;
+        -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+    }
+    /* шапка й низ вікна — суцільні: текст під ними не просвічує */
+    html:root:not(#_m1):not(#_m2) body .modal-overlay > .modal .mk-card-head,
+    html:root:not(#_m1):not(#_m2) body .modal-overlay > .modal .modal-header {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        position: sticky !important; top: 0; z-index: 30; min-height: 56px; box-sizing: border-box;
+        background: var(--n-card, #fff) !important; border-bottom: 1px solid var(--n-line, #e5e1db) !important; border-radius: 0 !important;
+        -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    }
+    html:root:not(#_m1):not(#_m2) body .mk-card-head { padding: 8px 12px 8px 16px; }
+    html:root:not(#_m1):not(#_m2) body .mk-card-head h2 { margin: 0; min-width: 0; font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
+    html:root:not(#_m1):not(#_m2) body .mk-card-head .close-btn { flex: none; width: 40px; height: 40px; margin: 0; }
+    html:root:not(#_m1):not(#_m2) body .modal-overlay > .modal .modal-footer {
+        position: sticky !important; bottom: 0; z-index: 25; background: var(--n-card, #fff) !important;
+        border-top: 1px solid var(--n-line, #e5e1db); -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    }
+    /* кнопки дій: два стовпчики на всю ширину, прокручуються разом із карткою */
+    html:root:not(#_m1):not(#_m2) body .modal > .carrier-card-topbar {
+        position: static !important; display: block !important; padding: 10px 12px !important; border-radius: 0 !important; border-bottom: 0 !important;
+    }
+    html:root:not(#_m1):not(#_m2) body .modal > .carrier-card-topbar .carrier-card-actions {
+        display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%;
+    }
+    html:root:not(#_m1):not(#_m2) body .modal > .carrier-card-topbar .carrier-card-actions > button:not([hidden]) {
+        display: inline-flex !important; align-items: center; justify-content: center; gap: 6px; order: 0;
+        width: 100%; min-width: 0; min-height: 42px; height: auto; margin: 0 !important; padding: 6px 8px !important;
+        font-size: 13px !important; line-height: 1.2; white-space: normal; overflow: visible;
+    }
+    html:root:not(#_m1):not(#_m2) body .modal > .carrier-card-topbar .carrier-card-actions > button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    html:root:not(#_m1):not(#_m2) body :is(#carrierCardBody, #requestCardBody, #leadCardBody) {
+        padding: 4px 12px calc(24px + env(safe-area-inset-bottom)) !important; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere;
+    }
+    /* верхня панель: «компактні таблиці» на телефоні зайві — там картки */
+    .fura-topbar .fura-compact-btn { display: none !important; }
+    /* Радар: маршрут одним рядком */
+    .fc-r .c-route > b { white-space: nowrap; }
+}

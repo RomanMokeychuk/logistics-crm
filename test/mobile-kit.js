@@ -636,7 +636,7 @@
         .mk-bar > a, .mk-bar > button {
             position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
             min-height: 50px; border: 0; background: none; border-radius: 12px; color: #4b5563; text-decoration: none;
-            font: 600 10.5px/1.1 inherit; -webkit-tap-highlight-color: transparent; cursor: pointer; padding: 0;
+            font-family: inherit; font-weight: 600; font-size: 11px; line-height: 1.1; -webkit-tap-highlight-color: transparent; cursor: pointer; padding: 0;
         }
         .mk-bar i { font-size: 23px; line-height: 1; }
         .mk-bar > :active { background: #f6efe1; }
@@ -729,4 +729,29 @@
     // меню й шапка з'являються трохи пізніше (shell.js)
     setTimeout(ready, 800);
     setTimeout(dedupeTitle, 2500);
+})();
+
+/* Картки (перевізник, запит, лід) на телефоні: згори закріплено лише «назва + ✕», кнопки дій — окремим рядом під нею.
+ * Переносимо тільки два сталі елементи (заголовок і хрестик), тож кнопки, які додають інші скрипти, працюють як раніше. */
+(() => {
+    const mq = matchMedia("(max-width: 700px)");
+    const apply = () => document.querySelectorAll(".modal > .carrier-card-topbar").forEach((bar) => {
+        const acts = bar.querySelector(".carrier-card-actions");
+        let head = bar.previousElementSibling;
+        if (!head?.classList.contains("mk-card-head")) head = null;
+        if (mq.matches && !head) {
+            const h = bar.querySelector("h2"), x = bar.querySelector(".close-btn");
+            if (!h || !x || !acts) return;
+            head = document.createElement("div");
+            head.className = "mk-card-head";
+            head.append(h, x);
+            bar.before(head);
+        } else if (!mq.matches && head) {
+            bar.prepend(head.querySelector("h2"));
+            acts.append(head.querySelector(".close-btn"));
+            head.remove();
+        }
+    });
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", apply); else apply();
+    mq.addEventListener?.("change", apply);
 })();
