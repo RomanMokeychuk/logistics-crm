@@ -195,3 +195,12 @@ window.furaSync = async function (key, table, select, sort) {
     }
     return { data: data ? order(data) : data, error };
 };
+
+/* Етап 5 · Компактні таблиці — однаково в усіх вкладках CRM */
+(function () {
+    const KEY = "fura_test_compact";
+    const apply = () => { try { document.documentElement.classList.toggle("fura-compact", localStorage.getItem(KEY) === "1"); } catch (e) { /* */ } };
+    apply();
+    addEventListener("storage", (e) => { if (e.key === KEY) apply(); });
+    window.furaSetCompact = (on) => { try { localStorage.setItem(KEY, on ? "1" : "0"); } catch (e) { /* */ } apply(); };
+})();

@@ -1,0 +1,73 @@
+/* =================================================================== *
+ * FURA ТЕСТ — єдина дизайн-система (етап 5)                           *
+ * Один розмір кнопок, полів, вкладок, міток і заголовків таблиць       *
+ * у всіх розділах. Підключається після основних стилів.               *
+ *  Розміри:  кнопка/поле 40 px · мала кнопка 32 px · вкладка-мітка 32 px
+ *  Кути:     кнопка/поле 12 px · вкладка, мітка — «пігулка»
+ *  Текст:    кнопка/поле 14 px (600) · вкладка 13 px · мітка 12 px · шапка таблиці 11.5 px
+ * =================================================================== */
+:root {
+    --ds-h: 40px; --ds-h-sm: 32px; --ds-r: 12px; --ds-r-sm: 10px;
+    --ds-fs: 14px; --ds-fs-sm: 13px; --ds-fs-xs: 12px;
+}
+
+@media (min-width: 901px) {
+    /* --- Кнопки в шапці кожної сторінки (Додати, Імпорт, Колонки, Скинути фільтри, Архів…) --- */
+    html:root:not(#_d1):not(#_d2) body .main-content > :is(.top-bar, header, .rq-topbar) :is(.btn, .nb-btn, .fura-reset-filters, .fura-cols-btn, .rq-archive-btn, .bc-open-btn, .cm-open, .sa-act-btn, .sa-compose-btn) {
+        height: var(--ds-h) !important; min-height: var(--ds-h) !important;
+        padding: 0 16px !important; border-radius: var(--ds-r) !important;
+        font-size: var(--ds-fs) !important; font-weight: 600 !important; line-height: 1 !important;
+        display: inline-flex !important; align-items: center; justify-content: center; gap: 8px; white-space: nowrap;
+    }
+    /* --- Поля пошуку й випадні списки в шапці --- */
+    html:root:not(#_d1):not(#_d2) body .main-content > :is(.top-bar, header, .rq-topbar) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]), select) {
+        height: var(--ds-h) !important; min-height: var(--ds-h) !important;
+        border-radius: var(--ds-r) !important; font-size: var(--ds-fs) !important;
+    }
+    /* --- Кнопки й поля у вікнах (картки, форми) --- */
+    html:root:not(#_d1):not(#_d2) body :is(.modal, [role="dialog"]) :is(.btn) { border-radius: var(--ds-r) !important; font-weight: 600 !important; min-height: 36px; }
+    html:root:not(#_d1):not(#_d2) body :is(.modal, [role="dialog"]) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]), select) {
+        min-height: 38px; border-radius: var(--ds-r-sm) !important; font-size: var(--ds-fs) !important;
+    }
+}
+
+/* --- Вкладки-мітки над таблицями (Усі · Мої · Нові…) — однакові «пігулки» --- */
+html:root:not(#_d1):not(#_d2) body :is(.fw-filter-tabs .fw-tab, .lead-tab, .nb-chip, .trip-chip, .rep-tabs > button, [data-fw-filter]) {
+    min-height: var(--ds-h-sm) !important; border-radius: 999px !important;
+    font-size: var(--ds-fs-sm) !important; font-weight: 600 !important;
+    display: inline-flex !important; align-items: center; gap: 6px; white-space: nowrap;
+}
+
+/* --- Мітки статусів — однакова висота й шрифт --- */
+html:root:not(#_d1):not(#_d2) body .status-badge {
+    display: inline-flex !important; align-items: center; height: 22px; padding: 0 10px !important;
+    border-radius: 999px !important; font-size: var(--ds-fs-xs) !important; font-weight: 600 !important;
+    line-height: 1 !important; white-space: nowrap; border-width: 1px; border-style: solid;
+}
+
+/* --- Шапки таблиць — однаково в усіх розділах --- */
+html:root:not(#_d1):not(#_d2) body .main-content table thead th {
+    font-size: 11.5px !important; font-weight: 600 !important; text-transform: uppercase; letter-spacing: .04em;
+}
+
+/* --- Неактивні вкладки робочого простору — читабельні (раніше світло-сірий на світлому) --- */
+html:root:not(#_d1):not(#_d2) body .fw-worktab:not(.is-current) .fw-worktab-link { color: #6f665f !important; }
+html:root:not(#_d1):not(#_d2) body .fw-worktab:not(.is-current) .fw-worktab-link i { opacity: .85; }
+html[data-theme="dark"]:root:not(#_d1):not(#_d2) body .fw-worktab:not(.is-current) .fw-worktab-link { color: #a8b3bd !important; }
+
+/* =================================================================== *
+ * Компактні таблиці (кнопка ☰ біля перемикача теми) — більше рядків на екрані
+ * =================================================================== */
+html.fura-compact:root:not(#_d1):not(#_d2) body .main-content .table-card:not(.fura-tiles) table tbody td, html.fura-compact:root:not(#_d1):not(#_d2) body .main-content > table tbody td { padding-top: 5px !important; padding-bottom: 5px !important; }
+html.fura-compact:root:not(#_d1):not(#_d2) body .main-content table thead th { padding-top: 7px !important; padding-bottom: 7px !important; }
+html.fura-compact:root:not(#_d1):not(#_d2) body .main-content table tbody td .req-timer,
+html.fura-compact:root:not(#_d1):not(#_d2) body .main-content table tbody td .location-address { font-size: 11.5px !important; margin-top: 1px !important; }
+html.fura-compact:root:not(#_d1):not(#_d2) body .main-content table tbody td :is(.badge-country, .status-badge) { height: 20px; }
+html.fura-compact:root:not(#_d1):not(#_d2) body .main-content .fw-request-metrics .fw-stat { padding-top: 10px !important; padding-bottom: 10px !important; }
+html.fura-compact:root:not(#_d1):not(#_d2) body .main-content .fw-request-metrics strong { font-size: 22px !important; }
+
+/* кнопка-перемикач */
+.fura-compact-btn { width: 32px; height: 32px; border: 1px solid var(--n-line, #e5e1db); border-radius: 10px; background: var(--n-card, #fff);
+    display: inline-grid; place-items: center; cursor: pointer; color: inherit; padding: 0; flex: none; }
+.fura-compact-btn.on { background: #1b1714; color: #fff; border-color: #1b1714; }
+html[data-theme="dark"] .fura-compact-btn.on { background: #e8e2d8; color: #1b1714; }

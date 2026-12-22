@@ -565,6 +565,7 @@
                 <button type="button" data-theme-set="dark" role="radio" title="Темна тема"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
                 <button type="button" data-theme-set="karpaty" role="radio" title="Тема «Карпати» — скло на пейзажі"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19l6-9 4 5 3-4 5 8z"/><circle cx="17" cy="6" r="2"/></svg></button>
             </div>
+            <button type="button" class="fura-compact-btn" title="Компактні таблиці — більше рядків на екрані"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg></button>
             <div class="fura-date" title="${esc(dateText)}" aria-label="${esc(dateText)}"><i class="bx bx-calendar"></i> ${esc(dateText)}</div>`;
         main.prepend(bar);
         // Перемикач теми: ☀ світла · 🖥 як у системі · ☾ темна
@@ -575,6 +576,12 @@
         bar.querySelectorAll("[data-theme-set]").forEach((x) => x.addEventListener("click", () => { window.furaSetTheme?.(x.dataset.themeSet); paintTheme(); }));
         document.addEventListener("fura-theme", paintTheme);
         paintTheme();
+        // Компактні таблиці: вмикається для всієї CRM (усі вкладки) і запам'ятовується
+        const cBtn = bar.querySelector(".fura-compact-btn");
+        const paintCompact = () => cBtn?.classList.toggle("on", document.documentElement.classList.contains("fura-compact"));
+        cBtn?.addEventListener("click", () => { window.furaSetCompact?.(!document.documentElement.classList.contains("fura-compact")); paintCompact(); });
+        addEventListener("storage", (e) => { if (e.key === "fura_test_compact") paintCompact(); });
+        paintCompact();
         // 🌐 тримаємо поруч із дзвіночком (пошук і дзвіночок додаються пізніше)
         const placeTr = () => {
             const tr = bar.querySelector(".fura-tr-btn");
