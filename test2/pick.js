@@ -59,6 +59,24 @@
     const forms = (codes) => [...new Set(codes.flatMap((c) => [c, c.padStart(8, "0")]))];
     const COLS = "tractor, trailer, checkpoint, country, qtype, carrier, edrpou, trailer_body, trailer_model, ua, entry_at";
 
+    /* ---------- Тип транспорту ----------
+     * Будь-який текст (тип у запиті, «Тип причепа» в картці, кузов з «Черги») → набір видів. */
+    const KINDS = [
+        [/тент|мега|сцепк|штор|curtain/i, "тент"], [/реф|ref|холод/i, "реф"], [/ізотерм|изотерм/i, "ізотерм"],
+        [/цільномет|цельномет|фургон/i, "фургон"], [/контейнер/i, "контейнеровоз"], [/платформ|трал|низькоранн/i, "платформа"],
+        [/автовоз/i, "автовоз"], [/цистерн/i, "цистерна"], [/самоскид|самосвал|зерновоз/i, "самоскид"], [/бортов/i, "бортовий"], [/(^|[^а-яіїєґa-z])(бус|bus)|спринтер/i, "бус"],
+    ];
+    const kindsOf = (txt) => { const out = new Set(); String(txt || "").split(/[;,/]/).forEach((part) => KINDS.forEach(([re, k]) => { if (re.test(part)) out.add(k); })); return out; };
+    // що підходить під тип із запиту (ізотерм — також реф і цільномет)
+    const ACCEPT = { "ізотерм": ["ізотерм", "реф", "фургон"] };
+    function wantOf(r) {
+        const asked = kindsOf(r.transport_type);
+        return new Set([...asked].flatMap((k) => ACCEPT[k] || [k]));
+    }
+    const UNKNOWN_BODY = /^(|інше|невідомо|—|-)$/i;
+    const meets = (set, want) => [...set].some((k) => want.has(k));
+    const kindsText = (set) => [...set].join(", ");
+
     async function loadAll(r, lane, status) {
         const lib = L();
         const exits = lib.EXITS[lane.country] || [];
@@ -103,12 +121,14 @@
 
     /* ---------- Радар: чи зможе ця машина взяти наш вантаж (0…1) ----------
      * Ті самі правила, що в автопідборі (bot/fura-dispatch.ts → radarTruck). */
-    function radarTruck(t, routes, destinations, r, lane, planCache) {
+    function radarTruck(t, routes, destinations, r, lane, planCache, want, carrierKinds) {
         const lib = L();
-        const want = [...new Set(String(r.transport_type || "").split(/[;,]/).map((x) => x.trim().toUpperCase()).flatMap((x) => lib.BODY[x] || []))];
-        const body = String(t.trailer_body || "").trim().toLowerCase();
-        const unknownBody = /^(|інше|невідомо|—|-)$/.test(body);
-        if (want.length && !unknownBody && !want.some((w) => body.includes(w))) return null;
+        // лише потрібний тип: кузов з «Черги», а якщо він невідомий — тип з картки перевізника
+        const unknownBody = UNKNOWN_BODY.test(String(t.trailer_body || "").trim());
+        if (want.size) {
+            if (!unknownBody) { if (!meets(kindsOf(t.trailer_body), want)) return null; }
+            else if (!meets(carrierKinds, want)) return null;
+        }
         let f = null;
         try { f = lib.tripForecast(t, routes, destinations); } catch (_) { f = null; }
         if (!f) return null;
@@ -152,7 +172,6 @@
             if (v > 0 && (!best || v > best.v)) best = { v, o, ready, km, city };
         }
         if (!best) return null;
-        if (unknownBody && want.length) fit *= 0.8;
         fit = Math.min(1, fit);
         const where = lane.dir === "Експорт"
             ? `повертається з країни «${lib.nice(best.o.country)}», вільна в Україні ~${lib.fmtDay(best.ready)}`
@@ -179,13 +198,23 @@
         D.mine.forEach((row) => (row.carriers || []).forEach((c) => { if (c.id) mineBy.set(String(c.id), c); if (c.edrpou) mineBy.set("code:" + K(c.edrpou), c); }));
         const now = Date.now();
 
+        // Тип транспорту: що є в перевізника — «Тип причепа» в картці + кузови його машин у «Черзі»
+        const want = wantOf(r);
+        const ckBy = new Map();
+        const ck = (k) => {
+            if (!ckBy.has(k)) ckBy.set(k, kindsOf(byCode.get(k)?.trailer_type));
+            return ckBy.get(k);
+        };
+        D.trucks.forEach((t) => { const k = K(t.edrpou); if (k && !UNKNOWN_BODY.test(String(t.trailer_body || "").trim())) kindsOf(t.trailer_body).forEach((x) => ck(k).add(x)); });
+        const typeOff = { other: [], unknown: [] };
+
         // Радар: найкраща машина кожного перевізника
         const plan = new Map();
         const hits = new Map();
         for (const t of D.trucks) {
             const k = K(t.edrpou);
             if (!k) continue;
-            const h = radarTruck(t, routesBy.get(k) || [], byCode.get(k)?.destinations || "", r, lane, plan);
+            const h = radarTruck(t, routesBy.get(k) || [], byCode.get(k)?.destinations || "", r, lane, plan, want, ck(k));
             if (!h || h.fit < 0.1) continue;
             const prev = hits.get(k);
             if (!prev) hits.set(k, { ...h, trucks: 1 });
@@ -198,7 +227,12 @@
         for (const k of codes) {
             const c = byCode.get(k) || null;
             const h = hits.get(k) || null;
-            const name = c?.name || h?.t.carrier || "";
+            const name = c?.name || h?.t.carrier || D.trucks.find((t) => K(t.edrpou) === k)?.carrier || "";
+            if (want.size && !h) {
+                const has = ck(k);
+                if (!has.size) { typeOff.unknown.push({ k, c, name }); continue; }
+                if (!meets(has, want)) { typeOff.other.push({ k, c, name, has: kindsText(has) }); continue; }
+            }
             const why = [], minus = [];
             let s = 0;
             if (h) { s += h.fit * 45 + Math.min(6, (h.trucks - 1) * 2); }
@@ -239,7 +273,7 @@
         }
         const radar = list.filter((x) => x.h).sort((a, b) => b.score - a.score);
         const history = list.filter((x) => !x.h && D.laneMap.get(x.k)).sort((a, b) => b.score - a.score);
-        return { radar, history, hidden };
+        return { radar, history, hidden, typeOff, want: kindsText(want), ck };
     }
 
     /* ---------- Вікно ---------- */
@@ -296,7 +330,7 @@
         const name = window.furaCarrierPopup?.link && (c?.id || x.k)
             ? window.furaCarrierPopup.link(x.name || x.k, { id: c?.id, code: x.k, name: x.name })
             : esc(x.name || x.k);
-        const truck = h ? `${esc(h.t.tractor)}${h.t.trailer ? " / " + esc(h.t.trailer) : ""} · ${esc(h.t.trailer_body || "кузов невідомий")} · ${h.t.passed_at ? "проїхав " + esc(lib.cpShort(h.t.checkpoint)) + " " + lib.fmtDT(new Date(h.t.passed_at)) : "у черзі: " + esc(lib.cpShort(h.t.checkpoint))}${/порожн/i.test(h.t.qtype || "") ? " · порожня" : ""}` : "";
+        const truck = h ? `${esc(h.t.tractor)}${h.t.trailer ? " / " + esc(h.t.trailer) : ""} · ${UNKNOWN_BODY.test(String(h.t.trailer_body || "").trim()) ? `кузов у «Черзі» не вказано, за карткою: ${esc(kindsText(cur.res.ck(x.k)))}` : esc(h.t.trailer_body)} · ${h.t.passed_at ? "проїхав " + esc(lib.cpShort(h.t.checkpoint)) + " " + lib.fmtDT(new Date(h.t.passed_at)) : "у черзі: " + esc(lib.cpShort(h.t.checkpoint))}${/порожн/i.test(h.t.qtype || "") ? " · порожня" : ""}` : "";
         const chips = [
             h ? `<span class="pk-chip ${h.fit >= 0.6 ? "good" : h.fit >= 0.3 ? "mid" : ""}">збіг ${Math.round(h.fit * 100)}%</span>` : "",
             h && h.trucks > 1 ? `<span class="pk-chip">ще машин: ${h.trucks - 1}</span>` : "",
@@ -328,10 +362,13 @@
         const stale = D.sync?.synced_at && Date.now() - new Date(D.sync.synced_at) > 6 * 3600000;
         overlay.querySelector("#pkBody").innerHTML = `
             ${stale ? `<div class="pk-warn">⚠ «Черга» не оновлювалась з ${lib.fmtDT(new Date(D.sync.synced_at))} — дати можуть бути неточні.</div>` : ""}
+            ${cur.r.transport_type ? (res.want ? `<div class="pk-type">🚛 Лише ${esc(res.want)} — під тип у запиті «${esc(cur.r.transport_type)}»</div>` : `<div class="pk-warn">⚠ Тип «${esc(cur.r.transport_type)}» не розпізнано — показано всі кузови.</div>`) : `<div class="pk-warn">⚠ У запиті не вказано тип транспорту — показано всі кузови.</div>`}
             <div class="pk-sec"><b>Будуть вільні під цей запит</b> <small>прогноз Радара · ${res.radar.length} перевізників, найкращі зверху</small></div>
             ${top.length ? top.map((x, i) => row(x, i)).join("") : `<div class="pk-empty">Радар не бачить машин, які встигнуть до дати завантаження. ${lane.dir === "Імпорт" ? "Спробуйте ширші дати або перевізників з історії нижче." : "Перевізники з історії — нижче."}</div>`}
             <div class="pk-sec"><b>Возять цей напрямок</b> <small>митна історія, зараз не в «Черзі» — може стояти вдома без вантажу · ${res.history.length}</small></div>
             ${hist.length ? hist.map((x, i) => row(x, i)).join("") : `<div class="pk-empty">Немає перевізників з митною історією на цьому напрямку.</div>`}
+            ${res.typeOff.other.length ? `<details class="pk-hidden"><summary>Інший тип транспорту: ${res.typeOff.other.length}</summary>${res.typeOff.other.map((x) => `<div>${esc(x.name || x.k)} — ${esc(x.has)}</div>`).join("")}</details>` : ""}
+            ${res.typeOff.unknown.length ? `<details class="pk-hidden"><summary>Тип транспорту невідомий: ${res.typeOff.unknown.length}</summary><div class="pk-muted">Немає ні кузова в «Черзі», ні «Типу причепа» в картці. Заповніть тип у картці — і перевізник з'явиться в підборі.</div>${res.typeOff.unknown.map((x) => `<div>${x.c && window.furaCarrierPopup?.link ? window.furaCarrierPopup.link(x.name || x.k, { id: x.c.id, code: x.k, name: x.name }) : esc(x.name || x.k)}${x.c ? "" : " <span class=\"pk-muted\">(немає в базі FURA)</span>"}</div>`).join("")}</details>` : ""}
             ${res.hidden.length ? `<details class="pk-hidden"><summary>Не показано: ${res.hidden.length}</summary>${res.hidden.map((h) => `<div>${esc(h.name)} — ${esc(h.why)}</div>`).join("")}</details>` : ""}
             <div class="pk-note">Машин переглянуто: ${D.trucks.length}${D.cut ? " (не всі — дуже багато, обрізано)" : ""} · ${Math.round(cur.ms / 100) / 10} с. Прогноз — як на «Радарі»: ~500 км на добу, 2 робочі дні на розвантаження, вихідні, кордони поза ЄС.</div>`;
     }
