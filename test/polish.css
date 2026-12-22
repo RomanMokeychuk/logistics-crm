@@ -183,3 +183,39 @@ body.fw-workspace-host .fw-live-stage.fw-live-locked .fw-live-frame { visibility
 html:root:not(#_p1):not(#_p2) body .status-badge.status-late { background: #fdf3d8 !important; color: #8a5a00 !important; border-color: #f3dfa6 !important; }
 html[data-theme="dark"]:root:not(#_p1):not(#_p2) body .status-badge.status-late { background: rgba(237,161,0,.14) !important; color: #f2c66b !important; border-color: rgba(237,161,0,.3) !important; }
 html:root:not(#_p1):not(#_p2) body .req-timer.req-timer-late { color: #a86b00 !important; }
+
+/* ================= Етап 7 · Мобільна версія ================= */
+/* Без горизонтальної прокрутки сторінки на телефоні/планшеті (сам вміст таблиць прокручується всередині) */
+@media (max-width: 900px) {
+    html, body { overflow-x: clip; }
+}
+/* iPhone/iPad не збільшує екран при натисканні на поле: текст у полях — 16px */
+@media (max-width: 700px), (pointer: coarse) {
+    html:root:not(#_m1) input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),
+    html:root:not(#_m1) select,
+    html:root:not(#_m1) textarea { font-size: 16px !important; }
+}
+/* Дрібні іконки-кнопки: зона натискання пальцем ≥ 40px, вигляд той самий */
+@media (max-width: 700px), (pointer: coarse) {
+    .nb-cp, .nb-heart, .nb-rbtn, .eq-star, .sa-mf-fold, .nb-lardi, .fc-heart { position: relative; }
+    .nb-cp::after, .nb-heart::after, .nb-rbtn::after, .eq-star::after, .sa-mf-fold::after, .nb-lardi::after,
+    .ml-star::after, .fc-heart::after { content: ""; position: absolute; inset: -8px; }
+    .nb-ansbtn, .eq-nolardi-btn { min-height: 36px; }
+}
+/* Мої справи · задачі від РОПа: кнопки під текстом, а не збоку за екраном */
+@media (max-width: 700px) {
+    html body #ropHomeBlock .rop-task { flex-wrap: nowrap !important; height: auto !important; }
+    html body #ropHomeBlock .rop-task-actions { flex: 0 0 auto !important; width: 100%; flex-wrap: wrap; }
+    html body #ropHomeBlock .rop-task-actions > * { flex: 1 1 auto; justify-content: center; }
+    /* Блокнот: список не виходить за край */
+    .nb-scroll { margin-left: 0 !important; margin-right: 0 !important; }
+    /* Агент продажів: широка таблиця прокручується всередині */
+    .sa-table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+}
+/* Пошта на планшеті: папки + список, лист — під списком на всю ширину */
+@media (min-width: 761px) and (max-width: 1100px) {
+    html:root:not(#_m1) body .sa-mail-grid,
+    html.fura-workspace-child:root:not(#_m1) body.sa-only-mail .sa-mail .sa-mail-grid { grid-template-columns: var(--fw-c1, 64px) minmax(0, 1fr) !important; }
+    html:root:not(#_m1) body .sa-mail-grid > .sa-split.s2 { display: none !important; }
+    html:root:not(#_m1) body .sa-mail-grid > .sa-mail-read { grid-column: 1 / -1 !important; max-height: none !important; }
+}
