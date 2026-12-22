@@ -17,7 +17,7 @@
         height: var(--ds-h) !important; min-height: var(--ds-h) !important;
         padding: 0 16px !important; border-radius: var(--ds-r) !important;
         font-size: var(--ds-fs) !important; font-weight: 600 !important; line-height: 1 !important;
-        display: inline-flex !important; align-items: center; justify-content: center; gap: 8px; white-space: nowrap;
+        align-items: center; justify-content: center; gap: 8px; white-space: nowrap;
     }
     /* --- Поля пошуку й випадні списки в шапці --- */
     html:root:not(#_d1):not(#_d2) body .main-content > :is(.top-bar, header, .rq-topbar) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]), select) {
@@ -35,12 +35,12 @@
 html:root:not(#_d1):not(#_d2) body :is(.fw-filter-tabs .fw-tab, .lead-tab, .nb-chip, .trip-chip, .rep-tabs > button, [data-fw-filter]) {
     min-height: var(--ds-h-sm) !important; border-radius: 999px !important;
     font-size: var(--ds-fs-sm) !important; font-weight: 600 !important;
-    display: inline-flex !important; align-items: center; gap: 6px; white-space: nowrap;
+    align-items: center; gap: 6px; white-space: nowrap;
 }
 
 /* --- Мітки статусів — однакова висота й шрифт --- */
 html:root:not(#_d1):not(#_d2) body .status-badge {
-    display: inline-flex !important; align-items: center; height: 22px; padding: 0 10px !important;
+    align-items: center; height: 22px; padding: 0 10px !important;
     border-radius: 999px !important; font-size: var(--ds-fs-xs) !important; font-weight: 600 !important;
     line-height: 1 !important; white-space: nowrap; border-width: 1px; border-style: solid;
 }
