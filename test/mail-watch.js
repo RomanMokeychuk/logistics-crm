@@ -92,7 +92,7 @@
         try { await check(); } catch (_) { /* мережа — наступного разу */ }
     }
     /* ---------- Push: сповіщення приходять, навіть коли FURA закрита (телефон і комп'ютер) ---------- */
-    const PUSH = "fura_push_endpoint";
+    const PUSH = "fura_test_push_endpoint"; // окремо від робочої CRM (свій service worker у /test/)
     const pushOn = () => { try { return !!localStorage.getItem(PUSH) && Notification.permission === "granted"; } catch (_) { return false; } };
     const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
@@ -115,7 +115,8 @@
         const reg = await navigator.serviceWorker.register("sw.js");
         await navigator.serviceWorker.ready;
         let sub = await reg.pushManager.getSubscription();
-        const { key } = await call({ action: "push_key" });
+        const { key } = (await call({ action: "push_key" })) || {};
+        if (!key || typeof key !== "string") { console.warn("push: сервер не дав ключ сповіщень (VAPID) — пропускаємо"); return false; }
         if (sub) {
             // ключ сервера змінився — перепідписуємось
             const cur = sub.options?.applicationServerKey ? new Uint8Array(sub.options.applicationServerKey) : null;
