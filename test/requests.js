@@ -363,10 +363,7 @@ let currentStaff = null; // співробітник, який зараз уві
 const LEGACY_OPTION = "__legacy__"; // старі запити, де ім'я вписане вручну
 
 async function loadStaff(session) {
-    const { data, error } = await sbClient
-        .from("staff")
-        .select("*")
-        .order("full_name", { ascending: true });
+    const { data, error } = await window.furaStaff();
 
     if (error) {
         console.error("Помилка завантаження співробітників:", error);
