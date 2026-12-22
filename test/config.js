@@ -126,13 +126,15 @@ window.furaAll = async function (build, size = 1000) {
         try {
             for (let i = 0; i < localStorage.length; i++) {
                 const k = localStorage.key(i);
-                if (/^sb-.*-auth-token$/.test(k)) return JSON.parse(localStorage.getItem(k))?.access_token || "";
+                // Етап 18: вхід ТЕСТ зберігається під «fura-test-auth» (раніше шукали лише sb-…-auth-token — журнал мовчав)
+                if (k === "fura-test-auth" || /^sb-.*-auth-token$/.test(k)) { const t = JSON.parse(localStorage.getItem(k))?.access_token; if (t) return t; }
             }
         } catch (_) { /* */ }
         return "";
     };
     const report = (message, source) => {
-        const msg = String(message || "").slice(0, 500);
+        // ключі й токени в журнал не пишемо
+        const msg = String(message || "").replace(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, "[token]").replace(/(Bearer|apikey)[\s:=]+\S+/gi, "$1 [hidden]").slice(0, 500);
         if (!msg || seen.has(msg) || sent >= 5 || /ResizeObserver loop|Script error\.?$/.test(msg)) return;
         const t = token();
         if (!t) return; // не увійшов — не пишемо

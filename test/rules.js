@@ -102,5 +102,40 @@
         } catch (e) { return true; }
     }
 
-    window.FuraRules = { guardEdit, STATUS, norms, loadNorms, waitHours, requestState, byDept, isMine, counts, rolesOf };
+    // Етап 12 · Атомарне збереження: запис змінюється лише якщо його ніхто не змінив після відкриття (updated_at
+    // перевіряє сама база в тій самій операції). Конфлікт — питаємо; «Скасувати» лишає форму відкритою з вашим текстом.
+    // Повертає { data } — збережено (база підтвердила рядок), { error }, або { conflict: true } — не зберігали.
+    async function saveRow(table, id, payload, loadedAt, label = "запис", select = "*") {
+        const c = typeof sbClient !== "undefined" ? sbClient : null;
+        if (!c) return { error: { message: "немає з'єднання з базою" } };
+        let q = c.from(table).update(payload).eq("id", id);
+        if (loadedAt) q = q.eq("updated_at", loadedAt);
+        const r = await q.select(select);
+        if (r.error) return { error: r.error };
+        if (r.data && r.data.length) return { data: r.data[0] };
+        const { data: cur, error } = await c.from(table).select("id, updated_at").eq("id", id).maybeSingle();
+        if (error) return { error };
+        if (!cur) return { error: { message: `Цей ${label} видалено або він вам більше не доступний — зміни не збережено.` } };
+        const when = cur.updated_at ? new Date(cur.updated_at).toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" }) : "щойно";
+        if (!confirm(`Цей ${label} о ${when} змінив інший співробітник.\n\nОК — зберегти мої зміни (його зміни в цих полях буде замінено)\nСкасувати — нічого не зберігати; форма лишиться відкритою з вашим текстом`)) return { conflict: true };
+        const r2 = await c.from(table).update(payload).eq("id", id).eq("updated_at", cur.updated_at).select(select);
+        if (r2.error) return { error: r2.error };
+        if (!r2.data || !r2.data.length) return { error: { message: `${label[0].toUpperCase() + label.slice(1)} щойно знову змінили — натисніть «Зберегти» ще раз.` } };
+        return { data: r2.data[0] };
+    }
+    // Кнопка «Зберегти» неактивна, доки триває збереження — подвійне натискання не створить дубль
+    async function busySubmit(e, fn) {
+        const form = e.currentTarget || e.target;
+        const btns = form && form.querySelectorAll ? [...form.querySelectorAll('button[type="submit"], button:not([type])')] : [];
+        if (form && form.dataset && form.dataset.furaBusy) { e.preventDefault(); return; }
+        if (form && form.dataset) form.dataset.furaBusy = "1";
+        btns.forEach((b) => { b.disabled = true; b.setAttribute("aria-busy", "true"); });
+        try { return await fn(e); }
+        finally {
+            if (form && form.dataset) delete form.dataset.furaBusy;
+            btns.forEach((b) => { b.disabled = false; b.removeAttribute("aria-busy"); });
+        }
+    }
+
+    window.FuraRules = { saveRow, busySubmit, guardEdit, STATUS, norms, loadNorms, waitHours, requestState, byDept, isMine, counts, rolesOf };
 })();

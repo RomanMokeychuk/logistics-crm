@@ -118,6 +118,61 @@ vm.runInContext("var sbClient;", ctx);
 eq("ніхто не змінював — зберігає без питань", [await guard("2026-12-22T10:00:00Z", "2026-12-22T10:00:00Z"), asked], [true, 0]);
 eq("інший змінив пізніше — питає, «Скасувати» зупиняє", [await guard("2026-12-22T10:00:00Z", "2026-12-22T10:05:00Z"), asked], [false, 1]);
 
+/* 8. Атомарне збереження (saveRow) і захист від подвійного натискання (busySubmit) */
+{
+    // фейкова база: рядок з updated_at; update з .eq("updated_at", x) змінює лише при збігу
+    const mk = (row) => {
+        const db = { row: { ...row }, writes: 0 };
+        db.client = { from: () => {
+            const st = { conds: {}, patch: null, sel: false };
+            const api = {
+                update(p) { st.patch = p; return api; },
+                select() { st.sel = true; return api; },
+                eq(k, v) { st.conds[k] = v; return api; },
+                async maybeSingle() { return { data: db.row ? { id: db.row.id, updated_at: db.row.updated_at } : null }; },
+                then(res, rej) {
+                    const ok = db.row && Object.entries(st.conds).every(([k, v]) => String(db.row[k]) === String(v));
+                    if (st.patch && ok) { Object.assign(db.row, st.patch, { updated_at: "T" + (++db.writes + 1) }); return Promise.resolve({ data: [db.row], error: null }).then(res, rej); }
+                    return Promise.resolve({ data: [], error: null }).then(res, rej);
+                },
+            };
+            return api;
+        } };
+        return db;
+    };
+    const run = async (db, loaded, answer) => { ctx.sbClient = db.client; ctx.confirm = () => answer; return vm.runInContext(`window.FuraRules.saveRow("deals", 5, {notes:"моє"}, ${JSON.stringify(loaded)}, "угоду")`, ctx); };
+    let db = mk({ id: 5, updated_at: "T1", notes: "" });
+    let r = await run(db, "T1", true);
+    eq("збереження: ніхто не змінював — зберігає, база підтвердила", [!!r.data, db.row.notes], [true, "моє"]);
+    db = mk({ id: 5, updated_at: "T9", notes: "чуже" });
+    r = await run(db, "T1", false);
+    eq("збереження: конфлікт + «Скасувати» — нічого не записано, форма лишається", [!!r.conflict, db.row.notes], [true, "чуже"]);
+    db = mk({ id: 5, updated_at: "T9", notes: "чуже" });
+    r = await run(db, "T1", true);
+    eq("збереження: конфлікт + «ОК» — записано поверх свіжої версії", [!!r.data, db.row.notes], [true, "моє"]);
+    db = mk(null); db.row = null;
+    r = await run(db, "T1", true);
+    eq("збереження: запис недоступний — помилка, а не «збережено»", [!!r.data, !!r.error], [false, true]);
+    // подвійне натискання
+    let calls = 0, release;
+    const btn = { disabled: false, setAttribute() {}, removeAttribute() {} };
+    const form = { dataset: {}, querySelectorAll: () => [btn] };
+    const ev = { currentTarget: form, preventDefault() {} };
+    const fn = () => { calls++; return new Promise((ok) => { release = ok; }); };
+    const p1 = win.FuraRules.busySubmit(ev, fn);
+    const p2 = win.FuraRules.busySubmit(ev, fn);
+    const midDisabled = btn.disabled;
+    release(); await p1; await p2;
+    eq("подвійне натискання «Зберегти» — збереження одне, кнопка неактивна під час нього", [calls, midDisabled, btn.disabled], [1, true, false]);
+}
+// Запити: «змін немає» не запускає повне перезавантаження
+{
+    const src = rd("requests.js");
+    const okDelta = /return changed \? "changed" : "same"/.test(src) && /if \(st !== "fail"\)/.test(src);
+    okDelta ? pass("Запити: «змін немає» не перезавантажує весь список") : fail("Запити: дозавантаження не розрізняє «змін немає» і «помилка»");
+    /if \(!ok\) \{/.test(src) ? pass("Запити: відповідь логіста не закривається як «збережено» без підтвердження бази") : fail("Запити: можливе хибне «збережено»");
+}
+
 /* Підсумок */
 console.log(ok.map((m) => "✓ " + m).join("\n"));
 if (fails.length) { console.log("\n" + fails.map((m) => "✗ " + m).join("\n")); console.log(`\nПОМИЛОК: ${fails.length}`); process.exit(1); }

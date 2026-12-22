@@ -207,7 +207,8 @@ async function loadWorkspaceWidgets(isBoss) {
     if(isBoss){
         show("fwMarginPanel");
         const first=today.slice(0,7)+"-01";
-        jobs.push(Promise.resolve(sbClient.from("deals").select("profit_fact_usd").gte("unload_date",first).lte("unload_date",today).not("profit_fact_usd","is",null).limit(1000)).then(({data,error})=>{
+        // Етап 12: усі угоди місяця порціями (раніше — не більше 1000, сума могла бути неповною)
+        jobs.push(Promise.resolve(window.furaAll(()=>sbClient.from("deals").select("id, profit_fact_usd").gte("unload_date",first).lte("unload_date",today).not("profit_fact_usd","is",null).order("id"))).then(({data,error})=>{
             const margin=document.getElementById("fwMargin");
             margin.dataset.state=error?"error":!data?.length?"empty":"ready";
             margin.textContent=error?"Дані недоступні":!data?.length?"Немає даних":data.reduce((sum,d)=>sum+(Number(d.profit_fact_usd)||0),0).toLocaleString("uk-UA",{maximumFractionDigits:0})+" $";

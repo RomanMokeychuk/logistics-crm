@@ -680,7 +680,7 @@ function openLeadModal(lead = null) {
 
 const closeLeadModal = () => modalOverlay.classList.remove("active");
 
-leadForm.addEventListener("submit", async (e) => {
+leadForm.addEventListener("submit", (ev) => window.FuraRules.busySubmit(ev, async (e) => {
     e.preventDefault();
     const val = (id) => {
         const v = document.getElementById(id).value.trim();
@@ -783,14 +783,12 @@ leadForm.addEventListener("submit", async (e) => {
     }
     payload.history = history;
 
-    // Етап 2: хтось інший міг змінити ліда, поки ви його редагували
-    if (id && existing && window.FuraRules && !(await window.FuraRules.guardEdit("leads", id, existing.updated_at, "лід"))) {
-        closeLeadModal(); await loadLeads(); return;
-    }
-
-    const { error } = id
-        ? await sbClient.from("leads").update(payload).eq("id", id)
+    // Етап 12: зберігаємо лише якщо ліда ніхто не змінив після відкриття (перевіряє сама база)
+    const res = id
+        ? await window.FuraRules.saveRow("leads", id, payload, existing?.updated_at, "лід", "id")
         : await sbClient.from("leads").insert([payload]);
+    if (res.conflict) return; // форма лишається відкритою з введеним
+    const { error } = res;
 
     if (error) {
         alert("Помилка Supabase: " + error.message);
@@ -799,7 +797,7 @@ leadForm.addEventListener("submit", async (e) => {
     closeLeadModal();
     await loadLeads();
     if (id && currentCardLeadId === id) openLeadCard(id);
-});
+}));
 
 async function deleteLead(lead) {
     if (

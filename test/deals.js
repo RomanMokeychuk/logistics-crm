@@ -496,7 +496,7 @@ $("cancelDealBtn").addEventListener("click", closeDealModal);
 document.querySelector("main.main-content")?.appendChild(modalOverlay);
 modalOverlay.classList.add("deal-form-page");
 
-dealForm.addEventListener("submit", async (e) => {
+dealForm.addEventListener("submit", (ev) => window.FuraRules.busySubmit(ev, async (e) => {
     e.preventDefault();
     const v = (id) => {
         const x = $(id).value.trim();
@@ -552,19 +552,17 @@ dealForm.addEventListener("submit", async (e) => {
     };
 
     const id = v("dealId");
-    // Етап 2: хтось інший міг змінити угоду, поки ви її редагували
-    if (id && window.FuraRules) {
-        const was = dealsCache.find((d) => String(d.id) === String(id));
-        if (!(await window.FuraRules.guardEdit("deals", id, was?.updated_at, "угоду"))) { modalOverlay.classList.remove("active"); await loadDeals(); return; }
-    }
+    // Етап 12: зберігаємо лише якщо угоду ніхто не змінив після відкриття (перевіряє сама база)
+    const was = id ? dealsCache.find((d) => String(d.id) === String(id)) : null;
     const res = id
-        ? await sbClient.from("deals").update(payload).eq("id", id).select().single()
+        ? await window.FuraRules.saveRow("deals", id, payload, was?.updated_at, "угоду")
         : await sbClient.from("deals").insert([payload]).select().single();
+    if (res.conflict) return; // форма лишається відкритою з введеним
     if (res.error) return alert("Не вдалося зберегти: " + res.error.message);
     modalOverlay.classList.remove("active");
     await loadDeals();
     if (res.data) openDealCard(res.data.id);
-});
+}));
 
 /* ---------------- Угода на всю сторінку ---------------- */
 

@@ -838,17 +838,18 @@ function renderTypePicker(selected) {
 /* Швидкість: перший раз — уся таблиця, далі — лише змінені рядки (колонка updated_at, req_speed.sql)
  * + легкий список id, щоб помітити видалені. Повністю — раз на 10 хв. Без updated_at — як раніше. */
 let reqRaw = null, reqMaxUpd = "", reqFullAt = 0, reqTick = 0;
+// Етап 13: три окремі результати — "changed" (є зміни), "same" (змін немає — нічого не вантажимо), "fail" (помилка → повне завантаження)
 async function loadRequestsDelta() {
     const { data, error } = await sbClient.from("requests").select("*").gt("updated_at", reqMaxUpd).order("updated_at").limit(1000);
-    if (error || !data || data.length >= 1000) return false;
+    if (error || !data || data.length >= 1000) return "fail";
     const { data: ids, error: e2 } = await window.furaAll(() => sbClient.from("requests").select("id").order("id"));
-    if (e2 || !ids) return false;
+    if (e2 || !ids) return "fail";
     const alive = new Set(ids.map((x) => String(x.id)));
     let changed = data.length > 0;
     data.forEach((r) => { reqRaw.set(String(r.id), r); if (String(r.updated_at) > reqMaxUpd) reqMaxUpd = String(r.updated_at); });
     for (const id of [...reqRaw.keys()]) if (!alive.has(id)) { reqRaw.delete(id); changed = true; }
-    if (alive.size !== reqRaw.size) return false; // щось не зійшлося — повне завантаження
-    return changed;
+    if (alive.size !== reqRaw.size) return "fail"; // щось не зійшлося — повне завантаження
+    return changed ? "changed" : "same";
 }
 
 async function loadRequests(opts = {}) {
@@ -860,8 +861,9 @@ async function loadRequests(opts = {}) {
         if (cached?.length) { requestsCache = byDept(cached); renderRequests(); }
     }
     if (canDelta) {
-        const changed = await loadRequestsDelta().catch(() => false);
-        if (changed !== false) {
+        const st = await loadRequestsDelta().catch(() => "fail");
+        const changed = st === "changed";
+        if (st !== "fail") {
             if (changed || opts.render || ++reqTick % 5 === 0) {
                 const list = [...reqRaw.values()].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)) || (a.id > b.id ? 1 : -1));
                 if (changed) window.furaCache?.set("requests", list);
@@ -1860,7 +1862,7 @@ modalOverlay.addEventListener("click", (e) => {
     if (e.target === modalOverlay) closeRequestModal();
 });
 
-requestForm.addEventListener("submit", async (e) => {
+requestForm.addEventListener("submit", (ev) => window.FuraRules.busySubmit(ev, async (e) => {
     e.preventDefault();
 
     const getValue = (id) => {
@@ -1986,9 +1988,13 @@ requestForm.addEventListener("submit", async (e) => {
         if (twin && !confirm(`Запит № ${twin.req_no || "—"} для «${payload.client}» з тим самим маршрутом створено щойно (${formatDateTime(twin.created_at)}).\n\nСтворити ще один? (Наприклад, це друга машина або інша дата — тоді ОК.)`)) return;
     }
 
-    const { error } = id
-        ? await sbClient.from("requests").update(payload).eq("id", id)
+    // Етап 12: редагування — лише якщо запит ніхто не змінив після відкриття (перевіряє сама база)
+    const wasReq = id ? requestsCache.find((x) => String(x.id) === String(id)) : null;
+    const saveRes = id
+        ? await window.FuraRules.saveRow("requests", id, payload, wasReq?.updated_at, "запит", "id")
         : await sbClient.from("requests").insert([payload]);
+    if (saveRes.conflict) return; // форма лишається відкритою з введеним
+    const { error } = saveRes;
 
     if (error) {
         alert("Помилка Supabase: " + error.message);
@@ -1998,7 +2004,7 @@ requestForm.addEventListener("submit", async (e) => {
 
     closeRequestModal();
     loadRequests();
-});
+}));
 
 async function deleteRequest(id) {
     if (!confirm("Ви впевнені, що хочете видалити цей запит?")) return;
@@ -3571,7 +3577,7 @@ function closeAnswerModal() {
     answerModalOverlay.classList.remove("active");
 }
 
-answerForm.addEventListener("submit", async (e) => {
+answerForm.addEventListener("submit", (ev) => window.FuraRules.busySubmit(ev, async (e) => {
     e.preventDefault();
 
     const id = document.getElementById("answerRequestId").value;
@@ -3636,7 +3642,7 @@ answerForm.addEventListener("submit", async (e) => {
 
     // Етап 2: беремо СВІЖІ відповіді з бази (інший логіст міг щойно відповісти — не затираємо його відповідь).
     // Якщо в базі є updated_at — зберігаємо лише за умови, що з моменту читання ніхто нічого не змінив; інакше — ще раз.
-    let error = null;
+    let error = null, ok = false;
     for (let attempt = 0; attempt < 3; attempt++) {
         const { data: fresh } = await sbClient.from("requests").select("*").eq("id", id).maybeSingle();
         if (fresh) Object.assign(r, fresh);
@@ -3691,7 +3697,8 @@ answerForm.addEventListener("submit", async (e) => {
         if (fresh?.updated_at) q = q.eq("updated_at", fresh.updated_at);
         const { data: saved, error: err } = await q.select("id");
         error = err;
-        if (error || !fresh?.updated_at || (saved && saved.length)) break;
+        if (!error && saved && saved.length) { ok = true; break; } // база підтвердила рядок
+        if (error) break;
         // хтось змінив запит саме зараз — читаємо знову й повторюємо
     }
 
@@ -3700,11 +3707,16 @@ answerForm.addEventListener("submit", async (e) => {
         console.error(error);
         return;
     }
+    // Етап 12: не закриваємо форму як «збережено», якщо база не підтвердила запис — текст лишається у формі
+    if (!ok) {
+        alert("Відповідь НЕ збережено: запит саме зараз змінюють інші співробітники (або він вам більше не доступний).\nВаш текст лишився у формі — натисніть «Зберегти» ще раз.");
+        return;
+    }
 
     closeAnswerModal();
     await loadRequests({ render: true });
     openRequestCard(id); // одразу показуємо картку з відповіддю
-});
+}));
 
 document
     .getElementById("closeAnswerModalBtn")
