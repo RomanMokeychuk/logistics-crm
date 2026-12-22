@@ -202,3 +202,7 @@ html:root:not(.fura-compact):not(#_e1):not(#_e2):not(#_e3) body.fw-requests-page
 @media (min-width: 901px) {
     html:root:not(#_e1):not(#_e2):not(#_e3) body.fw-requests-page .table-card:not(.fura-tiles) .requests-table tbody td:is(:nth-child(1), :nth-child(2), :last-child):not([colspan]) { background-color: inherit; }
 }
+/* відкритий рядок: рамка йде й по закріплених клітинках */
+@media (min-width: 901px) {
+    html:root:not(#_e1):not(#_e2):not(#_e3) body.fw-requests-page .table-card:not(.fura-tiles) .requests-table tbody tr.req-last > td:is(:nth-child(1), :nth-child(2), :last-child)::after { content: ""; position: absolute; inset: 0; border: solid rgba(120, 134, 134, .55); border-width: 2px 0; pointer-events: none; }
+}
