@@ -1206,3 +1206,28 @@
     const start = () => new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
     if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();
+
+/* Етап 8 · Немає інтернету — помітне повідомлення (лише в головному вікні, щоб не дублювалось у вкладках) */
+(() => {
+    if (window.top !== window) return;
+    let bar = null;
+    const show = (off) => {
+        if (off && !bar) {
+            bar = document.createElement("div");
+            bar.id = "furaOffline";
+            bar.setAttribute("role", "alert");
+            bar.style.cssText = "position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:3000;max-width:min(92vw,520px);padding:10px 16px;border-radius:12px;background:#7f1d1d;color:#fff;font:600 13.5px/1.4 Onest,Inter,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);text-align:center";
+            bar.textContent = "Немає інтернету. Дані можуть бути не свіжі, а нові зміни не збережуться — зачекайте, доки зв'язок повернеться.";
+            document.body.appendChild(bar);
+        } else if (!off && bar) {
+            bar.textContent = "Зв'язок відновлено ✓";
+            bar.style.background = "#166534";
+            const b = bar; bar = null;
+            setTimeout(() => b.remove(), 2500);
+        }
+    };
+    addEventListener("offline", () => show(true));
+    addEventListener("online", () => show(false));
+    const init = () => { if (navigator.onLine === false) show(true); };
+    if (document.body) init(); else document.addEventListener("DOMContentLoaded", init);
+})();
