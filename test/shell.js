@@ -1138,7 +1138,8 @@
         if (document.getElementById("furaTestBar")) return;
         const b = document.createElement("div");
         b.id = "furaTestBar";
-        b.textContent = "🧪 ТЕСТОВА КОПІЯ FURA — дані справжні, перевіряйте обережно · ";
+        b.textContent = "🧪 ТЕСТ";
+        b.title = "Тестова копія FURA — дані справжні, перевіряйте обережно";
         const link = document.createElement("a");
         const target = new URL(location.href);
         target.pathname = target.pathname.replace("/test/", "/");
@@ -1146,9 +1147,9 @@
         target.hash = "";
         link.href = target.href;
         link.textContent = "відкрити робочу версію";
-        link.style.cssText = "color:#fff;text-decoration:underline";
+        link.style.cssText = "color:#7a3d06;background:#fff;text-decoration:none;padding:4px 10px;border-radius:999px;font-weight:700;margin-left:8px;white-space:nowrap";
         b.appendChild(link);
-        b.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:99999;background:#b45309;color:#fff;font:600 13px/1.3 system-ui;padding:6px 14px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:94vw;text-align:center";
+        b.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:99999;background:#b45309;color:#fff;font:600 13px/1.3 system-ui;padding:4px 4px 4px 12px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:94vw;display:inline-flex;align-items:center;white-space:nowrap";
         document.body.appendChild(b);
     };
     if (document.body) add(); else document.addEventListener("DOMContentLoaded", add);
