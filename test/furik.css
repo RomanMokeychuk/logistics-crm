@@ -36,7 +36,7 @@
 .fk-me:focus-visible {
     outline: 3px solid #1d5bd8;
     outline-offset: 4px;
-    border-radius: 6px;
+    border-radius: 12px;
 }
 
 .fk-svg {
@@ -148,7 +148,7 @@
     flex-direction: column;
     background: #fff;
     border: 1px solid var(--f-line, #e4e8ef);
-    border-radius: 8px;
+    border-radius: 16px;
     box-shadow: 0 16px 40px rgba(19, 32, 63, 0.22);
     overflow: hidden;
     animation: fk-pop 0.18s ease-out;
@@ -181,7 +181,7 @@
     color: #fff;
     font-size: 20px;
     cursor: pointer;
-    border-radius: 5px;
+    border-radius: 8px;
 }
 
 .fk-x:hover {
@@ -200,7 +200,7 @@
 .fk-tip {
     background: #fff;
     border: 1px solid var(--f-line, #e4e8ef);
-    border-radius: 6px;
+    border-radius: 12px;
     padding: 10px 12px;
 }
 
@@ -235,7 +235,7 @@
     align-items: center;
     min-height: 32px;
     padding: 0 12px;
-    border-radius: 5px;
+    border-radius: 8px;
     background: var(--f-navy, #13203f);
     color: #fff;
     font-size: 13px;
@@ -251,7 +251,7 @@
     min-height: 32px;
     padding: 0 10px;
     border: 1px solid #d5dbe5;
-    border-radius: 5px;
+    border-radius: 8px;
     background: #fff;
     color: #4b5563;
     font: inherit;
@@ -360,7 +360,7 @@ body:has(.modal-overlay.active) .fk-bubble {
     display: inline-flex;
     gap: 2px;
     background: rgba(255, 255, 255, 0.12);
-    border-radius: 5px;
+    border-radius: 8px;
     padding: 2px;
 }
 

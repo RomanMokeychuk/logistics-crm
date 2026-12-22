@@ -1,7 +1,7 @@
 /* =================================================================== *
  * FURA Enterprise Design (22.12) — останній шар: щільність, контраст,   *
- * строга геометрія. Кольори — лише змінні з fura-v12.css (--n-…).       *
- *  Кути: кнопка/поле 6 · картка/вікно 8 · мітка 5 px                    *
+ * м'які кути. Кольори — лише змінні з fura-v12.css (--n-…).       *
+ *  Кути м'які (прохання 22.12): кнопка/поле 10–12 · картка 22 · мітка — «пігулка» *
  *  Стани: новий — синій · є відповідь/виконано — зелений · процес —     *
  *         бурштин · прострочено — червоний · архів — сірий              *
  * =================================================================== */
@@ -14,12 +14,8 @@ html[data-theme="dark"]:root {
     --st-bad-bg: rgba(214,110,126,.17); --st-bad: #f0a0ac; --st-off-bg: rgba(152,164,177,.14); --st-off: #b6c0cb;
 }
 
-/* ---------- 1. Кути елементів, що були «пігулками» ---------- */
-html:root:not(#_e1):not(#_e2):not(#_e3) body :is(.fw-day-pill, .fura-theme-sw, .fura-theme-sw button, .fw-filter-tabs .fw-tab, .fura-topbar .gs, .fura-topbar .gs input, .fura-market-item, .fura-date, .fura-compact-btn) { border-radius: 6px !important; }
-html:root:not(#_e1):not(#_e2):not(#_e3) body :is(.badge-country, .type-badge, .client-code, .nb-tag, .cc-chip, .ag-chip, .eq-body, code, .fw-count, .fw-tag, .new-badge, .role-badge, .role-chip) { border-radius: 5px !important; }
-html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-sidebar .fura-nav-badge { border-radius: 5px !important; min-width: 20px; height: 18px; line-height: 18px; padding: 0 5px; font-size: 11.5px; font-weight: 700; text-align: center; box-sizing: border-box; }
-html:root:not(#_e1):not(#_e2):not(#_e3) body :is(.table-card table, .requests-table, .data-table, table.fura-table) :is(tr > td:first-child, tr > th:first-child) { border-top-left-radius: 0 !important; border-bottom-left-radius: 0 !important; }
-html:root:not(#_e1):not(#_e2):not(#_e3) body :is(.table-card table, .requests-table, .data-table, table.fura-table) :is(tr > td:last-child, tr > th:last-child) { border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+/* ---------- 1. Лічильники меню ---------- */
+html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-sidebar .fura-nav-badge { border-radius: 999px !important; min-width: 20px; height: 18px; line-height: 18px; padding: 0 5px; font-size: 11.5px; font-weight: 700; text-align: center; box-sizing: border-box; }
 
 /* ---------- 2. Тіні: межа замість тіні (тінь — лише в того, що «над» сторінкою) ---------- */
 html:root:not(#_e1):not(#_e2):not(#_e3) body :is(.fw-panel, .fw-metrics, .home-block, .home-section, .fw-more-links, .quick-card, .rop-task, .fw-request-metrics, .table-card, .table-card.fura-tiles tbody tr, .fw-kpi-icon, .th-content, .fura-topbar .gs, .fura-tr-btn, .fura-bell, .fura-theme-sw, .fw-day-pill, .top-bar .btn, .fw-deal-card, .rop-kpi, .rep-card, .kpi, .eq-kpi, .fura-nav-arrows button, .fura-brand-icon) { box-shadow: none !important; }
@@ -34,7 +30,7 @@ html:root:not(#_e1):not(#_e2):not(#_e3) body .status-badge.status-overdue { back
 html:root:not(#_e1):not(#_e2):not(#_e3) body .status-badge.status-rejected { background: var(--st-off-bg) !important; color: var(--st-off) !important; border-color: transparent !important; }
 /* тип запиту — це не стан, тому нейтральний */
 html:root:not(#_e1):not(#_e2):not(#_e3) body .type-badge { background: var(--st-off-bg) !important; color: var(--n-text) !important; border-color: transparent !important; font-weight: 500; padding: 2px 8px; }
-html:root:not(#_e1):not(#_e2):not(#_e3) body .fw-deal-col h2 span { border-radius: 5px !important; background: var(--st-new-bg) !important; color: var(--st-new) !important; }
+html:root:not(#_e1):not(#_e2):not(#_e3) body .fw-deal-col h2 span { border-radius: 999px !important; background: var(--st-new-bg) !important; color: var(--st-new) !important; }
 html:root:not(#_e1):not(#_e2):not(#_e3) body :is(.fw-col-loading, .fw-col-road, .fw-col-border) h2 span { background: var(--st-go-bg) !important; color: var(--st-go) !important; }
 html:root:not(#_e1):not(#_e2):not(#_e3) body .fw-col-done h2 span { background: var(--st-ok-bg) !important; color: var(--st-ok) !important; }
 
@@ -50,7 +46,7 @@ html:root:not(#_e1):not(#_e2):not(#_e3) body .main-content :is(input, textarea):
 @media (min-width: 901px) {
     html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar > .fw-worktabs { gap: 3px; }
     html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fw-worktab {
-        flex: 1 1 158px; min-width: 88px; max-width: 176px; height: 36px; border-radius: 6px 6px 0 0;
+        flex: 1 1 158px; min-width: 88px; max-width: 176px; height: 36px; border-radius: 12px 12px 0 0;
         background: color-mix(in srgb, var(--n-text) 6%, transparent) !important; border: 1px solid color-mix(in srgb, var(--n-text) 12%, transparent) !important; border-bottom: 0 !important;
     }
     html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fw-worktab:not(.is-current):hover { background: var(--n-card) !important; }
@@ -64,7 +60,7 @@ html:root:not(#_e1):not(#_e2):not(#_e3) body .main-content :is(input, textarea):
     html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fw-worktab:not(.is-current) .fw-worktab-link { color: #3f454e !important; font-weight: 500; }
     html[data-theme="dark"]:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fw-worktab:not(.is-current) .fw-worktab-link { color: #c3c9d1 !important; }
     html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fw-worktab.is-current .fw-worktab-link { color: var(--n-text) !important; font-weight: 700; }
-    html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fw-worktab-close { flex: 0 0 22px; width: 22px; height: 22px; margin-right: 5px; font-size: 17px; border-radius: 5px !important; color: var(--n-muted) !important; opacity: 1 !important; background: transparent !important; }
+    html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fw-worktab-close { flex: 0 0 22px; width: 22px; height: 22px; margin-right: 5px; font-size: 17px; border-radius: 8px !important; color: var(--n-muted) !important; opacity: 1 !important; background: transparent !important; }
     html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fw-worktab-close:hover:not(:disabled) { background: var(--n-line) !important; color: var(--n-text) !important; }
     html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fw-worktab.is-pinned { flex: 0 0 auto; min-width: 0; }
     html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fw-worktab.is-pinned .fw-worktab-close { display: none; }
@@ -73,17 +69,17 @@ html:root:not(#_e1):not(#_e2):not(#_e3) body .main-content :is(input, textarea):
     .fw-worktab.is-dirty .fw-worktab-link::after { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: #c26a12; }
     html:root:not(#_e1):not(#_e2):not(#_e3) body .fw-tabs-more {
         display: inline-flex; align-items: center; gap: 2px; position: sticky; right: 0; flex: none; height: 30px; margin: 0 0 3px 2px; padding: 0 8px 0 5px;
-        border: 1px solid var(--n-line); border-radius: 6px; background: var(--n-card); color: var(--n-text); font-size: 12px; font-weight: 600; cursor: pointer; box-shadow: 10px 0 0 var(--n-bg), -4px 0 0 var(--n-bg);
+        border: 1px solid var(--n-line); border-radius: 10px; background: var(--n-card); color: var(--n-text); font-size: 12px; font-weight: 600; cursor: pointer; box-shadow: 10px 0 0 var(--n-bg), -4px 0 0 var(--n-bg);
     }
     .fw-tabs-more i { font-size: 17px; }
 }
 .fw-tab-menu {
-    position: fixed; z-index: 3500; min-width: 230px; max-height: 70vh; overflow: auto; padding: 5px; border-radius: 8px;
+    position: fixed; z-index: 3500; min-width: 230px; max-height: 70vh; overflow: auto; padding: 6px; border-radius: 14px;
     background: #fff; color: #14161a; border: 1px solid #d9dce2; box-shadow: 0 10px 28px rgba(15, 23, 42, .18);
 }
 html[data-theme="dark"] .fw-tab-menu { background: #1f2329; color: #eceef1; border-color: #363b43; }
 .fw-tab-menu hr { border: 0; border-top: 1px solid rgba(120, 130, 145, .25); margin: 5px 4px; }
-.fw-tab-menu button { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 34px; padding: 0 10px; border: 0; border-radius: 5px; background: none; color: inherit; font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+.fw-tab-menu button { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 34px; padding: 0 10px; border: 0; border-radius: 9px; background: none; color: inherit; font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
 .fw-tab-menu button i { width: 18px; flex: none; font-size: 17px; text-align: center; opacity: .75; }
 .fw-tab-menu button:is(:hover, :focus-visible):not(:disabled) { background: rgba(120, 130, 145, .16); outline: 0; }
 .fw-tab-menu button.is-current { font-weight: 700; box-shadow: inset 3px 0 0 var(--n-gold-2); }
@@ -91,12 +87,12 @@ html[data-theme="dark"] .fw-tab-menu { background: #1f2329; color: #eceef1; bord
 
 /* ---------- 6. Бічне меню ---------- */
 @media (min-width: 901px) {
-    html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-sidebar .fura-nav-item { min-height: 32px; padding-top: 5px; padding-bottom: 5px; margin-bottom: 1px; border-radius: 6px !important; }
+    html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-sidebar .fura-nav-item { min-height: 32px; padding-top: 5px; padding-bottom: 5px; margin-bottom: 1px; border-radius: 12px !important; }
     html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-sidebar .fura-nav-group + .fura-nav-group { margin-top: 2px !important; }
     html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-sidebar .fura-nav-group::before { padding: 8px 12px 3px; font-size: 11.5px; font-weight: 600; color: var(--n-muted); }
     html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-sidebar .fura-nav-item.active { background: color-mix(in srgb, var(--n-gold-2) 20%, transparent) !important; box-shadow: inset 3px 0 0 var(--n-gold-2) !important; font-weight: 700 !important; }
 }
-.fura-test-chip { position: absolute; z-index: 3; top: 36px; right: 22px; padding: 3px 7px; border-radius: 5px; background: #23262d; color: #fff !important; font-size: 10.5px; font-weight: 700; line-height: 1.3; letter-spacing: .05em; text-decoration: none !important; }
+.fura-test-chip { position: absolute; z-index: 3; top: 36px; right: 22px; padding: 3px 9px; border-radius: 999px; background: #23262d; color: #fff !important; font-size: 10.5px; font-weight: 700; line-height: 1.3; letter-spacing: .05em; text-decoration: none !important; }
 .fura-test-chip:hover { background: #000; }
 html[data-theme="dark"] .fura-test-chip { background: var(--n-gold-2); color: #2a1f00 !important; }
 body.sidebar-collapsed .fura-sidebar:not(.sb-peek) .fura-test-chip { top: 3px; right: auto; left: 50%; transform: translateX(-50%); padding: 1px 5px; font-size: 9.5px; }
@@ -135,7 +131,7 @@ body.sidebar-collapsed .fura-sidebar:not(.sb-peek) .fura-test-chip { top: 3px; r
     html:root:not(#_e1):not(#_e2):not(#_e3) body .rc-panel-btn { display: inline-flex !important; padding: 0 9px !important; }
     html.fura-rpanel:root:not(#_e1):not(#_e2):not(#_e3) body #requestCardOverlay { background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; padding: 0 !important; justify-content: flex-end !important; align-items: stretch !important; pointer-events: none; }
     html.fura-rpanel:root:not(#_e1):not(#_e2):not(#_e3) body #requestCardOverlay > .modal {
-        pointer-events: auto; width: 600px !important; max-width: 46vw !important; height: 100% !important; max-height: none !important; margin: 0 !important; border-radius: 8px 0 0 8px !important;
+        pointer-events: auto; width: 600px !important; max-width: 46vw !important; height: 100% !important; max-height: none !important; margin: 0 !important; border-radius: 22px 0 0 22px !important;
         border: 1px solid var(--n-line); border-right: 0; box-shadow: -10px 0 28px rgba(15, 23, 42, .14) !important; overflow-x: hidden; animation: none;
     }
     html.fura-rpanel:root:not(#_e1):not(#_e2):not(#_e3) body #requestCardOverlay :is(.card-columns, .card-grid) { grid-template-columns: minmax(0, 1fr) !important; }
@@ -151,12 +147,12 @@ body.sidebar-collapsed .fura-sidebar:not(.sb-peek) .fura-test-chip { top: 3px; r
 .home-off { display: none !important; }
 .home-tools { position: relative; display: flex; align-items: center; gap: 12px; margin-left: auto; }
 .home-updated { font-size: 13px; color: var(--n-muted); white-space: nowrap; }
-.home-setup { position: absolute; top: calc(100% + 6px); right: 0; z-index: 60; width: 300px; padding: 12px; display: flex; flex-direction: column; gap: 2px; border-radius: 8px; background: #fff; color: #14161a; border: 1px solid #d9dce2; box-shadow: 0 10px 28px rgba(15, 23, 42, .18); font-size: 13.5px; }
+.home-setup { position: absolute; top: calc(100% + 6px); right: 0; z-index: 60; width: 300px; padding: 12px; display: flex; flex-direction: column; gap: 2px; border-radius: 16px; background: #fff; color: #14161a; border: 1px solid #d9dce2; box-shadow: 0 10px 28px rgba(15, 23, 42, .18); font-size: 13.5px; }
 html[data-theme="dark"] .home-setup { background: #1f2329; color: #eceef1; border-color: #363b43; }
 .home-setup small { margin-top: 8px; font-size: 12px; opacity: .75; }
 .hs-row { display: flex; align-items: center; gap: 4px; min-height: 32px; }
 .hs-row label { flex: 1; display: flex; align-items: center; gap: 8px; cursor: pointer; }
-.hs-row button, .hs-reset { border: 1px solid rgba(120, 130, 145, .35); border-radius: 5px; background: none; color: inherit; cursor: pointer; font: inherit; }
+.hs-row button, .hs-reset { border: 1px solid rgba(120, 130, 145, .35); border-radius: 9px; background: none; color: inherit; cursor: pointer; font: inherit; }
 .hs-row button { width: 28px; height: 28px; padding: 0; display: grid; place-items: center; }
 .hs-row button:disabled { opacity: .3; cursor: default; }
 .hs-reset { margin-top: 10px; height: 34px; }

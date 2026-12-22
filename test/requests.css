@@ -172,7 +172,7 @@
 .requests-table tbody tr.rq-c-gold td:first-child { box-shadow: inset 4px 0 0 #d9a944; }
 
 /* Кнопка «Архів» у шапці */
-.rq-archive-btn { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border: 1px solid #e5e7eb; border-radius: 6px; background: #fff; color: #4b5563; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.rq-archive-btn { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; color: #4b5563; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .rq-archive-btn:hover { border-color: #d9a944; color: #1f2937; }
 .rq-archive-btn em { font-style: normal; font-size: 12px; background: #fee2e2; color: #b91c1c; border-radius: 999px; padding: 1px 7px; }
 .rq-archive-btn.on { background: #1f2937; color: #fff; border-color: #1f2937; }
@@ -274,7 +274,7 @@ body.rq-archive-mode #openRequestModalBtn { display: none; }
     width: 84px;
     height: 84px;
     flex-shrink: 0;
-    border-radius: 6px;
+    border-radius: 12px;
     background: #eff6ff;
     border: 1px solid #bfdbfe;
     color: #2563eb;
@@ -422,7 +422,7 @@ body.rq-archive-mode #openRequestModalBtn { display: none; }
 
 .answer-option {
     border: 1px solid #e2e8f0;
-    border-radius: 6px;
+    border-radius: 10px;
     padding: 12px 14px;
     background: #f8fafc;
 }
@@ -489,7 +489,7 @@ body.rq-archive-mode #openRequestModalBtn { display: none; }
     gap: 6px;
     padding: 9px 12px;
     border: 1px dashed #93c5fd;
-    border-radius: 5px;
+    border-radius: 8px;
     background: #eff6ff;
     color: #1d4ed8;
     font-size: 14px;
@@ -793,7 +793,7 @@ body.rq-archive-mode #openRequestModalBtn { display: none; }
     justify-content: center;
     gap: 6px;
     padding: 10px 12px;
-    border-radius: 5px;
+    border-radius: 8px;
     border: 2px solid #e2e8f0;
     background: #ffffff;
     color: #475569;
@@ -842,14 +842,14 @@ body.rq-archive-mode #openRequestModalBtn { display: none; }
     overflow-y: auto;
     background: #ffffff;
     border: 1px solid #cbd5e1;
-    border-radius: 6px;
+    border-radius: 10px;
     box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
     padding: 4px;
 }
 
 .client-option {
     padding: 8px 10px;
-    border-radius: 5px;
+    border-radius: 8px;
     cursor: pointer;
 }
 
@@ -996,7 +996,7 @@ body.rq-archive-mode #openRequestModalBtn { display: none; }
     width: 36px;
     height: 36px;
     border: 1px solid #e2e8f0;
-    border-radius: 5px;
+    border-radius: 8px;
     background: #fff;
     color: #94a3b8;
     font-size: 18px;
@@ -1017,7 +1017,7 @@ body.rq-archive-mode #openRequestModalBtn { display: none; }
     gap: 4px;
     padding: 6px 12px;
     border: 1px dashed #93c5fd;
-    border-radius: 5px;
+    border-radius: 8px;
     background: #eff6ff;
     color: #1d4ed8;
     font-size: 13px;
@@ -1033,7 +1033,7 @@ body.rq-archive-mode #openRequestModalBtn { display: none; }
     padding: 10px 12px;
     background: #ecfeff;
     border: 1px solid #a5f3fc;
-    border-radius: 6px;
+    border-radius: 10px;
     color: #0e7490;
     font-weight: 600;
     font-size: 14px;
@@ -1143,15 +1143,15 @@ body.rq-archive-mode #openRequestModalBtn { display: none; }
 /* Переписка по запиту */
 .req-chat-list { max-height: 320px; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; background: #f8fafc; }
 .req-chat-empty { color: #94a3b8; font-size: 13px; text-align: center; padding: 10px 4px; }
-.req-msg { max-width: 78%; align-self: flex-start; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px 6px 6px 4px; padding: 8px 12px; }
-.req-msg.mine { align-self: flex-end; background: #fbf5e8; border-color: #efdcb0; border-radius: 6px 6px 4px 6px; }
+.req-msg { max-width: 78%; align-self: flex-start; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px 12px 12px 4px; padding: 8px 12px; }
+.req-msg.mine { align-self: flex-end; background: #fbf5e8; border-color: #efdcb0; border-radius: 12px 12px 4px 12px; }
 .req-msg-head { display: flex; gap: 10px; align-items: baseline; justify-content: space-between; font-size: 12px; color: #334155; margin-bottom: 3px; }
 .req-msg-head span { color: #94a3b8; font-size: 11px; white-space: nowrap; }
 .req-msg-text { font-size: 14px; color: #0f172a; white-space: pre-wrap; word-break: break-word; line-height: 1.4; }
 .req-chat-form { display: flex; gap: 8px; padding: 10px 14px 14px; border-top: 1px solid #e2e8f0; align-items: flex-end; }
-.req-chat-form textarea { flex: 1; resize: none; border: 1px solid #e2e8f0; border-radius: 6px; padding: 9px 12px; font: inherit; font-size: 14px; min-height: 40px; outline: none; }
+.req-chat-form textarea { flex: 1; resize: none; border: 1px solid #e2e8f0; border-radius: 10px; padding: 9px 12px; font: inherit; font-size: 14px; min-height: 40px; outline: none; }
 .req-chat-form textarea:focus { border-color: #c9973a; box-shadow: 0 0 0 3px rgba(201, 151, 58,.12); }
-.req-chat-send { border: none; background: #c9973a; color: #fff; border-radius: 6px; padding: 0 14px; height: 40px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.req-chat-send { border: none; background: #c9973a; color: #fff; border-radius: 10px; padding: 0 14px; height: 40px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .req-chat-send:disabled { opacity: .6; cursor: default; }
 .req-chat-send:hover:not(:disabled) { background: #a8781f; }
 .req-chat-hint { display: flex; align-items: center; gap: 6px; padding: 8px 14px; font-size: 12.5px; color: #7c3aed; background: #f5f3ff; border-bottom: 1px solid #ede9fe; }
@@ -1185,7 +1185,7 @@ body.rq-archive-mode #openRequestModalBtn { display: none; }
 .answer-carrier { grid-column: 1 / -1; }
 .label-hint { font-weight: 400; color: #94a3b8; }
 .ans-carrier-box { position: relative; }
-.ans-carrier-list { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 30; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; box-shadow: 0 10px 30px rgba(15,23,42,.15); max-height: 260px; overflow-y: auto; }
+.ans-carrier-list { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 30; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; box-shadow: 0 10px 30px rgba(15,23,42,.15); max-height: 260px; overflow-y: auto; }
 .ans-carrier-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 8px 12px; border: none; background: none; text-align: left; font: inherit; font-size: 14px; cursor: pointer; }
 .ans-carrier-item:hover { background: #f1f5f9; }
 .ans-carrier-item span { font-size: 12px; color: #64748b; }
@@ -1208,20 +1208,20 @@ body.rq-archive-mode #openRequestModalBtn { display: none; }
 .rq-carrier-body a.btn-secondary { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 .ans-carrier-add { display: flex; align-items: center; gap: 6px; width: 100%; padding: 10px 12px; border: none; border-top: 1px solid #f1f5f9; background: #eff6ff; color: #1d4ed8; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; text-align: left; }
 .ans-carrier-add:hover { background: #dbeafe; }
-.btn-match { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; margin-right: 8px; border-radius: 5px; background: #fff; border: 1px solid #c7d2fe; color: #3730a3; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.btn-match { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; margin-right: 8px; border-radius: 8px; background: #fff; border: 1px solid #c7d2fe; color: #3730a3; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .btn-match:hover { background: #eef2ff; }
 
 /* ---------- Відмова з причиною ---------- */
 .btn-refuse { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #fecaca; background: #fff; color: #b91c1c;
-    border-radius: 5px; padding: 4px 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    border-radius: 8px; padding: 4px 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
 .btn-refuse:hover { background: #fef2f2; }
-.refusal-note { margin-top: 8px; padding: 8px 12px; border-radius: 6px; background: #fef2f2; border: 1px solid #fecaca; color: #7f1d1d; font-size: 14px; }
+.refusal-note { margin-top: 8px; padding: 8px 12px; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; color: #7f1d1d; font-size: 14px; }
 .refusal-note span { display: block; margin-top: 2px; font-size: 12px; color: #9b5c5c; }
 .refusal-short { margin-top: 4px; font-size: 12px; color: #9b1c1c; white-space: nowrap; }
 .refusal-modal { max-width: 460px; }
 .refusal-sub { margin: 0 0 12px; color: var(--f-muted, #6b7280); font-size: 14px; }
 .refusal-reasons { display: grid; gap: 8px; margin-bottom: 14px; }
-.refusal-reason { display: flex; align-items: center; gap: 10px; border: 1px solid var(--f-line, #e4e8ef); border-radius: 6px; padding: 10px 12px; cursor: pointer; font-size: 15px; }
+.refusal-reason { display: flex; align-items: center; gap: 10px; border: 1px solid var(--f-line, #e4e8ef); border-radius: 10px; padding: 10px 12px; cursor: pointer; font-size: 15px; }
 .refusal-reason:has(input:checked) { border-color: #f87171; background: #fef2f2; }
 .refusal-reason input { width: 18px; height: 18px; margin: 0; }
 .btn-danger { background: #dc2626; color: #fff; border: none; }
@@ -1229,7 +1229,7 @@ body.rq-archive-mode #openRequestModalBtn { display: none; }
 
 /* ---------- Скасувати / відхилити / прибрати ціну ---------- */
 .offer-action { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; }
-.offer-mini { border: 1px solid var(--f-line, #e4e8ef); background: #fff; color: #374151; border-radius: 5px; padding: 3px 8px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.offer-mini { border: 1px solid var(--f-line, #e4e8ef); background: #fff; color: #374151; border-radius: 8px; padding: 3px 8px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .offer-mini:hover { background: #f3f4f6; }
 .offer-mini-bad { color: #b91c1c; border-color: #fecaca; }
 .offer-mini-bad:hover { background: #fef2f2; }
@@ -1239,19 +1239,19 @@ body.rq-archive-mode #openRequestModalBtn { display: none; }
 
 /* Вкладення в переписці по запиту */
 .req-chat-form { align-items: flex-end; }
-.req-chat-clip { flex: none; width: 40px; height: 40px; border: 1px solid #e2e8f0; border-radius: 6px; display: grid; place-items: center; cursor: pointer; color: #64748b; background: #fff; font-size: 20px; }
+.req-chat-clip { flex: none; width: 40px; height: 40px; border: 1px solid #e2e8f0; border-radius: 10px; display: grid; place-items: center; cursor: pointer; color: #64748b; background: #fff; font-size: 20px; }
 .req-chat-clip:hover { border-color: #c9973a; color: #c9973a; }
 .req-chat-att { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px 0; border-top: 1px solid #e2e8f0; }
 .req-chat-att[hidden] { display: none; }
 .req-chat-att + .req-chat-form { border-top: 0; }
-.req-att { display: flex; align-items: center; gap: 6px; max-width: 240px; background: #fbf5e8; border: 1px solid #efdcb0; border-radius: 6px; padding: 4px 6px 4px 4px; font-size: 12px; }
+.req-att { display: flex; align-items: center; gap: 6px; max-width: 240px; background: #fbf5e8; border: 1px solid #efdcb0; border-radius: 10px; padding: 4px 6px 4px 4px; font-size: 12px; }
 .req-att img { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; }
 .req-att > i { font-size: 22px; color: #7a5414; padding: 0 4px; }
 .req-att span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .req-att button { border: 0; background: none; cursor: pointer; color: #7a5414; font-size: 16px; padding: 0; display: grid; place-items: center; }
 .req-msg-files { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
-.req-msg-img img { display: block; max-width: 240px; max-height: 200px; border-radius: 5px; border: 1px solid #e2e8f0; background: #f1f5f9; min-width: 60px; min-height: 40px; object-fit: cover; }
-.req-msg-doc { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 5px; background: #f1f5f9; color: #1d4ed8; font-size: 13px; text-decoration: none; }
+.req-msg-img img { display: block; max-width: 240px; max-height: 200px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f1f5f9; min-width: 60px; min-height: 40px; object-fit: cover; }
+.req-msg-doc { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 8px; background: #f1f5f9; color: #1d4ed8; font-size: 13px; text-decoration: none; }
 .req-msg-doc span { color: #94a3b8; font-size: 11px; }
 .req-msg-noimg { font-size: 12px; color: #94a3b8; }
 .req-chat-drop { outline: 2px dashed #c9973a; outline-offset: -4px; }
@@ -1320,18 +1320,18 @@ body.rq-archive-mode #openRequestModalBtn { display: none; }
 .rq-carrier-text { padding: 5px 12px !important; font-size: 12.5px !important; }
 .ctx-ov { position: fixed; inset: 0; z-index: 2147483000; background: rgba(17, 24, 39, .45); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .ctx-ov[hidden] { display: none; }
-.ctx-card { width: min(520px, 100%); background: #fff; border-radius: 8px; box-shadow: 0 20px 60px rgba(0, 0, 0, .3); padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; color: #111827; }
+.ctx-card { width: min(520px, 100%); background: #fff; border-radius: 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, .3); padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; color: #111827; }
 .ctx-head { display: flex; align-items: center; justify-content: space-between; }
 .ctx-head b { font-size: 17px; }
 .ctx-x { border: 0; background: none; font-size: 26px; line-height: 1; color: #9ca3af; cursor: pointer; }
-.ctx-text { width: 100%; box-sizing: border-box; border: 1px solid #e5e7eb; border-radius: 6px; padding: 10px 12px; font: 15px/1.45 inherit; font-family: inherit; resize: vertical; }
+.ctx-text { width: 100%; box-sizing: border-box; border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 12px; font: 15px/1.45 inherit; font-family: inherit; resize: vertical; }
 .ctx-text:focus { outline: none; border-color: #d9a944; box-shadow: 0 0 0 3px rgba(217, 169, 68, .18); }
 .ctx-note { font-size: 12px; color: #6b7280; }
 .ctx-acts { display: flex; align-items: center; gap: 12px; }
-.ctx-go { border: 0; border-radius: 6px; height: 40px; padding: 0 18px; font: 600 14px inherit; font-family: inherit; color: #fff; background: #c9973a; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.ctx-go { border: 0; border-radius: 10px; height: 40px; padding: 0 18px; font: 600 14px inherit; font-family: inherit; color: #fff; background: #c9973a; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .ctx-go:hover { background: #a8781f; }
 .ctx-link { border: 0; background: none; color: #a8781f; text-decoration: underline; cursor: pointer; font: inherit; font-size: 13px; margin-left: auto; }
-@media (max-width: 600px) { .ctx-ov { align-items: flex-end; padding: 0; } .ctx-card { border-radius: 8px 8px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom)); } .ctx-go { flex: 1; justify-content: center; } }
+@media (max-width: 600px) { .ctx-ov { align-items: flex-end; padding: 0; } .ctx-card { border-radius: 16px 16px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom)); } .ctx-go { flex: 1; justify-content: center; } }
 
 /* ===== Шапка «Запити»: заголовок, пошук і кнопка в один рядок ===== */
 .rq-topbar { flex-wrap: nowrap; gap: 20px; margin-bottom: 12px !important; }
@@ -1383,13 +1383,13 @@ button.btn-match { margin-left: 0; cursor: pointer; font: inherit; font-size: 13
 @media (max-width: 640px) { .rq-duo { grid-template-columns: 1fr; } }
 
 /* «Створити угоду» із запиту (загальний план, 14.12) */
-.rq-deal-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 12px; padding: 12px 14px; border-radius: 6px; border: 1px solid rgba(201, 162, 75, 0.55); background: rgba(233, 210, 154, 0.18); }
+.rq-deal-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(201, 162, 75, 0.55); background: rgba(233, 210, 154, 0.18); }
 .rq-deal-bar.has-deal { border-color: rgba(20, 108, 58, 0.35); background: rgba(20, 108, 58, 0.06); }
 .rq-deal-note { font-size: 13px; opacity: 0.85; }
 .rq-deal-btn { white-space: nowrap; text-decoration: none; }
 
 /* Найкращі ставки у вікні відповіді (загальний план, 14.12) */
-.ans-best { margin: 0 0 12px; padding: 10px 12px; border-radius: 6px; border: 1px solid rgba(201, 162, 75, 0.55); background: rgba(233, 210, 154, 0.16); }
+.ans-best { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(201, 162, 75, 0.55); background: rgba(233, 210, 154, 0.16); }
 .ans-best[hidden] { display: none; }
 .ans-best-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-weight: 700; font-size: 13.5px; }
 .ans-best-list { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: 13px; }

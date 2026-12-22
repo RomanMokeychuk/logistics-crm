@@ -39,7 +39,7 @@
 
 .fura-sidebar .fura-nav-item {
     color: #e2e8f0 !important;
-    border-radius: 5px !important;
+    border-radius: 8px !important;
     box-shadow: none !important;
 }
 
@@ -126,7 +126,7 @@ html body .fura-topbar {
 
 html body .fura-topbar .gs {
     border: 1px solid #e2e8f0;
-    border-radius: 6px;
+    border-radius: 9px;
     box-shadow: none;
     transition: border-color .18s ease, background-color .18s ease;
     background: var(--fw-surface);
@@ -148,7 +148,7 @@ html body .fura-topbar .gs input::placeholder {
 html body .fura-topbar .fura-date,
 html body .fura-topbar .fura-nav-arrows button {
     border: 1px solid #e2e8f0 !important;
-    border-radius: 5px !important;
+    border-radius: 8px !important;
 }
 
 html body .fura-topbar button:not(:disabled):hover {
@@ -177,7 +177,7 @@ html body .rep-card {
     background: #ffffff !important;
     background-image: none;
     border: 1px solid #e2e8f0 !important;
-    border-radius: 6px;
+    border-radius: 12px;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     box-shadow: 0 2px 6px rgba(15,23,42,.04) !important;
@@ -190,7 +190,7 @@ html body .eq-filters {
     background: #ffffff !important;
     background-image: none !important;
     border: 1px solid #e2e8f0 !important;
-    border-radius: 6px !important;
+    border-radius: 10px !important;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     box-shadow: none;
@@ -200,7 +200,7 @@ html body .eq-filters-toggle {
     background: #ffffff;
     color: #334155;
     border: 1px solid #dce2e9;
-    border-radius: 5px;
+    border-radius: 8px;
     box-shadow: none;
     backdrop-filter: none;
 }
@@ -209,7 +209,7 @@ html body .search-input,
 html body .eq-search input {
     background: #ffffff !important;
     border: 1px solid #dce2e9 !important;
-    border-radius: 5px !important;
+    border-radius: 8px !important;
     box-shadow: none !important;
 }
 
@@ -278,7 +278,7 @@ html body .fura-sidebar .fura-brand-icon {
     box-shadow: none !important;
     width: 35px;
     height: 35px;
-    border-radius: 6px;
+    border-radius: 10px;
 }
 
 html body .fura-sidebar .fura-brand-icon svg {
@@ -382,7 +382,7 @@ html body #sidebarToggleBtn {
         min-width: 218px;
         height: calc(100vh - 52px) !important;
         padding: 15px 11px 12px !important;
-        border-radius: 8px !important;
+        border-radius: 19px !important;
     }
     html:not(.fura-embed) body .main-content {
         padding: 0 22px 40px !important;
@@ -621,7 +621,7 @@ html body .fura-topbar .fura-burger {
     color: var(--fw-surface) !important;
     border-color: var(--fw-nav-line) !important;
     box-shadow: none !important;
-    border-radius: 6px;
+    border-radius: 9px;
 }
 
 html body .fura-topbar .fura-bell.off {
@@ -819,7 +819,7 @@ html body.sidebar-collapsed .sidebar.fura-sidebar.sb-peek {
 }
 
 html body .fura-sidebar .fura-nav-item {
-    border-radius: 6px !important;
+    border-radius: 11px !important;
 }
 
 html body .fura-sidebar .fura-nav-item.active {
@@ -973,7 +973,7 @@ html body .fw-task:hover {
 }
 
 html body #ropHomeBlock .rop-task {
-    border-radius: 8px !important;
+    border-radius: 15px !important;
     border: 1px solid var(--fw-line);
 }
 
@@ -992,14 +992,14 @@ html body .home-page .quick-icon {
 }
 
 html body .fw-deal-card {
-    border-radius: 8px;
+    border-radius: 16px;
     background: var(--fw-v6-surface) !important;
     border: 1px solid var(--fw-line);
     box-shadow: 0 2px 7px #17212b07;
 }
 
 html body .fw-deal-col {
-    border-radius: 8px;
+    border-radius: 19px;
 }
 
 html body .fw-tab.active {
@@ -1010,7 +1010,7 @@ html body .fw-tab.active {
 
 html body .btn-primary,
 html body .main-content .btn-primary {
-    border-radius: 6px;
+    border-radius: 12px;
     background: var(--fw-gold) !important;
     border-color: #BC9B57 !important;
     color: var(--fw-navy) !important;
@@ -1146,7 +1146,7 @@ html body.fw-requests-page #columnFilterDropdown {
     max-height: calc(100dvh - 16px);
     overflow: auto;
     padding: 15px;
-    border-radius: 8px;
+    border-radius: 18px;
     border: 1px solid #DBE0E8;
     background: #FFFFFF !important;
     box-shadow: 0 12px 35px #17212b26;
@@ -1248,7 +1248,7 @@ html:not(.fura-embed) body .main-content > .fw-worktabs {
     padding: 4px 5px;
     background: #263442;
     border: 1px solid #33414f;
-    border-radius: 6px;
+    border-radius: 12px;
     box-shadow: 0 3px 12px #17212b0c;
     scrollbar-width: thin;
     scrollbar-color: #65717c #263442;
@@ -1265,7 +1265,7 @@ html body .fw-worktab {
     height: 35px;
     box-sizing: border-box;
     border: 1px solid transparent;
-    border-radius: 6px;
+    border-radius: 9px;
     color: #e5eaf0;
     background: #344453;
 }
@@ -1382,7 +1382,7 @@ body.sa-only-mail .fw-mail-metric {
     color: #17212b;
     background: var(--tint);
     border: 1px solid var(--edge);
-    border-radius: 8px;
+    border-radius: 15px;
     box-shadow: inset 0 1px 0 #ffffffc9,0 3px 10px #17212b08;
     font: inherit;
     cursor: pointer;
@@ -1446,14 +1446,14 @@ body.sa-only-mail .fw-mail-track {
 body.sa-only-mail .sa-mail-list,
 body.sa-only-mail .sa-mail-read {
     border: 1px solid #e1e5eb;
-    border-radius: 8px;
+    border-radius: 15px;
     background: #fff;
 }
 
 body.sa-only-mail .sa-mail-folders {
     background: #eef1f5;
     border: 1px solid #e1e5eb;
-    border-radius: 8px;
+    border-radius: 14px;
 }
 
 body.sa-only-mail .sa-mf.active {
@@ -1484,7 +1484,7 @@ body.sa-only-mail .ml-star.on {
     body.sa-only-mail .fw-mail-metric {
         padding: 8px 10px;
         min-height: 77px;
-        border-radius: 6px;
+        border-radius: 12px;
         gap: 4px;
     }
     body.sa-only-mail .fw-mail-num {
@@ -1501,7 +1501,7 @@ html:not(.fura-embed) body .main-content > .fura-topbar:has(> .fw-worktabs) {
     background: var(--fw-navy,#17212b) !important;
     border: 1px solid #33414f !important;
     border-bottom: 0 !important;
-    border-radius: 8px 8px 0 0 !important;
+    border-radius: 15px 15px 0 0 !important;
     box-shadow: none !important;
     overflow: visible;
     flex-shrink: 0;
@@ -1547,7 +1547,7 @@ html body .fura-topbar .fw-worktab {
     color: #c6d1db;
     background: transparent;
     border: 0;
-    border-radius: 6px 6px 0 0;
+    border-radius: 11px 11px 0 0;
     box-shadow: none;
 }
 
@@ -1560,7 +1560,7 @@ html body .fura-topbar .fw-worktab.is-current {
     background: var(--fw-tab-surface,#eceef2);
     color: var(--fw-ink,#17212b);
     border: 0;
-    border-radius: 6px 8px 0 0;
+    border-radius: 12px 15px 0 0;
     box-shadow: inset 0 2px 0 var(--fw-gold,#d6b36a);
 }
 
@@ -1760,7 +1760,7 @@ body.fw-workspace-host .fw-live-stage {
     min-width: 0;
     overflow: hidden;
     background: var(--fw-bg,#eceef2);
-    border-radius: 0 0 8px 8px;
+    border-radius: 0 0 14px 14px;
 }
 
 body.fw-workspace-host .fw-live-frame {
@@ -1794,7 +1794,7 @@ body.fw-workspace-host .fw-live-status {
     max-width: 90%;
     padding: 12px 17px;
     border: 1px solid var(--fw-line,#e1e5eb);
-    border-radius: 6px;
+    border-radius: 12px;
     box-shadow: 0 5px 18px #17212b15;
     background: #fff;
     color: #17212b;
@@ -1885,7 +1885,7 @@ html body:is(.fw-workspace-host, :not(.fw-workspace-host)) .fura-topbar .fw-work
     height: 43px;
     min-width: 126px;
     max-width: 185px;
-    border-radius: 6px 6px 0 0;
+    border-radius: 13px 13px 0 0;
 }
 
 html body:is(.fw-workspace-host, :not(.fw-workspace-host)) .fura-topbar .fw-worktab.is-current {
@@ -2034,7 +2034,7 @@ html body .main-content :is(#nbReset,#eqReset) {
     color: #77551c !important;
     background: #fff !important;
     border: 1px solid var(--fw-control-line) !important;
-    border-radius: 6px !important;
+    border-radius: 9px !important;
     font-size: 13px !important;
 }
 
@@ -2056,7 +2056,7 @@ html body .main-content :is(.nb-chip,.eq-chips button,.eq-views button,.lead-tab
     box-sizing: border-box;
     padding: 6px 10px !important;
     border: 1px solid var(--fw-control-line) !important;
-    border-radius: 6px !important;
+    border-radius: 9px !important;
     background: #fff;
     color: var(--fw-control-ink);
     font-size: 12px !important;
@@ -2111,7 +2111,7 @@ html body .main-content :is(.lead-tabs,.eq-views,.nb-toolbar,.eq-filters) {
     gap: 6px !important;
     border: 1px solid #e1e5eb !important;
     background: #f9fafc !important;
-    border-radius: 6px !important;
+    border-radius: 12px !important;
 }
 
 html body .main-content .nb-toolbar2 {
@@ -2160,7 +2160,7 @@ html body .main-content :is(.nb-logo,.eq-logo) {
 html body .main-content :is(.nb-ms-panel,.eq-msel-panel),
 html body :is(.ff-pop,.column-filter-dropdown) {
     border: 1px solid #d9dfe7 !important;
-    border-radius: 6px !important;
+    border-radius: 12px !important;
     background: #fff !important;
     color: #263442 !important;
     box-shadow: 0 8px 26px #17212b20 !important;
@@ -2169,7 +2169,7 @@ html body :is(.ff-pop,.column-filter-dropdown) {
 html body :is(.ff-pop,.column-filter-dropdown) :is(input[type=text],input[type=search]),
 html body .main-content :is(.nb-ms-find,.eq-msel-panel input[type=search]) {
     border: 1px solid #d9dfe7 !important;
-    border-radius: 5px !important;
+    border-radius: 8px !important;
     color: #263442 !important;
     background: #fff !important;
 }
@@ -2329,7 +2329,7 @@ html body .main-content :is(.req-fbtn,.an-filters select,.an-filters input[type=
     min-height: 36px;
     box-sizing: border-box;
     border: 1px solid #d9dfe7 !important;
-    border-radius: 6px !important;
+    border-radius: 9px !important;
     background: #fff !important;
     color: #263442 !important;
     font-size: 13px !important;
@@ -2345,7 +2345,7 @@ html body .main-content .req-fbtn[aria-expanded="true"] {
 html body .main-content :is(.nb-row,.eq-card) {
     background: #fcfcfe !important;
     border: 1px solid #e1e5eb !important;
-    border-radius: 8px !important;
+    border-radius: 16px !important;
     box-shadow: 0 4px 12px #17212b08 !important;
 }
 
@@ -2355,7 +2355,7 @@ html body .main-content .nb-row:hover {
 
 html body .main-content .nb-head .nb-btn {
     min-height: 36px;
-    border-radius: 6px;
+    border-radius: 9px;
     background: #d6b36a;
     border: 1px solid #bc9b57;
     color: #17212b;
@@ -2400,7 +2400,7 @@ html:not(.fura-embed) body.sidebar-collapsed .fura-sidebar:not(.sb-peek) .fura-n
     padding-bottom: 7px !important;
 }
 /* Рядок користувача — кнопка, що відкриває меню профілю */
-html body .fura-sidebar .fura-user { cursor: pointer; border-radius: 6px; }
+html body .fura-sidebar .fura-user { cursor: pointer; border-radius: 10px; }
 html body .fura-sidebar .fura-user:hover,
 html body .fura-sidebar .fura-user.open { background: rgba(255, 255, 255, .06); }
 html body .fura-sidebar .fura-user-caret { margin-left: auto; font-size: 18px; color: #94a3b8; transition: none; }
@@ -2412,7 +2412,7 @@ html:not(.fura-embed) body.sidebar-collapsed .fura-sidebar:not(.sb-peek) .fura-u
     z-index: 3000;
     width: 262px;
     padding: 6px;
-    border-radius: 6px;
+    border-radius: 12px;
     background: #1b2633;
     border: 1px solid rgba(255, 255, 255, .1);
     box-shadow: 0 14px 34px rgba(2, 8, 20, .45);
@@ -2432,7 +2432,7 @@ html:not(.fura-embed) body.sidebar-collapsed .fura-sidebar:not(.sb-peek) .fura-u
     padding: 8px 10px !important;
     min-height: 34px;
     border: 0 !important;
-    border-radius: 5px !important;
+    border-radius: 8px !important;
     background: none !important;
     box-shadow: none !important;
     color: #e2e8f0 !important;
@@ -2449,10 +2449,10 @@ html:not(.fura-embed) body.sidebar-collapsed .fura-sidebar:not(.sb-peek) .fura-u
 #furaUserMenu .fura-um-item:hover { background: rgba(255, 255, 255, .08) !important; }
 #furaUserMenu .fura-um-item.active { background: #d6b46a !important; color: #17212b !important; }
 #furaUserMenu .fura-um-item.active i { color: #17212b !important; }
-#furaUserMenu .fura-logout { border-top: 1px solid rgba(255, 255, 255, .08) !important; border-radius: 0 0 5px 5px !important; margin-top: 4px !important; padding-top: 10px !important; }
+#furaUserMenu .fura-logout { border-top: 1px solid rgba(255, 255, 255, .08) !important; border-radius: 0 0 8px 8px !important; margin-top: 4px !important; padding-top: 10px !important; }
 /* Перемикач теми у верхній панелі: ☀ / 🖥 / ☾ */
-html body .fura-topbar .fura-theme-sw { order: 3; display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 6px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1); flex-shrink: 0; }
-html body .fura-topbar .fura-theme-sw button { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; min-width: 0; padding: 0; border: 0 !important; border-radius: 5px !important; background: none !important; box-shadow: none !important; color: #cbd5e1 !important; cursor: pointer; }
+html body .fura-topbar .fura-theme-sw { order: 3; display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 10px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1); flex-shrink: 0; }
+html body .fura-topbar .fura-theme-sw button { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; min-width: 0; padding: 0; border: 0 !important; border-radius: 8px !important; background: none !important; box-shadow: none !important; color: #cbd5e1 !important; cursor: pointer; }
 .fura-topbar .fura-theme-sw button i { font-size: 16px; color: inherit !important; }
 html body .fura-topbar .fura-theme-sw button:hover { background: rgba(255, 255, 255, .1) !important; color: #fff !important; }
 html body .fura-topbar .fura-theme-sw button.on { background: #d6b46a !important; color: #17212b !important; }

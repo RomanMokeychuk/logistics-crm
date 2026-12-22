@@ -350,7 +350,7 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
         let el = document.getElementById("fwTabsHint");
         if (!el) {
             el = document.createElement("div"); el.id = "fwTabsHint"; el.setAttribute("role", "status");
-            el.style.cssText = "position:fixed;right:18px;bottom:64px;z-index:2500;max-width:340px;padding:12px 14px;border-radius:6px;background:#17212b;color:#fff;font:500 13px/1.4 Inter,system-ui,sans-serif;box-shadow:0 8px 24px rgba(15,23,42,.25);border-left:3px solid #c9973a";
+            el.style.cssText = "position:fixed;right:18px;bottom:64px;z-index:2500;max-width:340px;padding:12px 14px;border-radius:10px;background:#17212b;color:#fff;font:500 13px/1.4 Inter,system-ui,sans-serif;box-shadow:0 8px 24px rgba(15,23,42,.25);border-left:3px solid #c9973a";
             document.body.append(el);
         }
         el.textContent = `Відкрито ${n} вкладок. Закрийте непотрібні — так FURA працюватиме швидше.`;

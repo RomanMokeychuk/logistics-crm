@@ -9,7 +9,7 @@
     padding: 18px 22px;
     background: linear-gradient(120deg, #ffffff 0%, #f6f3ee 55%, #eef1f2 100%);
     border: 1px solid #e7e1d6;
-    border-radius: 8px;
+    border-radius: 16px;
     margin-bottom: 22px;
     padding-left: 22px;
 }
@@ -80,7 +80,7 @@
     padding: 16px;
     background: #ffffff;
     border: 1px solid #e2e8f0;
-    border-radius: 8px;
+    border-radius: 14px;
     text-decoration: none;
     color: inherit;
     transition:
@@ -99,7 +99,7 @@
     flex-shrink: 0;
     width: 46px;
     height: 46px;
-    border-radius: 6px;
+    border-radius: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -157,7 +157,7 @@
 .home-section {
     background: #ffffff;
     border: 1px solid #e2e8f0;
-    border-radius: 8px;
+    border-radius: 14px;
     padding: 16px 18px;
     display: flex;
     flex-direction: column;

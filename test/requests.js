@@ -669,7 +669,7 @@ function clientLinkHtml(r) {
         wrap.className = "fura-cpop active";
         wrap.style.cssText = "position:fixed;inset:0;z-index:2147483000";
         wrap.innerHTML = `<div style="position:absolute;inset:0;background:rgba(15,23,42,.45)"></div>
-            <div class="fura-cpop-spin" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;border-radius:6px;padding:14px 20px;font-weight:600">Відкриваю картку клієнта…</div>
+            <div class="fura-cpop-spin" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;border-radius:12px;padding:14px 20px;font-weight:600">Відкриваю картку клієнта…</div>
             <iframe title="Картка клієнта" style="position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent" src="leads.html?cpop=1&open=${encodeURIComponent(a.dataset.leadPop)}&t=${Date.now()}"></iframe>`;
         document.body.appendChild(wrap);
         document.documentElement.style.overflow = "hidden";

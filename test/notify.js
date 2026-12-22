@@ -31,7 +31,7 @@
     .fura-toasts { position: fixed; right: 20px; bottom: 20px; z-index: 99999;
         display: flex; flex-direction: column-reverse; gap: 10px; width: 360px; max-width: calc(100vw - 32px); }
     .fura-toast { display: flex; gap: 12px; padding: 14px 14px 14px 16px; background: #ffffff;
-        border-radius: 6px; border-left: 5px solid #f59e0b; cursor: pointer;
+        border-radius: 12px; border-left: 5px solid #f59e0b; cursor: pointer;
         box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.08);
         animation: fura-toast-in 0.25s ease-out; font-family: inherit; }
     .fura-toast.answer { border-left-color: #10b981; }
@@ -567,7 +567,7 @@
         if (date) date.insertAdjacentElement("beforebegin", btn);
         else bar.appendChild(btn);
         const css = document.createElement("style");
-        css.textContent = `.fura-bell{border:1px solid var(--f-line,#e4e8ef);background:#fff;border-radius:6px;width:38px;height:38px;font-size:18px;cursor:pointer;flex:0 0 auto;margin-left:8px}
+        css.textContent = `.fura-bell{border:1px solid var(--f-line,#e4e8ef);background:#fff;border-radius:10px;width:38px;height:38px;font-size:18px;cursor:pointer;flex:0 0 auto;margin-left:8px}
             .fura-bell.off{background:#fff7ed;border-color:#fdba74;animation:furaBell 2.4s ease-in-out 3}
             @keyframes furaBell{0%,100%{transform:none}10%{transform:rotate(-12deg)}20%{transform:rotate(12deg)}30%{transform:none}}`;
         document.head.appendChild(css);

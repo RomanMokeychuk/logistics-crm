@@ -122,15 +122,15 @@ html:root:not(#_p1):not(#_p2).fura-workspace-child body .main-content > .carrier
 }
 @keyframes fwSk { 0% { background-position: 100% 0 } 100% { background-position: -100% 0 } }
 .fw-skeleton .sk-head { display: flex; align-items: center; gap: 12px; }
-.fw-skeleton .sk-title { width: 130px; height: 30px; border-radius: 6px; margin-right: 12px; }
-.fw-skeleton .sk-input { flex: 0 1 420px; height: 40px; border-radius: 6px; }
-.fw-skeleton .sk-btn { width: 120px; height: 40px; border-radius: 6px; }
+.fw-skeleton .sk-title { width: 130px; height: 30px; border-radius: 10px; margin-right: 12px; }
+.fw-skeleton .sk-input { flex: 0 1 420px; height: 40px; border-radius: 12px; }
+.fw-skeleton .sk-btn { width: 120px; height: 40px; border-radius: 12px; }
 .fw-skeleton .sk-btn.sk-gold { margin-left: auto; width: 150px; background: linear-gradient(90deg, rgba(201, 154, 62, .22), rgba(201, 154, 62, .38), rgba(201, 154, 62, .22)); background-size: 300% 100%; }
 .fw-skeleton .sk-chips { display: flex; gap: 8px; }
 .fw-skeleton .sk-chips i { width: 96px; height: 32px; }
 .fw-skeleton .sk-chips i:nth-child(2) { width: 118px } .fw-skeleton .sk-chips i:nth-child(3) { width: 132px } .fw-skeleton .sk-chips i:nth-child(4) { width: 110px }
 .fw-skeleton .sk-card {
-    flex: 1; border-radius: 8px; padding: 8px 0;
+    flex: 1; border-radius: 22px; padding: 8px 0;
     background: rgba(255, 255, 255, .55); box-shadow: 0 1px 2px rgba(15, 23, 42, .05);
 }
 .fw-skeleton .sk-row { display: flex; align-items: center; gap: 6%; padding: 20px 24px; border-bottom: 1px solid rgba(15, 23, 42, .05); }

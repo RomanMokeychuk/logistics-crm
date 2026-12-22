@@ -31,10 +31,10 @@
         const fmt = (d) => new Date(d).toLocaleString("uk-UA", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
         const ov = document.createElement("div");
         ov.style.cssText = "position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:3000;display:flex;align-items:center;justify-content:center;padding:20px";
-        ov.innerHTML = `<div style="background:#fff;border-radius:8px;max-width:1100px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)">
+        ov.innerHTML = `<div style="background:#fff;border-radius:16px;max-width:1100px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)">
             <div style="display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #eee;position:sticky;top:0;background:#fff">
                 <b style="font-size:17px">⚠️ Помилки на сторінках — останні 7 днів</b><span style="color:#64748b">${rows.length ? rows.length + " різних" : ""}</span>
-                <button type="button" data-x style="margin-left:auto;border:0;background:#f1f5f9;border-radius:5px;width:34px;height:34px;cursor:pointer">✕</button></div>
+                <button type="button" data-x style="margin-left:auto;border:0;background:#f1f5f9;border-radius:8px;width:34px;height:34px;cursor:pointer">✕</button></div>
             ${error ? `<p style="padding:18px;color:#b91c1c">Не вдалося прочитати журнал: ${esc(error.message)}. Можливо, ще не виконано client_errors.sql.</p>`
             : !rows.length ? `<p style="padding:18px">Помилок за тиждень немає 🎉</p>`
             : `<table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="text-align:left;color:#64748b"><th style="padding:8px 14px">Остання</th><th>Хто</th><th>Сторінка</th><th>Помилка</th><th style="padding-right:14px">Разів</th></tr></thead><tbody>

@@ -28,7 +28,7 @@
 .ag-card {
     background: var(--f-card, #fff);
     border: 1px solid var(--f-line, #e4e8ef);
-    border-radius: 8px;
+    border-radius: 14px;
     padding: 18px 20px;
     display: flex;
     flex-direction: column;
@@ -57,7 +57,7 @@
     color: #7a3d00;
     font-weight: 700;
     font-size: 13px;
-    border-radius: 6px;
+    border-radius: 12px;
     padding: 2px 10px;
 }
 
@@ -87,7 +87,7 @@
 
 .ag-item {
     border: 1px solid var(--f-line, #e4e8ef);
-    border-radius: 6px;
+    border-radius: 12px;
     padding: 14px;
     display: flex;
     flex-direction: column;
@@ -138,7 +138,7 @@
     font-size: 14px;
     line-height: 1.5;
     border: 1px solid #d5dbe5;
-    border-radius: 6px;
+    border-radius: 10px;
     padding: 10px 12px;
     resize: vertical;
 }
@@ -150,7 +150,7 @@
     white-space: pre-wrap;
     word-break: break-word;
     background: #f7f8fb;
-    border-radius: 6px;
+    border-radius: 10px;
     padding: 10px 12px;
 }
 
@@ -174,7 +174,7 @@
 
 .ag-bid div {
     background: #f7f8fb;
-    border-radius: 5px;
+    border-radius: 8px;
     padding: 8px 10px;
 }
 
@@ -217,7 +217,7 @@
     flex: 1 1 320px;
     height: 42px;
     border: 1px solid #d5dbe5;
-    border-radius: 6px;
+    border-radius: 10px;
     padding: 0 12px;
     font: inherit;
     font-size: 14px;
@@ -284,7 +284,7 @@
     height: 34px;
     font-size: 12px;
     border: 1px solid #d5dbe5;
-    border-radius: 5px;
+    border-radius: 8px;
     padding: 0 8px;
 }
 
@@ -303,7 +303,7 @@
     background: var(--f-navy, #13203f);
     color: #fff;
     padding: 12px 18px;
-    border-radius: 6px;
+    border-radius: 10px;
     font-size: 14px;
     opacity: 0;
     pointer-events: none;
@@ -326,7 +326,7 @@
     align-items: center;
     gap: 6px;
     padding: 0 16px;
-    border-radius: 6px;
+    border-radius: 9px;
     font-size: 14px;
     font-weight: 600;
 }
@@ -342,7 +342,7 @@
     align-items: center;
     background: #fff4e5;
     border: 1px solid #f5c58a;
-    border-radius: 6px;
+    border-radius: 10px;
     padding: 10px 12px;
     font-size: 13px;
     color: #7a3d00;
@@ -372,7 +372,7 @@
     flex-direction: column;
     gap: 8px;
     border: 1px dashed #c9d2e0;
-    border-radius: 6px;
+    border-radius: 12px;
     padding: 12px;
     background: #fbfcfe;
 }
@@ -382,7 +382,7 @@
     font: inherit;
     font-size: 14px;
     border: 1px solid #d5dbe5;
-    border-radius: 6px;
+    border-radius: 10px;
     padding: 8px 10px;
     background: #fff;
 }

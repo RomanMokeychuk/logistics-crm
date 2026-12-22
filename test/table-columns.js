@@ -49,14 +49,14 @@
         .fura-cols-bar { display: flex; justify-content: flex-end; margin: 0 0 8px; position: relative; }
         .fura-cols-btn {
             display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
-            border: 1px solid #cbd5e1; border-radius: 5px; background: #fff; color: #334155;
+            border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #334155;
             font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
         }
         .fura-cols-btn:hover { border-color: #2563eb; color: #1d4ed8; }
         .fura-cols-btn .fura-cols-count { background: #fee2e2; color: #b91c1c; border-radius: 999px; padding: 0 7px; font-size: 12px; }
         .fura-cols-menu {
             position: absolute; top: 36px; right: 0; z-index: 2000; min-width: 240px; max-height: 360px; overflow: auto;
-            background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; box-shadow: 0 10px 28px rgba(15,23,42,.15); padding: 8px;
+            background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; box-shadow: 0 10px 28px rgba(15,23,42,.15); padding: 8px;
         }
         .fura-cols-menu label { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; font-size: 13px; cursor: pointer; }
         .fura-cols-menu label:hover { background: #f1f5f9; }

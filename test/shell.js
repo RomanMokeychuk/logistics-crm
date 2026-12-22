@@ -963,7 +963,7 @@
             const skew = Math.round((t0 + (Date.now() - t0) / 2 - server) / 60000);
             if (Math.abs(skew) < 3) return;
             const bar = document.createElement("div");
-            bar.style.cssText = "position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483002;background:#b91c1c;color:#fff;padding:10px 16px;border-radius:6px;font:600 14px/1.35 system-ui,sans-serif;max-width:calc(100% - 24px);box-shadow:0 10px 30px rgba(0,0,0,.25)";
+            bar.style.cssText = "position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483002;background:#b91c1c;color:#fff;padding:10px 16px;border-radius:10px;font:600 14px/1.35 system-ui,sans-serif;max-width:calc(100% - 24px);box-shadow:0 10px 30px rgba(0,0,0,.25)";
             bar.textContent = `⚠ Годинник цього комп'ютера ${skew > 0 ? "поспішає" : "відстає"} на ~${Math.abs(skew)} хв. Через це CRM може «викидати» з помилкою JWT expired. Увімкніть «Встановлювати час автоматично» й часовий пояс (UTC+02:00) Київ.`;
             bar.addEventListener("click", () => bar.remove());
             document.body.appendChild(bar);
@@ -1236,7 +1236,7 @@
             bar = document.createElement("div");
             bar.id = "furaOffline";
             bar.setAttribute("role", "alert");
-            bar.style.cssText = "position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:3000;max-width:min(92vw,520px);padding:10px 16px;border-radius:6px;background:#7f1d1d;color:#fff;font:600 13.5px/1.4 Onest,Inter,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);text-align:center";
+            bar.style.cssText = "position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:3000;max-width:min(92vw,520px);padding:10px 16px;border-radius:12px;background:#7f1d1d;color:#fff;font:600 13.5px/1.4 Onest,Inter,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);text-align:center";
             bar.textContent = "Немає інтернету. Дані можуть бути не свіжі, а нові зміни не збережуться — зачекайте, доки зв'язок повернеться.";
             document.body.appendChild(bar);
         } else if (!off && bar) {

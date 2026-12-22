@@ -14,7 +14,7 @@
 
     const css = document.createElement("style");
     css.textContent = `
-    .nbc { position: fixed; z-index: 1001; width: 320px; max-height: calc(100vh - 40px); overflow: auto; background: #fffaf0; border: 1px solid #ecd9a8; border-radius: 8px; box-shadow: 0 18px 50px rgba(15,23,42,.22); font-size: 13px; color: #1f2937; }
+    .nbc { position: fixed; z-index: 1001; width: 320px; max-height: calc(100vh - 40px); overflow: auto; background: #fffaf0; border: 1px solid #ecd9a8; border-radius: 16px; box-shadow: 0 18px 50px rgba(15,23,42,.22); font-size: 13px; color: #1f2937; }
     .nbc-h { position: sticky; top: 0; background: linear-gradient(180deg,#fbe7b5,#f7dc9a); padding: 12px 14px; font-weight: 700; display: flex; gap: 8px; align-items: center; border-bottom: 1px solid #ecd9a8; }
     .nbc-h small { font-weight: 500; color: #7a5b17; margin-left: auto; }
     .nbc-it { display: block; cursor: pointer; padding: 10px 14px; border-bottom: 1px dashed #ecd9a8; color: inherit; text-decoration: none; }
@@ -30,10 +30,10 @@
     .nbc-note { color: #475569; font-size: 12px; margin-top: 2px; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     .nbc-who { font-size: 11px; color: #94a3b8; margin-top: 3px; }
     .nbc-pop { position: fixed; inset: 0; z-index: 3000; background: rgba(15,23,42,.45); display: flex; align-items: center; justify-content: center; padding: 24px; }
-    .nbc-pop-box { width: min(1400px, 100%); height: 100%; background: #faf7f0; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 24px 70px rgba(0,0,0,.35); }
+    .nbc-pop-box { width: min(1400px, 100%); height: 100%; background: #faf7f0; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 24px 70px rgba(0,0,0,.35); }
     .nbc-pop-h { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: linear-gradient(180deg,#fbe7b5,#f7dc9a); border-bottom: 1px solid #ecd9a8; }
     .nbc-pop-new { margin-left: auto; font-size: 13px; color: #7a5b17; }
-    .nbc-pop-x { border: 0; background: #fff; border-radius: 5px; width: 32px; height: 32px; cursor: pointer; font-size: 16px; }
+    .nbc-pop-x { border: 0; background: #fff; border-radius: 8px; width: 32px; height: 32px; cursor: pointer; font-size: 16px; }
     .nbc-pop iframe { flex: 1; width: 100%; border: 0; background: #faf7f0; }
     @media (max-width: 760px) { .nbc-pop { padding: 0; } .nbc-pop-box { border-radius: 0; } }
     .nbc-in { margin: 0 0 12px; position: static; width: auto; max-height: none; box-shadow: none; }

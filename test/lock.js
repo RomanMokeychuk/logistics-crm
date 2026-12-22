@@ -56,9 +56,9 @@
         background: radial-gradient(circle at 30% 20%, #1e3a8a 0%, #0f172a 60%);
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     .fura-lock.fura-lock-quiet { background: transparent; }
-    .fura-lock-card { width: 100%; max-width: 340px; background: #ffffff; border-radius: 8px;
+    .fura-lock-card { width: 100%; max-width: 340px; background: #ffffff; border-radius: 18px;
         padding: 28px 24px 22px; text-align: center; box-shadow: 0 25px 60px rgba(0,0,0,0.35); }
-    .fura-lock-logo { width: 52px; height: 52px; border-radius: 8px; margin-bottom: 10px; }
+    .fura-lock-logo { width: 52px; height: 52px; border-radius: 14px; margin-bottom: 10px; }
     .fura-lock-title { font-size: 19px; font-weight: 800; color: #0f172a; margin-bottom: 4px; }
     .fura-lock-sub { font-size: 13px; color: #64748b; margin-bottom: 18px; min-height: 18px; }
     .fura-pin-dots { display: flex; justify-content: center; gap: 14px; margin-bottom: 8px; }
@@ -70,7 +70,7 @@
     .fura-pin-input { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; }
     .fura-lock-error { font-size: 13px; color: #dc2626; min-height: 18px; margin: 6px 0 10px; }
     .fura-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 6px 6px 14px; }
-    .fura-key { height: 54px; border: none; border-radius: 8px; background: #f1f5f9; color: #0f172a;
+    .fura-key { height: 54px; border: none; border-radius: 14px; background: #f1f5f9; color: #0f172a;
         font-size: 22px; font-weight: 600; cursor: pointer; transition: background 0.1s; }
     .fura-key:hover { background: #e2e8f0; }
     .fura-key:active { background: #cbd5e1; }
