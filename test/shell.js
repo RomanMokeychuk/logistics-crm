@@ -1151,6 +1151,23 @@
         b.appendChild(link);
         b.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:99999;background:#b45309;color:#fff;font:600 13px/1.3 system-ui;padding:4px 4px 4px 12px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:94vw;display:inline-flex;align-items:center;white-space:nowrap";
         document.body.appendChild(b);
+        // Телефон: не заважати роботі — лише маленький значок 🧪 у правому верхньому куті;
+        // натиснули — розгортається з кнопкою «відкрити робочу версію», за 5 с згортається знову.
+        if (matchMedia("(max-width: 900px)").matches) {
+            const label = b.firstChild; // текст «🧪 ТЕСТ»
+            let timer = 0;
+            const fold = () => {
+                b.dataset.folded = "1"; label.textContent = "🧪"; link.style.display = "none";
+                b.style.cssText = "position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:99999;background:#b45309;color:#fff;font:600 14px/1 system-ui;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,0,0,.25);opacity:.85;cursor:pointer";
+            };
+            const unfold = () => {
+                delete b.dataset.folded; label.textContent = "🧪 ТЕСТ"; link.style.display = "";
+                b.style.cssText = "position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:99999;background:#b45309;color:#fff;font:600 13px/1.3 system-ui;padding:4px 4px 4px 12px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);display:inline-flex;align-items:center;white-space:nowrap";
+                clearTimeout(timer); timer = setTimeout(fold, 5000);
+            };
+            b.addEventListener("click", (e) => { if (b.dataset.folded) { e.preventDefault(); unfold(); } });
+            fold();
+        }
     };
     if (document.body) add(); else document.addEventListener("DOMContentLoaded", add);
     // кеш файлів (sw.js) — лише в тестовій копії, поки перевіряємо
