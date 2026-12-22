@@ -584,7 +584,7 @@
         const cBtn = bar.querySelector(".fura-compact-btn");
         const paintCompact = () => cBtn?.classList.toggle("on", document.documentElement.classList.contains("fura-compact"));
         cBtn?.addEventListener("click", () => { window.furaSetCompact?.(!document.documentElement.classList.contains("fura-compact")); paintCompact(); });
-        addEventListener("storage", (e) => { if (e.key === "fura_test_density") paintCompact(); });
+        addEventListener("storage", (e) => { if (e.key === "fura_test_density2") paintCompact(); });
         paintCompact();
         // 🌐 тримаємо поруч із дзвіночком (пошук і дзвіночок додаються пізніше)
         const placeTr = () => {

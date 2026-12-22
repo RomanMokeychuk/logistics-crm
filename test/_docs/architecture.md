@@ -37,7 +37,7 @@
 
 ## Стилі (порядок шарів)
 `style.css` → `theme.css` → `design.css` → **`m/fura-core.css`** (злиті fura-theme, fura-components, fura-workspace, fura-v12) →
-`solar-icons.css` (іконки) → `rounded.css` (заокруглення) → `polish.css` (відступи, скелет, мобільні виправлення) → `ds.css` (дизайн-система: однакові кнопки, поля, бейджі; компактний режим `html.fura-compact`).
+`rounded.css` (заокруглення) → `polish.css` (відступи, скелет, мобільні виправлення) → `ds.css` (дизайн-система: однакові кнопки, поля, бейджі; компактний режим `html.fura-compact`).
 Темна тема — `fura-dark.css` (генерується `_tools/dark-gen.js`). Щоб перебити старі правила fura-v12, використовуються префікси високої специфічності (`html:root:not(#_p1)…`).
 
 ## Збірка
