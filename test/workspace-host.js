@@ -391,6 +391,10 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
         document.body.style.visibility = "visible";
         firstOpen();
     }).catch(() => endSession());
+    // Запобіжник: якщо через рідкісний збіг у часі (вхід, PIN, меню готові в «незручному» порядку)
+    // перша вкладка не відкрилась — пробуємо ще раз кожні 0,7 с упродовж 20 с.
+    const firstOpenWatch = setInterval(() => { if (active || ended) { clearInterval(firstOpenWatch); return; } firstOpen(); }, 700);
+    setTimeout(() => clearInterval(firstOpenWatch), 20000);
     // No access until both authenticated staff menu and existing PIN lock are ready.
     setTimeout(() => { if (!configured && !ended) notice("Не вдалося завантажити права доступу. Оновіть сторінку або відкрийте звичайну FURA TEST."); }, 15000);
 })();
