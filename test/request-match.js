@@ -429,11 +429,21 @@
     }
     // Повний прогноз: country — куди; arrive — орієнтовно там; back — орієнтовно знову в Україні (на кордоні)
     // Етап 6: розібрані митні рейси перевізника — один раз на список (у Радарі тисячі машин одного перевізника)
-    const EXP_MEMO = new WeakMap();
+    const EXP_MEMO = new WeakMap(), PRED_MEMO = new WeakMap();
     const expRows = (list) => { if (!list || !list.length) return []; let v = EXP_MEMO.get(list); if (!v) { v = list.map(expRow); EXP_MEMO.set(list, v); } return v; };
     function tripForecast(t, exportRows, destStr) {
         const rows = expRows(exportRows);
-        const pred = (rows.length ? predictFrom(rows, t) : null) || predictFromCard(destStr, t);
+        let pred = null;
+        if (rows.length) {
+            // однаковий результат для машин одного перевізника з тим самим виїздом і тими самими «своїми» рейсами
+            const plate = normPlate(t.tractor);
+            const key = cpKey(t.checkpoint) + "|" + countryOfExit(t.country) + "|" + rows.map((r) => (plate && r.plates.has(plate) ? 1 : 0)).join("");
+            let memo = PRED_MEMO.get(rows);
+            if (!memo) { memo = new Map(); PRED_MEMO.set(rows, memo); }
+            if (memo.has(key)) pred = memo.get(key);
+            else { pred = predictFrom(rows, t); memo.set(key, pred); }
+        }
+        pred = pred || predictFromCard(destStr, t);
         if (!pred) return null;
         const crossed = t.passed_at ? new Date(t.passed_at) : parseWhen(t.entry_at) || new Date();
         const T = TRANSIT[pred.country] ?? 3;
