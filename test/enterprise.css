@@ -46,11 +46,12 @@ html:root:not(#_e1):not(#_e2):not(#_e3) body .main-content :is(input, textarea):
 @media (min-width: 901px) {
     html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar > .fw-worktabs { gap: 3px; }
     html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fw-worktab {
-        flex: 1 1 158px; min-width: 88px; max-width: 176px; height: 36px; border-radius: 12px 12px 0 0;
-        background: color-mix(in srgb, var(--n-text) 6%, transparent) !important; border: 1px solid color-mix(in srgb, var(--n-text) 12%, transparent) !important; border-bottom: 0 !important;
+        flex: 1 1 158px; min-width: 88px; max-width: 176px; height: 34px; border-radius: 12px !important; overflow: hidden;
+        background: color-mix(in srgb, var(--n-text) 6%, transparent) !important; border: 1px solid color-mix(in srgb, var(--n-text) 12%, transparent) !important;
     }
     html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fw-worktab:not(.is-current):hover { background: var(--n-card) !important; }
-    html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fw-worktab.is-current { background: var(--n-card) !important; box-shadow: inset 0 3px 0 var(--n-gold-2) !important; }
+    html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fw-worktab.is-current { background: var(--n-card) !important; box-shadow: none !important; border-color: var(--n-gold-2) !important; }
+    html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fw-worktab::before { display: none !important; }
     /* багато вкладок: ✕ лише на активній і під курсором — більше місця для назви */
     html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fw-worktabs.is-tight .fw-worktab { min-width: 104px; }
     html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fw-worktabs.is-tight .fw-worktab:not(.is-current):not(:hover):not(:focus-within) .fw-worktab-close { display: none; }
