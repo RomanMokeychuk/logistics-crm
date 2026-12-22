@@ -173,7 +173,7 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
                 if (active === t.key) notice("Не вдалося відкрити сторінку. Виберіть вкладку ще раз.", true);
             }
         });
-        f.src = withBuild(t.url);
+        f.src = t.url;
         stage.append(f);
     }
     function activate(key, record = true) {
