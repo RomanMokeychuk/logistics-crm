@@ -15,7 +15,7 @@ node test/_tools/check.mjs                                                 # м�
 git add test && git commit -m "ТЕСТ: що змінено"
 git fetch origin main && git rebase origin/main && git push origin HEAD:main
 ```
-- GitHub сам публікує за 1–2 хв (Actions → pages-build-deployment) і запускає автоперевірку «FURA ТЕСТ — автоперевірка».
+- GitHub сам публікує за 1–2 хв (Actions → pages-build-deployment). Автоперевірку запускати вручну перед кожним push (GitHub Actions поза /test/ — лише з погодження).
 - Після публікації: зачекати 1–2 хв і Cmd + Shift + R.
 - Якщо публікація «висить» (in progress deployment) — порожній коміт і push запускають її знову.
 
