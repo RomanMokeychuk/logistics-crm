@@ -1979,6 +1979,16 @@ requestForm.addEventListener("submit", async (e) => {
         }
     }
 
+    // Етап 2: захист від випадкового дубля — той самий клієнт і маршрут уже створено за останні 15 хв
+    if (!id && payload.client) {
+        const since = new Date(Date.now() - 15 * 60000).toISOString();
+        const twin = requestsCache.find((x) =>
+            String(x.client || "").trim().toLowerCase() === String(payload.client).trim().toLowerCase() &&
+            (x.load_country || "") === (payload.load_country || "") && (x.unload_country || "") === (payload.unload_country || "") &&
+            String(x.created_at || "") >= since);
+        if (twin && !confirm(`Запит № ${twin.req_no || "—"} для «${payload.client}» з тим самим маршрутом створено щойно (${formatDateTime(twin.created_at)}).\n\nСтворити ще один? (Наприклад, це друга машина або інша дата — тоді ОК.)`)) return;
+    }
+
     const { error } = id
         ? await sbClient.from("requests").update(payload).eq("id", id)
         : await sbClient.from("requests").insert([payload]);
