@@ -383,7 +383,7 @@ const FC = (() => {
     let GEO = new Map();
   let PLACE_CACHE = new WeakMap();
     async function loadGeo() {
-    PLACE_CACHE = new WeakMap();
+    PLACE_CACHE = new WeakMap(); PLACE_MEMO.clear();
         try {
             const cacheKey = "radar_geo_v1";
         const ttl = 24 * 60 * 60 * 1000;
@@ -413,7 +413,14 @@ const FC = (() => {
         } catch (e) { GEO = new Map(); }
     }
     const ccOf = (country) => (ISO[String(country || "").toUpperCase()] || "").toLowerCase();
+    const PLACE_MEMO = new Map(); // те саме місто тієї ж країни — розбираємо один раз
     function placeOf(country, raw) {
+        const mk = country + "\u0001" + raw;
+        let hit = PLACE_MEMO.get(mk);
+        if (!hit) { hit = placeOf0(country, raw); PLACE_MEMO.set(mk, hit); }
+        return hit;
+    }
+    function placeOf0(country, raw) {
         const cc = ccOf(country);
         let [name, region] = String(raw || "").split(/\s+—\s+/);
         name = String(name || "").trim(); region = String(region || "").trim();

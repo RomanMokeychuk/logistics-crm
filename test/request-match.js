@@ -428,8 +428,11 @@
             probs: ok.map((x) => ({ country: x.country, p: 1 / ok.length, cities: x.cities.slice(0, 12) })), src: "card" };
     }
     // Повний прогноз: country — куди; arrive — орієнтовно там; back — орієнтовно знову в Україні (на кордоні)
+    // Етап 6: розібрані митні рейси перевізника — один раз на список (у Радарі тисячі машин одного перевізника)
+    const EXP_MEMO = new WeakMap();
+    const expRows = (list) => { if (!list || !list.length) return []; let v = EXP_MEMO.get(list); if (!v) { v = list.map(expRow); EXP_MEMO.set(list, v); } return v; };
     function tripForecast(t, exportRows, destStr) {
-        const rows = (exportRows || []).map(expRow);
+        const rows = expRows(exportRows);
         const pred = (rows.length ? predictFrom(rows, t) : null) || predictFromCard(destStr, t);
         if (!pred) return null;
         const crossed = t.passed_at ? new Date(t.passed_at) : parseWhen(t.entry_at) || new Date();
