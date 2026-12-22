@@ -51,8 +51,9 @@ async function renderHome(session) {
     const [{ data: staff }, { data: reqs, error: reqError }, { data: leads, error: leadError }] = await Promise.all([
         sbClient.from("staff").select("id, full_name, email, role, roles"),
         // усі рядки порціями (без ліміту 1000) — загальний план
-        window.furaAll(() => sbClient.from("requests").select("id, req_no, client, status, created_at, answered_at, sales_id, sales_ids, logistician_ids, logistician_id, answers").order("id")),
-        window.furaAll(() => sbClient.from("leads").select("id, status, sales_id, next_contact").order("id")),
+        // етап 3: лише змінене з минулого відкриття (у межах вкладки браузера)
+        window.furaSync("home_requests", "requests", "id, req_no, client, status, created_at, answered_at, sales_id, sales_ids, logistician_ids, logistician_id, answers, updated_at"),
+        window.furaSync("home_leads", "leads", "id, status, sales_id, next_contact, updated_at"),
         window.FuraRules?.loadNorms(sbClient),
     ]);
     const me = (staff || []).find((s) => (s.email || "").toLowerCase() === email) || null;

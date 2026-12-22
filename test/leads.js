@@ -344,11 +344,8 @@ async function loadLeads() {
     }
     // leads_dir — усі ліди, але контакти чужих клієнтів приховані (leads_access.sql); якщо ще немає — звичайна таблиця
     let [{ data, error }, { data: reqs }] = await Promise.all([
-        window.furaAll(() => sbClient
-            .from("leads_dir")
-            .select("*")
-            .order("created_at", { ascending: false })
-            .order("id")),
+        // лише змінені рядки з минулого разу (етап 3); перший раз — усі
+        window.furaSync("leads_dir", "leads_dir", "*", (a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")) || String(a.id).localeCompare(String(b.id))),
         window.furaAll(() => sbClient.from("requests").select("lead_id, status").order("id")),
     ]);
     if (error) ({ data, error } = await window.furaAll(() => sbClient.from("leads").select("*").order("created_at", { ascending: false }).order("id")));

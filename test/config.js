@@ -159,3 +159,39 @@ window.furaCache = {
 };
 // сторінка входу — новий вхід: старі збережені списки прибираємо
 if (/\/login\.html$/.test(location.pathname)) window.furaCache.clear();
+
+/* Етап 3 · Дозавантаження лише змін. Перший раз у вкладці браузера — уся таблиця; далі — лише рядки,
+ * що змінилися (updated_at), і легкий список id (щоб прибрати видалені/сховані). Результат — у пам'яті вкладки.
+ * Якщо щось не так (немає updated_at, помилка, забагато змін) — звичайне повне завантаження. */
+window.furaSync = async function (key, table, select, sort) {
+    const c = typeof sbClient !== "undefined" ? sbClient : null;
+    if (!c) return { data: null, error: new Error("no client") };
+    const order = (rows) => (sort ? rows.sort(sort) : rows);
+    const maxOf = (rows) => rows.reduce((m, r) => (String(r.updated_at || "") > m ? String(r.updated_at) : m), "");
+    const cached = window.furaCache.get("sync:" + key);
+    if (cached && cached.max && Array.isArray(cached.rows) && /(^|,|\*)\s*(updated_at|\*)/.test(select + ",*")) {
+        try {
+            const [{ data: ch, error: e1 }, { data: ids, error: e2 }] = await Promise.all([
+                c.from(table).select(select).gt("updated_at", cached.max).limit(1000),
+                window.furaAll(() => c.from(table).select("id").order("id")),
+            ]);
+            if (!e1 && !e2 && ch && ids && ch.length < 1000) {
+                const map = new Map(cached.rows.map((r) => [String(r.id), r]));
+                ch.forEach((r) => map.set(String(r.id), r));
+                const alive = new Set(ids.map((x) => String(x.id)));
+                const rows = [...map.values()].filter((r) => alive.has(String(r.id)));
+                if (rows.length === alive.size) {
+                    const max = maxOf(rows) || cached.max;
+                    window.furaCache.set("sync:" + key, { rows, max });
+                    return { data: order(rows), error: null, delta: true, changed: ch.length };
+                }
+            }
+        } catch (e) { /* повне завантаження нижче */ }
+    }
+    const { data, error } = await window.furaAll(() => c.from(table).select(select).order("id"));
+    if (!error && data) {
+        const max = data.length && "updated_at" in data[0] ? maxOf(data) : "";
+        if (max) window.furaCache.set("sync:" + key, { rows: data, max });
+    }
+    return { data: data ? order(data) : data, error };
+};

@@ -152,7 +152,7 @@ async function loadDeals() {
     }
     // угоди й рейси — одночасно, а не по черзі
     const [{ data, error }, { data: trs }] = await Promise.all([
-        window.furaAll(() => sbClient.from("deals").select("*").order("number", { ascending: false }).order("id")),
+        window.furaSync("deals", "deals", "*", (a, b) => (Number(b.number) || 0) - (Number(a.number) || 0) || String(a.id).localeCompare(String(b.id))),
         sbClient.from("trips").select("id, deal_id, trip_no, status, created_at").not("deal_id", "is", null).order("created_at", { ascending: true }),
     ]);
     if (error) {
