@@ -316,3 +316,17 @@ body.fc-drawer-open .fc-colf { display: none; }
 .fd-rel-n { font-weight: 700; margin-bottom: 4px; }
 /* чипи не вилазять у сусідню колонку (перевізник) */
 .fc-c .fc-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+
+/* Етап 6 · згортання панелі фільтрів — більше місця для результатів */
+.fc-form-head .fc-head-t { flex: 1; min-width: 0; }
+.fc-fold { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; border: 1px solid #d9c49a; background: #fff; color: #334155; border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.fc-fold:hover { background: #fdf3dc; }
+.fc-sum { display: none; }
+.fc-search-wrap.fc-folded { grid-template-columns: minmax(0, 1fr); margin-bottom: 10px; }
+.fc-folded .fc-form { padding: 0; }
+.fc-folded .fc-form > :not(.fc-form-head), .fc-folded .fc-side { display: none !important; }
+.fc-folded .fc-form-head { border-bottom: 0; border-radius: 12px; cursor: pointer; }
+.fc-folded .fc-head-t { flex: 0 0 auto; }
+.fc-folded .fc-sum { display: block; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: #6b6358; }
+.fc-folded .fc-fold i { transform: rotate(180deg); }
+@media (max-width: 700px) { .fc-folded .fc-head-t { display: none; } }

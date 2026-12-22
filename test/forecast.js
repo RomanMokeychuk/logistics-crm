@@ -143,6 +143,83 @@ const FC = (() => {
         e.preventDefault(); e.stopPropagation();
         toggleFav(b.dataset.fav, b.dataset.favname);
     }, true);
+    /* ---------- Етап 6 · Пам'ять Радару в браузері (IndexedDB, лише цей комп'ютер і цей користувач) ---------- */
+    const IDB = (() => {
+        let dbp = null;
+        const open = () => dbp || (dbp = new Promise((res, rej) => {
+            const r = indexedDB.open("fura-test-radar", 1);
+            r.onupgradeneeded = () => r.result.createObjectStore("kv");
+            r.onsuccess = () => res(r.result);
+            r.onerror = () => rej(r.error);
+        }));
+        const tx = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction("kv", mode); const q = fn(t.objectStore("kv")); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); };
+        return {
+            get: (k) => tx("readonly", (st) => st.get(radarStorageKey(k))).catch(() => null),
+            set: (k, v) => tx("readwrite", (st) => st.put(v, radarStorageKey(k))).catch(() => null),
+        };
+    })();
+    const PCOLS = "k, tractor, trailer, checkpoint, country, qtype, carrier, edrpou, trailer_body, trailer_model, ua, entry_at, passed_at, hist, updated_at";
+    // «Проїхали» за 60 днів — із готового зведення radar_passed_cache (radar_cache.sql); удруге — лише змінене
+    async function loadPassedCache() {
+        const cut = Date.now() - 60 * DAY;
+        const keep = (rows) => rows.filter((r) => r.passed_at && Date.parse(r.passed_at) >= cut)
+            .map((r) => (r.hist ? { ...r, hist: r.hist.filter((h) => Date.parse(h[0]) >= cut) } : r));
+        const maxOf = (rows) => rows.reduce((m, r) => (String(r.updated_at || "") > m ? String(r.updated_at) : m), "");
+        const cached = await IDB.get("passed");
+        if (cached && cached.max && Array.isArray(cached.rows) && Date.now() - (cached.at || 0) < 7 * DAY) {
+            const ch = await pageAll(() => sbClient.from("radar_passed_cache").select(PCOLS).gt("updated_at", cached.max).order("updated_at").order("k"), 80000);
+            const map = new Map(cached.rows.map((r) => [r.k, r]));
+            ch.forEach((r) => map.set(r.k, r));
+            const rows = keep([...map.values()]);
+            IDB.set("passed", { rows, max: maxOf(ch) > cached.max ? maxOf(ch) : cached.max, at: cached.at });
+            return { rows, delta: ch.length };
+        }
+        const all = await pageAllPar(() => sbClient.from("radar_passed_cache").select(PCOLS).order("k"), 120000, 6);
+        if (!all.length) throw new Error("radar_passed_cache порожня");
+        const rows = keep(all);
+        IDB.set("passed", { rows, max: maxOf(all), at: Date.now() });
+        return { rows, delta: null };
+    }
+    // Картки перевізників і митні напрямки: тримаємо в браузері 30 хв, дозавантажуємо лише нові коди
+    async function loadDirectory(forms) {
+        const TTL = 30 * 60 * 1000;
+        let dir = await IDB.get("dir");
+        if (!dir || Date.now() - (dir.at || 0) > TTL || !dir.carriers || !dir.routes || !dir.groups) dir = { at: Date.now(), carriers: {}, routes: {}, groups: {} };
+        const need = forms.filter((f) => !(f in dir.routes));
+        if (need.length) {
+            const [routes, carriers] = await Promise.all([
+                inChunks(need, 300, async (part) => {
+                    const fetchRoutes = async (cols) => radarFetchAll(() => sbClient.from("carrier_routes").select("id, " + cols).eq("direction", "Експорт").in("edrpou", part));
+                    try { return await fetchRoutes("edrpou, country, records, border, borders, cities, plates"); }
+                    catch (e) { if (!["42703", "PGRST204"].includes(e.code)) throw e; return await fetchRoutes("edrpou, country, records, border, plates"); }
+                }),
+                inChunks(need, 300, async (part) => radarFetchAll(() => sbClient.from("carriers")
+                    .select("id, name, edrpou, phone_1, phone_2, contact_person_1, contact_person_2, region_ukr, city, destinations, logo_url, trailer_type, volume, tonnage, fleet_params, profile_url, extra_contacts, group_id")
+                    .in("edrpou", part))),
+            ]);
+            need.forEach((f) => { dir.routes[f] = []; });
+            routes.forEach((r) => { (dir.routes[r.edrpou] || (dir.routes[r.edrpou] = [])).push(r); });
+            carriers.forEach((c) => { dir.carriers[c.edrpou] = c; });
+        }
+        const carriersAll = Object.values(dir.carriers);
+        const gids = [...new Set(carriersAll.map((c) => c.group_id).filter(Boolean))].filter((g) => !(g in dir.groups));
+        if (gids.length) {
+            gids.forEach((g) => { dir.groups[g] = []; });
+            await inChunks(gids, 150, async (part) => {
+                const data = await radarFetchAll(() => sbClient.from("carriers").select("id, name, edrpou, group_id, phone_1, phone_2, contact_person_1, contact_person_2, extra_contacts").in("group_id", part));
+                (data || []).forEach((m) => dir.groups[m.group_id].push(m));
+                return [];
+            });
+        }
+        if (need.length || gids.length) IDB.set("dir", dir);
+        const fset = new Set(forms);
+        return {
+            routes: Object.entries(dir.routes).filter(([f]) => fset.has(f)).flatMap(([, v]) => v),
+            carriers: carriersAll.filter((c) => fset.has(c.edrpou)),
+            groups: dir.groups,
+        };
+    }
+
     async function load() {
         const geoP = loadGeo();
         const [, { data: sync }] = await Promise.all([
@@ -158,8 +235,8 @@ const FC = (() => {
             }).catch(() => pageAll(() => sbClient.from("echerha_queue").select(COLS).eq("sync_id", sync?.sync_id ?? 0))),
             // 60 днів «проїхали»: стисло — один рядок на тягач + його виїзди (radar_passed.sql).
             // Без функції — старий спосіб (сирі записи; через ліміт видно лише ~7 останніх днів).
-            pageAllPar(() => sbClient.rpc("radar_passed", { p_days: 60 }), 80000)
-                .then((rows) => ({ rows, packed: true }))
+            loadPassedCache().then(({ rows }) => ({ rows, packed: true }))
+                .catch(() => pageAllPar(() => sbClient.rpc("radar_passed", { p_days: 60 }), 80000).then((rows) => ({ rows, packed: true })))
                 .catch(() => pageAll(() => sbClient.from("echerha_passed").select(COLS + ", passed_at").gte("passed_at", since).order("passed_at", { ascending: false }))
                     .then((rows) => ({ rows, packed: false })).catch(() => ({ rows: [], packed: false }))),
         ]);
@@ -181,51 +258,14 @@ const FC = (() => {
         const codes = [...new Set(trucks.map((t) => keyCode(t.edrpou)).filter(Boolean))];
         const forms = [...new Set(codes.flatMap((c) => [c, c.padStart(8, "0")]))];
         $("#fcRows").innerHTML = `<div class="fc-empty">Машин: ${trucks.length}. Завантажую митні дані й картки перевізників…</div>`;
-        const [routes, carriers] = await Promise.all([
-            inChunks(forms, 300, async (part) => {
-                const fetchRoutes = async (cols) => {
-          const rows = [];
-          for (let offset = 0; ; offset += 1000) {
-            const { data, error } = await sbClient
-              .from("carrier_routes")
-              .select(cols)
-              .eq("direction", "Експорт")
-              .in("edrpou", part)
-              .order("id", { ascending: true })
-              .range(offset, offset + 999);
-            if (error) throw error;
-            rows.push(...(data || []));
-            if (!data || data.length < 1000) break;
-          }
-          return rows;
-        };
-
-        try {
-          return await fetchRoutes(
-            "edrpou, country, records, border, borders, cities, plates"
-          );
-        } catch (e) {
-          if (!["42703", "PGRST204"].includes(e.code)) throw e;
-          return await fetchRoutes(
-            "edrpou, country, records, border, plates"
-          );
-        }
-            }),
-            inChunks(forms, 300, async (part) => radarFetchAll(() => sbClient.from("carriers")
-                .select("id, name, edrpou, phone_1, phone_2, contact_person_1, contact_person_2, region_ukr, city, destinations, logo_url, trailer_type, volume, tonnage, fleet_params, profile_url, extra_contacts, group_id")
-                .in("edrpou", part))),
-        ]);
+        const D = await loadDirectory(forms);
+        const routes = D.routes, carriers = D.carriers;
         const R = new Map();
         routes.forEach((r) => { const k = keyCode(r.edrpou); (R.get(k) || R.set(k, []).get(k)).push(r); });
         const C = new Map(carriers.map((c) => [keyCode(c.edrpou), c]));
         // пов'язані компанії (той самий власник: ТОВ + ФОП…) — carriers.group_id
-        const gids = [...new Set(carriers.map((c) => c.group_id).filter(Boolean))];
         GROUP = new Map();
-        await inChunks(gids, 150, async (part) => {
-            const data = await radarFetchAll(() => sbClient.from("carriers").select("id, name, edrpou, group_id, phone_1, phone_2, contact_person_1, contact_person_2, extra_contacts").in("group_id", part));
-            (data || []).forEach((m) => (GROUP.get(m.group_id) || GROUP.set(m.group_id, []).get(m.group_id)).push(m));
-            return [];
-        });
+        [...new Set(carriers.map((c) => c.group_id).filter(Boolean))].forEach((g) => GROUP.set(g, D.groups[g] || []));
         await geoP;
 
         ROWS = trucks.map((t) => {
@@ -426,8 +466,32 @@ const FC = (() => {
     }
     const DEFAULTS = { fExit: "", fCp: [], fDest: [], fReg: [], fCity: "", fBackFrom: "", fBackTo: "", fArrFrom: "", fArrTo: "", fBody: [], fLoad: "loaded", fProb: "0", fState: "", fUa: true, fFura: false, fPhone: false, fOwn: false, fFav: false, fFresh: true, fCheck: false, fQ: "", fSort: "back" };
 
+    // Коротко, що зараз шукаємо (видно, коли фільтри згорнуті)
+    function paintSum() {
+        const el = $("#fcSum"); if (!el) return;
+        const F = readF(); const p = [];
+        const cps = (F.fCp || []).map((c) => c.split(/\s+[–-]\s+/)[0]);
+        if (F.fExit || cps.length) p.push("з " + (cps.length ? shortList(cps, (x) => x, 2) : nice(F.fExit)));
+        if ((F.fDest || []).length) p.push("→ " + shortList(F.fDest, nice, 2) + ((F.fReg || []).length ? ` (${F.fReg.length} рег.)` : ""));
+        const dd = (v) => (v ? v.slice(8, 10) + "." + v.slice(5, 7) : "…");
+        if (F.fBackFrom || F.fBackTo) p.push(`📤 вільна в UA ${dd(F.fBackFrom)}–${dd(F.fBackTo)}`);
+        if (F.fArrFrom || F.fArrTo) p.push(`📥 вільна там ${dd(F.fArrFrom)}–${dd(F.fArrTo)}`);
+        if ((F.fBody || []).length) p.push(shortList(F.fBody, nice, 2));
+        if (F.fCity) p.push("📍 " + F.fCity);
+        if (F.fQ) p.push("🔎 " + F.fQ);
+        if (F.fFav) p.push("❤️ обрані");
+        el.textContent = "· " + (p.join(" · ") || "усі машини") + ($("#fcFound")?.textContent ? " — " + $("#fcFound").textContent : "");
+    }
+    function setFold(on) {
+        $(".fc-search-wrap")?.classList.toggle("fc-folded", on);
+        const b = $("#fcFold"); if (b) { b.querySelector("span").textContent = on ? "Фільтри" : "Згорнути"; b.title = on ? "Розгорнути фільтри" : "Згорнути фільтри — більше місця для результатів"; }
+        try { localStorage.setItem(radarStorageKey("fold"), on ? "1" : ""); } catch (e) { /* */ }
+        paintSum();
+    }
+
     function apply() {
         $("#fcGo")?.classList.remove("pending");
+        setTimeout(paintSum, 0);
         const F = readF();
         try { localStorage.setItem(radarStorageKey(LAST_KEY), JSON.stringify(F)); } catch (e) { /* без пам'яті */ }
         const q = F.fQ.trim().toLowerCase().replace(/\s+/g, "");
@@ -838,6 +902,9 @@ const FC = (() => {
         $("#fcSaved").addEventListener("click", onSavedClick);
         $("#fcTabs").addEventListener("click", onSavedClick);
         $("#fcGo").addEventListener("click", apply);
+        $("#fcFold").addEventListener("click", (e) => { e.stopPropagation(); setFold(!$(".fc-search-wrap").classList.contains("fc-folded")); });
+        $(".fc-form-head").addEventListener("click", () => { if ($(".fc-search-wrap").classList.contains("fc-folded")) setFold(false); });
+        try { if (localStorage.getItem(radarStorageKey("fold")) === "1") setFold(true); } catch (e) { /* */ }
         $("#fcSave").addEventListener("click", save);
         $("#fcReset").addEventListener("click", () => { writeF(DEFAULTS); apply(); });
         $("#fcForm").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); apply(); } });
