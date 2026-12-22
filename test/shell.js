@@ -59,6 +59,10 @@
             const pl = document.createElement("script");
             pl.src = "phone-links.js?v=202612010915";
             document.head.appendChild(pl);
+            // Картка на телефоні: закріплена шапка «назва + ✕»
+            const mc = document.createElement("script");
+            mc.src = "mobile-card.js?v=1";
+            document.head.appendChild(mc);
             // Посилання з картки на інші сторінки CRM відкриваємо в головному вікні, а не всередині картки
             document.addEventListener(
                 "click",
@@ -1042,6 +1046,7 @@
             addScript("mobile-ux.js?v=202612010915");
         }
         watchTables();
+        addScript("mobile-card.js?v=1");
         // Номер телефону → дзвінок / Viber / WhatsApp / Telegram (phone-links.js)
         addScript("phone-links.js?v=202612010915");
         // Платні ШІ-функції (Claude API) — поки ВИМКНЕНО, щоб не витрачати кошти.
