@@ -55,6 +55,7 @@
         display: flex; align-items: center; justify-content: center; padding: 16px;
         background: radial-gradient(circle at 30% 20%, #1e3a8a 0%, #0f172a 60%);
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .fura-lock.fura-lock-quiet { background: transparent; }
     .fura-lock-card { width: 100%; max-width: 340px; background: #ffffff; border-radius: 18px;
         padding: 28px 24px 22px; text-align: center; box-shadow: 0 25px 60px rgba(0,0,0,0.35); }
     .fura-lock-logo { width: 52px; height: 52px; border-radius: 14px; margin-bottom: 10px; }
@@ -93,11 +94,19 @@
             overlay.className = "fura-lock";
             document.body.appendChild(overlay);
         }
-        overlay.innerHTML = `<div class="fura-lock-card">${html}</div>`;
+        overlay.classList.remove("fura-lock-quiet");
+        overlay.innerHTML = html ? `<div class="fura-lock-card">${html}</div>` : "";
     }
 
     function showLoading() {
         locked = true;
+        // У робочому просторі замість синього екрана «FURA + крутилка» — одразу меню і «скелет» сторінки:
+        // поки перевіряємо PIN, вміст вкладок схований (стан «заблоковано»), а кліки — перехоплює прозорий шар.
+        if (window.FuraWorkspace) {
+            showOverlay("");
+            overlay.classList.add("fura-lock-quiet");
+            return;
+        }
         showOverlay(`
             <img class="fura-lock-logo" src="logo.svg" alt="" />
             <div class="fura-lock-title">FURA</div>
