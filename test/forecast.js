@@ -918,7 +918,8 @@ const FC = (() => {
         $("#fcGo").addEventListener("click", apply);
         $("#fcFold").addEventListener("click", (e) => { e.stopPropagation(); setFold(!$(".fc-search-wrap").classList.contains("fc-folded")); });
         $(".fc-form-head").addEventListener("click", () => { if ($(".fc-search-wrap").classList.contains("fc-folded")) setFold(false); });
-        try { if (localStorage.getItem(radarStorageKey("fold")) === "1") setFold(true); } catch (e) { /* */ }
+        // на телефоні фільтри спершу згорнуті (вони займали весь екран); далі — як ви лишили
+        try { const fo = localStorage.getItem(radarStorageKey("fold")); if (fo === "1" || (fo === null && matchMedia("(max-width: 700px)").matches)) setFold(true); } catch (e) { /* */ }
         $("#fcSave").addEventListener("click", save);
         $("#fcReset").addEventListener("click", () => { writeF(DEFAULTS); apply(); });
         $("#fcForm").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); apply(); } });

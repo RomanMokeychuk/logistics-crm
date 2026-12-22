@@ -76,6 +76,8 @@ for k, v in built.items():
     keep.add(k)
     if not os.path.exists(p) or open(p).read() != v:
         open(p, "w").write(v)
+    else:
+        os.utime(p)  # вміст той самий — лише позначаємо, що збірка свіжа (див. check.mjs)
 for old in os.listdir(M):
     if old not in keep:
         os.remove(os.path.join(M, old))

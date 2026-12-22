@@ -332,3 +332,8 @@ body.fc-drawer-open .fc-colf { display: none; }
 @media (max-width: 700px) { .fc-folded .fc-head-t { display: none; } }
 /* Етап 16 · слабкий прогноз (мало митних даних або лише картка) — приглушено */
 .fc-p.fc-p-weak { background: #f1ede4 !important; color: #6b6358 !important; }
+/* підписи «Експорт / Імпорт» — на одній лінії з полями */
+.fc-lbl2 { padding: 0 14px; }
+@media (max-width: 700px) {
+    .fc-row:not(.fc-on) > * { flex: 1 1 100%; } /* списки на всю ширину — текст не обрізається */
+}
