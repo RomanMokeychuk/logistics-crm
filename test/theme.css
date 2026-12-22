@@ -51,7 +51,7 @@ body {
 .fura-brand-icon {
     width: 40px;
     height: 40px;
-    border-radius: 11px;
+    border-radius: 6px;
     overflow: hidden;
     display: flex;
     align-items: center;
@@ -89,7 +89,7 @@ body {
     gap: 12px;
     padding: 10px 14px;
     margin-bottom: 4px;
-    border-radius: 10px;
+    border-radius: 6px;
     color: #dbe3f3;
     text-decoration: none;
     font-size: 15px;
@@ -171,7 +171,7 @@ body {
     font-size: 21px;
     cursor: pointer;
     padding: 6px;
-    border-radius: 8px;
+    border-radius: 5px;
 }
 
 .fura-logout:hover {
@@ -236,7 +236,7 @@ body {
     gap: 8px;
     padding: 8px 14px;
     border: 1px solid var(--f-line);
-    border-radius: 10px;
+    border-radius: 6px;
     background: #fff;
     color: var(--f-muted);
     font-size: 13px;
@@ -262,7 +262,7 @@ body {
 /* ---------------- Кнопки, поля ---------------- */
 
 .btn {
-    border-radius: 10px;
+    border-radius: 6px;
     font-weight: 600;
     padding: 11px 18px;
 }
@@ -291,7 +291,7 @@ body {
 .form-group input,
 .form-group select,
 .form-group textarea {
-    border-radius: 10px;
+    border-radius: 6px;
     border-color: var(--f-line);
 }
 
@@ -316,7 +316,7 @@ body {
     padding: 0 14px;
     background: #fff;
     border: 1px solid var(--f-line);
-    border-radius: 14px;
+    border-radius: 8px;
     margin-bottom: 16px;
 }
 
@@ -359,7 +359,7 @@ body {
     padding: 0 14px;
     background: #fff;
     border: 1px solid var(--f-line);
-    border-radius: 14px;
+    border-radius: 8px;
 }
 
 .trip-chip {
@@ -404,7 +404,7 @@ body {
 .kpi,
 .rep-card {
     border-color: var(--f-line);
-    border-radius: 14px;
+    border-radius: 8px;
     box-shadow: 0 1px 2px rgba(17, 24, 39, 0.03);
 }
 
@@ -447,13 +447,13 @@ tbody tr:hover {
 
 /* Головна: привітання без кнопки виходу */
 .home-hero {
-    border-radius: 16px;
+    border-radius: 8px;
     border-color: var(--f-line);
 }
 
 /* Модальні вікна */
 .modal {
-    border-radius: 16px;
+    border-radius: 8px;
 }
 
 /* Мобільний: меню згортається як і раніше */
@@ -539,7 +539,7 @@ html.fura-embed .modal {
 
 /* Стрілки «назад / вперед» у верхній смузі */
 .fura-nav-arrows { display: inline-flex; gap: 2px; margin-right: 6px; flex-shrink: 0; }
-.fura-nav-arrows button { width: 32px; height: 32px; display: inline-grid; place-items: center; border: 1px solid var(--f-line, #e4e8ef); border-radius: 8px; background: #fff; color: #334155; font-size: 17px; font-weight: 600; line-height: 1; cursor: pointer; transition: background .12s, color .12s; }
+.fura-nav-arrows button { width: 32px; height: 32px; display: inline-grid; place-items: center; border: 1px solid var(--f-line, #e4e8ef); border-radius: 5px; background: #fff; color: #334155; font-size: 17px; font-weight: 600; line-height: 1; cursor: pointer; transition: background .12s, color .12s; }
 .fura-nav-arrows button:hover:not(:disabled) { background: #eff6ff; color: var(--f-blue, #1d5bd8); border-color: #bfdbfe; }
 .fura-nav-arrows button:disabled { color: #cbd5e1; cursor: default; }
 .fura-left { display: flex; align-items: center; gap: 8px; min-width: 0; }

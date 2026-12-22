@@ -26,7 +26,7 @@
 .fr-block {
     background: #fff;
     border: 1px solid #e4e8ef;
-    border-radius: 12px;
+    border-radius: 6px;
     padding: 12px 14px;
     display: flex;
     flex-direction: column;
@@ -54,7 +54,7 @@
 
 .fr-tile {
     background: #f7f8fb;
-    border-radius: 10px;
+    border-radius: 6px;
     padding: 8px 10px;
     display: flex;
     flex-direction: column;
@@ -81,7 +81,7 @@
     font-size: 13px;
     background: #f1fbf5;
     border: 1px solid #b9e3c9;
-    border-radius: 8px;
+    border-radius: 5px;
     padding: 8px 10px;
     color: #14532d;
 }
@@ -98,7 +98,7 @@
 .fr-lbl input {
     height: 38px;
     border: 1px solid #d5dbe5;
-    border-radius: 8px;
+    border-radius: 5px;
     padding: 0 10px;
     font: inherit;
     font-size: 14px;
@@ -140,7 +140,7 @@
     gap: 4px;
     background: #f3f5f9;
     padding: 3px;
-    border-radius: 10px;
+    border-radius: 6px;
     align-self: flex-start;
 }
 
@@ -152,7 +152,7 @@
     font-weight: 600;
     color: #4b5563;
     padding: 6px 12px;
-    border-radius: 8px;
+    border-radius: 5px;
     cursor: pointer;
     min-height: 32px;
 }
@@ -167,7 +167,7 @@
     width: 100%;
     box-sizing: border-box;
     border: 1px solid #d5dbe5;
-    border-radius: 10px;
+    border-radius: 6px;
     padding: 10px 12px;
     font: inherit;
     font-size: 14px;
@@ -208,7 +208,7 @@
     min-height: 36px;
     padding: 0 14px;
     border: 1px solid #d5dbe5;
-    border-radius: 8px;
+    border-radius: 5px;
     background: #fff;
     color: #13203f;
     font: inherit;

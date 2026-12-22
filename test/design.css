@@ -29,7 +29,7 @@ a, button, .btn, input, select, textarea, [role="button"], .fura-nav-item, .quic
     transition: background-color .18s var(--d-ease), border-color .18s var(--d-ease), color .18s var(--d-ease),
         box-shadow .22s var(--d-ease), transform .18s var(--d-ease), opacity .18s var(--d-ease);
 }
-:focus-visible { outline: 2px solid rgba(120, 134, 134, .45); outline-offset: 2px; border-radius: 8px; }
+:focus-visible { outline: 2px solid rgba(120, 134, 134, .45); outline-offset: 2px; border-radius: 5px; }
 
 /* ---------- Бічне меню ---------- */
 .fura-nav-item { border-radius: var(--d-radius-md); font-weight: 500; letter-spacing: -0.005em; }
@@ -99,7 +99,7 @@ tbody tr:hover { background: #f8fafc; }
     letter-spacing: 0;
     line-height: 1.35;
 }
-.badge-country { border-radius: 7px; font-variant-numeric: tabular-nums; }
+.badge-country { border-radius: 5px; font-variant-numeric: tabular-nums; }
 
 /* ---------- Вкладки ---------- */
 .lead-tabs, .trip-chips { border-radius: var(--d-radius-lg); box-shadow: var(--d-shadow-1); border-color: var(--d-line-soft); }
@@ -116,9 +116,9 @@ tbody tr:hover { background: #f8fafc; }
 .carrier-card-modal { background: var(--f-bg, #f3f5f9); }
 .carrier-card-topbar { background: rgba(255, 255, 255, .92); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--d-line-soft); padding: 14px 22px; z-index: 5; }
 .carrier-card-topbar h2 { font-size: 15px; font-weight: 600; color: #334155; letter-spacing: -0.01em; }
-.btn-card-edit { border-radius: 10px; min-height: 36px; }
+.btn-card-edit { border-radius: 6px; min-height: 36px; }
 .btn-card-edit:hover { transform: translateY(-1px); box-shadow: var(--d-shadow-2); }
-.close-btn { border-radius: 10px; width: 36px; height: 36px; display: inline-grid; place-items: center; padding: 0; }
+.close-btn { border-radius: 6px; width: 36px; height: 36px; display: inline-grid; place-items: center; padding: 0; }
 .close-btn:hover { background: #eef1f5; color: #0f172a; }
 #requestCardBody, #carrierCardBody { padding: 18px 22px 26px; }
 .card-header-block { border-radius: var(--d-radius-lg); border: 1px solid var(--d-line-soft); box-shadow: var(--d-shadow-1); }
@@ -130,7 +130,7 @@ tbody tr:hover { background: #f8fafc; }
 .card-row:first-of-type { border-top: 0; }
 .card-row:nth-child(even) { background: transparent; }
 .card-row-label { color: #8a94a6; }
-.card-avatar-wrap .carrier-avatar, .card-avatar-wrap .carrier-avatar-placeholder { border-radius: 18px; }
+.card-avatar-wrap .carrier-avatar, .card-avatar-wrap .carrier-avatar-placeholder { border-radius: 8px; }
 .modal-overlay.active .modal { animation: d-pop .28s var(--d-ease); }
 @keyframes d-fade { from { opacity: 0; } }
 @keyframes d-pop { from { opacity: 0; transform: translateY(10px) scale(.985); } }
@@ -138,7 +138,7 @@ tbody tr:hover { background: #f8fafc; }
 /* ---------- Тонкі скролбари ---------- */
 * { scrollbar-width: thin; scrollbar-color: #cdd4df transparent; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: #cdd4df; border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb { background: #cdd4df; border-radius: 6px; border: 3px solid transparent; background-clip: content-box; }
 ::-webkit-scrollbar-thumb:hover { background-color: #aeb8c7; }
 ::-webkit-scrollbar-track { background: transparent; }
 
@@ -294,11 +294,11 @@ body {
 #carrierCardBody { padding: 14px 18px 20px !important; }
 #carrierCardBody .card-header-block { padding: 12px 16px; gap: 14px; margin-bottom: 10px; align-items: center; }
 #carrierCardBody .card-avatar-wrap .carrier-avatar,
-#carrierCardBody .card-avatar-wrap .carrier-avatar-placeholder { width: 56px; height: 56px; border-radius: 14px; font-size: 26px; }
+#carrierCardBody .card-avatar-wrap .carrier-avatar-placeholder { width: 56px; height: 56px; border-radius: 8px; font-size: 26px; }
 #carrierCardBody .card-title { font-size: 19px; }
 #carrierCardBody .card-subtitle { font-size: 13.5px; margin-top: 2px; }
 #carrierCardBody .card-header-badges { margin-top: 6px; gap: 8px; }
-#carrierCardBody .card-rating-badge { font-size: 13px; padding: 3px 9px; border-radius: 8px; }
+#carrierCardBody .card-rating-badge { font-size: 13px; padding: 3px 9px; border-radius: 5px; }
 #carrierCardBody .card-stars i { font-size: 15px; }
 #carrierCardBody .card-columns, #carrierCardBody .card-col { gap: 10px; }
 #carrierCardBody .card-section + .card-section, #carrierCardBody > * + * { margin-top: 10px; }
@@ -307,12 +307,12 @@ body {
 #carrierCardBody .card-block-text { padding: 9px 14px; font-size: 13.5px; }
 #carrierCardBody .ch-body { padding: 10px 14px; }
 /* Редагування в картці */
-.cc-edit-head { display: flex; align-items: center; gap: 12px; padding: 10px 14px; margin-bottom: 12px; border-radius: 14px; background: #fbf5e8; border: 1px solid #efdcb0; }
+.cc-edit-head { display: flex; align-items: center; gap: 12px; padding: 10px 14px; margin-bottom: 12px; border-radius: 8px; background: #fbf5e8; border: 1px solid #efdcb0; }
 .cc-edit-head b { display: block; font-size: 15px; }
 .cc-edit-head span { font-size: 12.5px; color: #7a5414; }
-.cc-edit-ava .carrier-avatar, .cc-edit-ava .carrier-avatar-placeholder { width: 48px; height: 48px; border-radius: 12px; font-size: 22px; }
-#carrierCardBody.cc-editing #addCarrierForm { background: #fff; border: 1px solid var(--d-line-soft, #eef1f5); border-radius: 16px; padding: 14px 16px 0; }
-#carrierCardBody.cc-editing .modal-footer { position: sticky; bottom: -20px; background: rgba(255, 255, 255, .92); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); margin: 12px -16px 0; padding: 12px 16px; border-top: 1px solid var(--d-line-soft, #eef1f5); border-radius: 0 0 16px 16px; display: flex; justify-content: flex-end; gap: 8px; }
+.cc-edit-ava .carrier-avatar, .cc-edit-ava .carrier-avatar-placeholder { width: 48px; height: 48px; border-radius: 6px; font-size: 22px; }
+#carrierCardBody.cc-editing #addCarrierForm { background: #fff; border: 1px solid var(--d-line-soft, #eef1f5); border-radius: 8px; padding: 14px 16px 0; }
+#carrierCardBody.cc-editing .modal-footer { position: sticky; bottom: -20px; background: rgba(255, 255, 255, .92); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); margin: 12px -16px 0; padding: 12px 16px; border-top: 1px solid var(--d-line-soft, #eef1f5); border-radius: 0 0 8px 8px; display: flex; justify-content: flex-end; gap: 8px; }
 
 /* Рядок, який щойно відкривали (перевізник / машина) — видно в списку */
 tr.carrier-last > td:first-child { box-shadow: inset 4px 0 0 var(--f-blue, #1d5bd8); }
@@ -327,7 +327,7 @@ tr.row-flash { animation: d-row-flash 1.6s ease-out; }
 #carrierCardBody .card-subtitle { grid-column: 1; margin: 0; }
 #carrierCardBody .card-header-badges { grid-column: 2; margin: 0; }
 #carrierCardBody .card-avatar-wrap .carrier-avatar,
-#carrierCardBody .card-avatar-wrap .carrier-avatar-placeholder { width: 48px; height: 48px; border-radius: 12px; font-size: 22px; }
+#carrierCardBody .card-avatar-wrap .carrier-avatar-placeholder { width: 48px; height: 48px; border-radius: 6px; font-size: 22px; }
 #carrierCardBody .card-section-title, #carrierCardBody .ch-title { padding: 8px 12px !important; font-size: 13px !important; min-height: 0; }
 #carrierCardBody .card-row { padding: 6px 12px; grid-template-columns: 120px 1fr; font-size: 13px; }
 #carrierCardBody .card-block-text, #carrierCardBody .ch-body { padding: 8px 12px; font-size: 13px; }
@@ -339,20 +339,20 @@ tr.row-flash { animation: d-row-flash 1.6s ease-out; }
 #carrierCardBody .cm-collapsed > .card-section-title, #carrierCardBody .cm-collapsed > .ch-title { border-bottom: 0; }
 
 /* Картка перевізника — однакові м'які кути, акуратні рамки й тіні */
-#carrierCardOverlay .carrier-card-modal { border-radius: 24px; overflow-y: auto; overscroll-behavior: contain; }
-#carrierCardOverlay .carrier-card-topbar { border-radius: 24px 24px 0 0; }
+#carrierCardOverlay .carrier-card-modal { border-radius: 8px; overflow-y: auto; overscroll-behavior: contain; }
+#carrierCardOverlay .carrier-card-topbar { border-radius: 8px 8px 0 0; }
 #carrierCardBody .card-header-block,
 #carrierCardBody .card-section,
 #carrierCardBody .eqc, #carrierCardBody .regc, #carrierCardBody .pa-box,
 #carrierCardBody .ch-box, #carrierCardBody [class*="cm-sec"] {
-    border-radius: 18px !important;
+    border-radius: 8px !important;
     border: 1px solid rgba(15, 23, 42, .06) !important;
     box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 6px 18px -12px rgba(16, 24, 40, .14) !important;
     overflow: hidden;
 }
 #carrierCardBody .card-section > .card-section-title:first-child,
-#carrierCardBody .cm-coll > .ch-title:first-child { border-radius: 18px 18px 0 0; }
-#carrierCardBody .cm-collapsed > .card-section-title, #carrierCardBody .cm-collapsed > .ch-title { border-radius: 18px; }
+#carrierCardBody .cm-coll > .ch-title:first-child { border-radius: 8px 8px 0 0; }
+#carrierCardBody .cm-collapsed > .card-section-title, #carrierCardBody .cm-collapsed > .ch-title { border-radius: 8px; }
 #carrierCardBody .cm-coll { transition: box-shadow .2s ease, transform .2s ease; }
 #carrierCardBody .cm-coll:hover { box-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 10px 24px -14px rgba(16, 24, 40, .22) !important; }
 /* стрілка згортання — кругла кнопочка, плавно повертається */
@@ -365,10 +365,10 @@ tr.row-flash { animation: d-row-flash 1.6s ease-out; }
 #carrierCardBody .cm-coll.cm-collapsed > *::after { transform: translateY(-50%) rotate(-90deg); }
 #carrierCardBody .cm-coll > *:hover::after { background-color: rgba(15, 23, 42, .09); }
 /* дрібні елементи всередині — теж округлі */
-#carrierCardBody .badge, #carrierCardBody code, #carrierCardBody .regc-chip, #carrierCardBody .eq-body { border-radius: 8px; }
-#carrierCardBody .ch-kpi, #carrierCardBody .ch-stat, #carrierCardBody .ch-body > div > div { border-radius: 14px; }
-#carrierCardBody .card-avatar-wrap .carrier-avatar, #carrierCardBody .card-avatar-wrap .carrier-avatar-placeholder { border-radius: 14px; box-shadow: 0 0 0 1px rgba(15, 23, 42, .06); }
-#carrierCardBody .pa-in, #carrierCardBody .pa-btn { border-radius: 10px; }
+#carrierCardBody .badge, #carrierCardBody code, #carrierCardBody .regc-chip, #carrierCardBody .eq-body { border-radius: 5px; }
+#carrierCardBody .ch-kpi, #carrierCardBody .ch-stat, #carrierCardBody .ch-body > div > div { border-radius: 8px; }
+#carrierCardBody .card-avatar-wrap .carrier-avatar, #carrierCardBody .card-avatar-wrap .carrier-avatar-placeholder { border-radius: 8px; box-shadow: 0 0 0 1px rgba(15, 23, 42, .06); }
+#carrierCardBody .pa-in, #carrierCardBody .pa-btn { border-radius: 6px; }
 /* Довгий список машин у черзі — прокручується всередині блоку */
 #carrierCardBody .eqc { max-height: 360px; overflow-y: auto !important; }
 #carrierCardBody .eqc > .eqc-title { position: sticky; top: -9px; background: #fbf5e8; z-index: 1; padding: 4px 32px 4px 0; }
@@ -471,7 +471,7 @@ html.fura-cpop #carrierCardOverlay .carrier-card-modal,
 }
 
 /* ---------- Черга: фільтри згортаються ---------- */
-.eq-filters-toggle { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border: 1px solid rgba(255,255,255,.8); border-radius: 12px; background: rgba(255,255,255,.68); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); font: inherit; font-size: 14px; font-weight: 600; color: #0f172a; cursor: pointer; white-space: nowrap; box-shadow: 0 1px 2px rgba(16,24,40,.05); }
+.eq-filters-toggle { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border: 1px solid rgba(255,255,255,.8); border-radius: 6px; background: rgba(255,255,255,.68); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); font: inherit; font-size: 14px; font-weight: 600; color: #0f172a; cursor: pointer; white-space: nowrap; box-shadow: 0 1px 2px rgba(16,24,40,.05); }
 .eq-filters-toggle:hover { background: rgba(255,255,255,.9); }
 .eq-filters-toggle b { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--f-orange, #c9973a); color: #fff; font-size: 12px; display: inline-grid; place-items: center; }
 .eq-filters-toggle b:empty { display: none; }
@@ -486,7 +486,7 @@ html.fura-cpop #carrierCardOverlay .carrier-card-modal,
 
 /* Перевізники: напрямки короткими кодами (TR, GE… / ЛЬВ, ОДЕ…) */
 .cc-chips { display: flex; flex-wrap: wrap; gap: 4px; max-width: 150px; }
-.cc-chip { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 22px; padding: 0 6px; border-radius: 7px; font-size: 11.5px; font-weight: 700; letter-spacing: .02em; cursor: help; }
+.cc-chip { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 22px; padding: 0 6px; border-radius: 5px; font-size: 11.5px; font-weight: 700; letter-spacing: .02em; cursor: help; }
 .cc-country { background: #e8efff; color: #1d4ed8; }
 .cc-oblast { background: #eef6ff; color: #0f4c81; }
 .cc-more { background: #f1f5f9; color: #475569; }
@@ -511,7 +511,7 @@ html.fura-cpop #carrierCardOverlay .carrier-card-modal,
 #addCarrierForm .cf-coll-all:hover { background: rgba(37, 99, 235, .14); }
 #addCarrierForm .cf-sec {
     display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none;
-    padding: 9px 12px; margin-top: 4px; border-radius: 12px;
+    padding: 9px 12px; margin-top: 4px; border-radius: 6px;
     background: rgba(241, 245, 249, .8); border: 1px solid rgba(148, 163, 184, .25);
     font-size: 13px; font-weight: 700; color: #0f172a; letter-spacing: .01em;
     transition: background .15s, border-color .15s;
@@ -551,7 +551,7 @@ html.fura-cpop #carrierCardOverlay .carrier-card-modal,
 #addCarrierForm .form-group input:not([type=hidden]),
 #addCarrierForm .form-group select {
     height: 36px !important; min-height: 36px !important; padding: 6px 10px !important;
-    font-size: 13px !important; border-radius: 10px !important;
+    font-size: 13px !important; border-radius: 6px !important;
 }
 #addCarrierForm .form-group textarea { min-height: 60px !important; font-size: 13px !important; padding: 8px 10px !important; }
 #addCarrierForm .country-row { padding: 4px 8px !important; margin-top: 4px !important; }
@@ -559,7 +559,7 @@ html.fura-cpop #carrierCardOverlay .carrier-card-modal,
 #addCarrierForm .btn-chip { padding: 4px 9px !important; font-size: 11.5px !important; }
 #addCarrierForm .trailer-chips { margin-bottom: 6px !important; }
 
-#addCarrierForm .cf-sec { padding: 6px 10px; margin-top: 6px; border-radius: 10px; font-size: 12.5px; }
+#addCarrierForm .cf-sec { padding: 6px 10px; margin-top: 6px; border-radius: 6px; font-size: 12.5px; }
 #addCarrierForm .cf-tools { margin: -2px 0 -8px; }
 #addCarrierForm .cf-coll-all { padding: 5px 10px; font-size: 11.5px; }
 #addCarrierForm .modal-footer { padding-top: 10px !important; padding-bottom: 10px !important; }
@@ -582,10 +582,10 @@ html.fura-cpop #carrierCardOverlay .carrier-card-modal,
 #carrierCardBody .card-grid .card-section-wide { grid-column: 1 / -1; }
 @media (max-width: 760px) { #carrierCardBody .card-grid { grid-template-columns: 1fr; } }
 
-#carrierCardBody .qe { cursor: text; position: relative; border-radius: 8px; transition: background .12s, box-shadow .12s; }
+#carrierCardBody .qe { cursor: text; position: relative; border-radius: 5px; transition: background .12s, box-shadow .12s; }
 #carrierCardBody .card-row.qe:hover .card-row-value:not(.qe-on),
 #carrierCardBody .qe-block:hover:not(.qe-on) { background: rgba(37, 99, 235, .06); box-shadow: inset 0 0 0 1px rgba(37, 99, 235, .18); }
-#carrierCardBody .card-row.qe .card-row-value { border-radius: 8px; padding: 2px 6px; margin: -2px -6px; min-width: 0; }
+#carrierCardBody .card-row.qe .card-row-value { border-radius: 5px; padding: 2px 6px; margin: -2px -6px; min-width: 0; }
 #carrierCardBody .qe-block { padding: 4px 6px; margin: 0 -6px 4px; }
 /* ✎ змінити / ✕ видалити — справжні кнопки, видно при наведенні (на телефоні — завжди) */
 #carrierCardBody .qe-pen, #carrierCardBody .qe-x {
@@ -615,12 +615,12 @@ html.fura-cpop #carrierCardOverlay .carrier-card-modal,
 #carrierCardBody .qe-inputs > * { flex: 1 1 0; min-width: 0; }
 #carrierCardBody .qe-editor input, #carrierCardBody .qe-editor select, #carrierCardBody .qe-editor textarea {
     font: inherit; font-size: 13px; padding: 6px 9px; border: 1px solid rgba(37, 99, 235, .45);
-    border-radius: 9px; background: #fff; outline: none; box-shadow: 0 0 0 3px rgba(37, 99, 235, .12); width: 100%;
+    border-radius: 6px; background: #fff; outline: none; box-shadow: 0 0 0 3px rgba(37, 99, 235, .12); width: 100%;
 }
 #carrierCardBody .qe-editor textarea { resize: vertical; min-height: 90px; }
 #carrierCardBody .qe-actions { display: flex; gap: 6px; justify-content: flex-end; }
 #carrierCardBody .qe-actions button {
-    border: 0; border-radius: 8px; height: 28px; min-width: 34px; font-weight: 700; cursor: pointer;
+    border: 0; border-radius: 5px; height: 28px; min-width: 34px; font-weight: 700; cursor: pointer;
 }
 #carrierCardBody .qe-save { background: #2563eb; color: #fff; }
 #carrierCardBody .qe-save:hover { background: #1d4ed8; }
@@ -632,10 +632,10 @@ html.fura-cpop #carrierCardOverlay .carrier-card-modal,
 }
 #carrierCardBody .qe-chip.on { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
 #carrierCardBody .card-grid > .card-section { margin: 0 !important; }
-#carrierCardBody .card-block-text.qe-block { padding: 10px 12px !important; margin: 0 !important; border-radius: 0 0 12px 12px; }
+#carrierCardBody .card-block-text.qe-block { padding: 10px 12px !important; margin: 0 !important; border-radius: 0 0 6px 6px; }
 #carrierCardBody .qe-add-btn {
     margin-top: 4px; border: 1px dashed rgba(37, 99, 235, .4); background: rgba(37, 99, 235, .04); color: #2563eb;
-    border-radius: 8px; padding: 5px 10px; font: 600 12px/1.2 inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+    border-radius: 5px; padding: 5px 10px; font: 600 12px/1.2 inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
 }
 #carrierCardBody .qe-add-btn:hover { background: rgba(37, 99, 235, .1); }
 #carrierCardBody .qe-del { background: #fef2f2; color: #dc2626; margin-right: auto; }
@@ -657,7 +657,7 @@ html.fura-cpop #carrierCardOverlay .carrier-card-modal,
 /* Кнопка «Копіювати» */
 #carrierCardBody .card-row.has-copy .card-row-value { display: flex; align-items: center; gap: 6px; }
 #carrierCardBody .qe-copy {
-    flex-shrink: 0; width: 24px; height: 24px; border: 1px solid #e2e8f0; background: #fff; border-radius: 7px;
+    flex-shrink: 0; width: 24px; height: 24px; border: 1px solid #e2e8f0; background: #fff; border-radius: 5px;
     color: #64748b; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 14px;
     transition: background .12s, color .12s, border-color .12s; margin-left: auto;
 }
@@ -720,7 +720,7 @@ html::before {
 .fura-nav-title { color: rgba(240, 205, 120, .8) !important; letter-spacing: .14em !important; }
 .fura-nav-item, .fura-nav-item span { color: #eef0ee; }
 .fura-nav-item i, .fura-nav-item svg { color: #f0cd78 !important; }
-.fura-nav-item { border-radius: 12px !important; }
+.fura-nav-item { border-radius: 6px !important; }
 .fura-nav-item:hover { background: rgba(214, 168, 72, .16) !important; }
 .fura-nav-item.active {
     position: relative; overflow: hidden;
@@ -781,7 +781,7 @@ html::before {
 .fura-brand { perspective: 500px; }
 .fura-brand-icon {
     position: relative;
-    width: 42px !important; height: 42px !important; border-radius: 12px !important;
+    width: 42px !important; height: 42px !important; border-radius: 6px !important;
     transform-style: preserve-3d;
     transform: rotateX(12deg) rotateY(-18deg);
     /* «товщина» золотої плитки — шари тіні дають об'єм */
@@ -953,7 +953,7 @@ body.sidebar-collapsed aside.sidebar:not(.fura-sidebar) { width: 0; min-width: 0
 /* Клієнт колеги: контакти приховані */
 .lead-locked { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #8a7a5c; background: #f7f1e3; border: 1px dashed #d9c79c; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
 .lead-lock-ic { color: #b39a6a; font-size: 17px; }
-.lead-locked-note { display: flex; align-items: center; gap: 8px; margin: 10px 0 12px; padding: 10px 14px; border-radius: 12px; background: #fbf5e8; border: 1px solid #efdcb0; color: #6b5420; font-size: 13px; }
+.lead-locked-note { display: flex; align-items: center; gap: 8px; margin: 10px 0 12px; padding: 10px 14px; border-radius: 6px; background: #fbf5e8; border: 1px solid #efdcb0; color: #6b5420; font-size: 13px; }
 .lead-locked-note i { font-size: 18px; color: #b8862e; }
 
 /* Без розмиття «скла» на великих блоках — плавна прокрутка на слабких комп'ютерах (Safari / Iris Pro).
@@ -1016,7 +1016,7 @@ body, html { background-attachment: scroll !important; }
 /* ===== Кнопка «Скинути фільтри» ===== */
 .fura-reset-filters {
     display: inline-flex; align-items: center; gap: 5px; flex: none; height: 36px; padding: 0 12px;
-    border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; color: #9ca3af;
+    border: 1px solid #e5e7eb; border-radius: 6px; background: #fff; color: #9ca3af;
     font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
 }
 .fura-reset-filters i { font-size: 16px; }
@@ -1062,7 +1062,7 @@ body, html { background-attachment: scroll !important; }
 }
 
 /* ===== Перемикач «рядками / квадратиками» ===== */
-.fura-view { display: inline-flex; flex: none; border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; background: #fff; }
+.fura-view { display: inline-flex; flex: none; border: 1px solid #e5e7eb; border-radius: 6px; overflow: hidden; background: #fff; }
 .fura-view button { width: 38px; height: 36px; border: 0; background: none; color: #6b7280; font-size: 18px; cursor: pointer; display: grid; place-items: center; }
 .fura-view button + button { border-left: 1px solid #e5e7eb; }
 .fura-view button.on { background: #fdf3d8; color: #7a5410; }
@@ -1076,7 +1076,7 @@ body, html { background-attachment: scroll !important; }
     .table-card.fura-tiles thead th { display: block; width: auto !important; min-width: 0 !important; padding: 2px 0 !important; border: 0 !important; background: none !important; }
     .table-card.fura-tiles thead th:first-child, .table-card.fura-tiles thead th:last-child { display: none; }
     .table-card.fura-tiles tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; padding: 12px; }
-    .table-card.fura-tiles tbody tr { display: flex; flex-direction: column; position: relative; border: 1px solid var(--f-line, #e4e8ef); border-radius: 14px; padding: 12px 14px 10px; box-shadow: 0 1px 3px rgba(15, 23, 42, .05); cursor: pointer; }
+    .table-card.fura-tiles tbody tr { display: flex; flex-direction: column; position: relative; border: 1px solid var(--f-line, #e4e8ef); border-radius: 8px; padding: 12px 14px 10px; box-shadow: 0 1px 3px rgba(15, 23, 42, .05); cursor: pointer; }
     .table-card.fura-tiles tbody tr:hover { box-shadow: 0 8px 22px -12px rgba(15, 23, 42, .3); }
     .table-card.fura-tiles tbody td {
         display: block; position: relative !important; width: auto !important; min-width: 0 !important; max-width: none !important;
@@ -1114,7 +1114,7 @@ body, html { background-attachment: scroll !important; }
 }
 
 /* ===== Групи меню згортаються («Довідники», «Система» — згорнуті за замовчуванням) ===== */
-.fura-grp-toggle { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; border-radius: 8px; }
+.fura-grp-toggle { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; border-radius: 5px; }
 .fura-grp-toggle:hover { color: #f0cd78 !important; }
 .fura-grp-caret { font-size: 15px; margin-left: auto; margin-right: 6px; transition: transform .2s ease; opacity: .8; }
 .fura-grp-closed .fura-grp-caret { transform: rotate(-90deg); }
@@ -1126,7 +1126,7 @@ body, html { background-attachment: scroll !important; }
     body.sidebar-collapsed .fura-sidebar:not(.sb-peek) .fura-grp-caret { display: none; }
 }
 
-.card-lardi-badge { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 3px 9px; border-radius: 8px; background: #eef6f4; color: #2f5d55; font-size: 12.5px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.card-lardi-badge { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 3px 9px; border-radius: 5px; background: #eef6f4; color: #2f5d55; font-size: 12.5px; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .card-lardi-badge:hover { background: #dcefeb; }
 
 /* Картка перевізника: щільна сітка (висоту рядків задає script.js) */
@@ -1151,7 +1151,7 @@ tr.row-flash > td { animation: d-row-flash-gold 2.4s ease-out; }
 .lardi-chk-ok { background: #e7f6ee; color: #15803d; }
 .lardi-chk-no { background: #f1f5f9; color: #94a3b8; }
 
-.lardi-chk-filter { height: 40px; padding: 0 10px; border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; font: inherit; font-size: 13px; color: #374151; cursor: pointer; }
+.lardi-chk-filter { height: 40px; padding: 0 10px; border: 1px solid #e5e7eb; border-radius: 6px; background: #fff; font: inherit; font-size: 13px; color: #374151; cursor: pointer; }
 .lardi-chk-filter:not([value=""]) { }
 .lardi-chk-filter.on { border-color: #86efac; background: #f0fdf4; color: #15803d; font-weight: 600; }
 
@@ -1164,7 +1164,7 @@ tr.row-flash > td { animation: d-row-flash-gold 2.4s ease-out; }
 .table-card.fura-tiles[data-title-col="3"] thead th:nth-child(2) { display: none; }
 
 /* 🌐 Перекладач — кнопка у верхній панелі біля дзвіночка */
-.fura-tr-btn { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; flex: 0 0 auto; margin-left: auto; border: 1px solid var(--f-line, #e4e8ef); border-radius: 10px; background: #fff; font-size: 18px; text-decoration: none; }
+.fura-tr-btn { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; flex: 0 0 auto; margin-left: auto; border: 1px solid var(--f-line, #e4e8ef); border-radius: 6px; background: #fff; font-size: 18px; text-decoration: none; }
 .fura-tr-btn + .fura-bell { margin-left: 8px !important; }
 .fura-tr-btn:hover, .fura-tr-btn.on { border-color: #d9a944; background: #fdf6e3; }
 
@@ -1212,13 +1212,13 @@ tr.row-flash > td { animation: d-row-flash-gold 2.4s ease-out; }
 
 /* «Контакт видалено · ↩ Повернути» */
 .qe-undo { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 100000; display: flex; align-items: center; gap: 14px;
-    background: #1e293b; color: #fff; padding: 10px 12px 10px 16px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.25); font-size: 14px; animation: qeUndoIn .18s ease-out; }
-.qe-undo button { border: 0; background: #fbbf24; color: #1e293b; font-weight: 700; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+    background: #1e293b; color: #fff; padding: 10px 12px 10px 16px; border-radius: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.25); font-size: 14px; animation: qeUndoIn .18s ease-out; }
+.qe-undo button { border: 0; background: #fbbf24; color: #1e293b; font-weight: 700; padding: 6px 12px; border-radius: 5px; cursor: pointer; font-size: 13px; }
 .qe-undo button:hover { background: #fcd34d; }
 @keyframes qeUndoIn { from { opacity: 0; transform: translate(-50%, 8px); } }
 
 /* Перемикач відділу (лише «Розробник») і позначка «Контейнери» біля логотипа */
-.fura-dept-sw { display: flex; align-items: center; gap: 8px; margin: 6px 12px; padding: 9px 12px; border-radius: 10px; border: 1px dashed rgba(233, 196, 106, .55); background: rgba(233, 196, 106, .08); color: #f0d48a; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-align: left; }
+.fura-dept-sw { display: flex; align-items: center; gap: 8px; margin: 6px 12px; padding: 9px 12px; border-radius: 6px; border: 1px dashed rgba(233, 196, 106, .55); background: rgba(233, 196, 106, .08); color: #f0d48a; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-align: left; }
 .fura-dept-sw[hidden] { display: none; }
 .fura-dept-sw:hover { background: rgba(233, 196, 106, .18); }
 .fura-dept-sw i { font-size: 18px; }

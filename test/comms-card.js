@@ -46,12 +46,12 @@
             .cc-wrap{display:grid;gap:10px}
             .cc-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
             .cc-threads{display:flex;gap:6px;flex-wrap:wrap}
-            .cc-thread{display:inline-flex;gap:6px;align-items:center;border:1px solid #e4e8ef;border-radius:10px;padding:4px 8px;font-size:12px;text-decoration:none;color:inherit;background:#fff}
+            .cc-thread{display:inline-flex;gap:6px;align-items:center;border:1px solid #e4e8ef;border-radius:6px;padding:4px 8px;font-size:12px;text-decoration:none;color:inherit;background:#fff}
             .cc-thread.wait{border-color:#f59e0b;background:#fffbeb}
             .cc-wait{font-weight:700;color:#b45309}
-            .cc-chip{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:1px 7px;border-radius:8px}
+            .cc-chip{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:1px 7px;border-radius:5px}
             .cc-feed{display:flex;flex-direction:column;gap:6px;max-height:420px;overflow-y:auto;padding:2px}
-            .cc-msg{max-width:88%;padding:7px 10px;border-radius:12px;background:#f1f5f9;align-self:flex-start}
+            .cc-msg{max-width:88%;padding:7px 10px;border-radius:6px;background:#f1f5f9;align-self:flex-start}
             .cc-msg.out{align-self:flex-end;background:#e8f0ff}
             .cc-subj{font-weight:700;font-size:12px;margin-bottom:2px}
             .cc-text{white-space:pre-wrap;word-break:break-word;font-size:13px;max-height:160px;overflow:auto}

@@ -561,7 +561,7 @@
                 </div>
                 <div class="fura-crumbs" id="furaCrumbs"></div>
             </div>
-            <a class="fura-tr-btn${/translate(\.html)?$/.test(location.pathname) ? " on" : ""}" href="translate.html" title="Перекладач: текст, фото або PDF">🌐</a>
+            <a class="fura-tr-btn${/translate(\.html)?$/.test(location.pathname) ? " on" : ""}" href="translate.html" title="Перекладач: текст, фото або PDF" aria-label="Перекладач"><i class="bx bx-globe"></i></a>
             <a href="home.html" class="fw-day-pill" title="Перейти до моїх справ"><span class="fw-day-dot"></span> Мій день <i class="bx bx-chevron-right"></i></a>
             <div class="fura-theme-sw" role="radiogroup" aria-label="Тема оформлення">
                 <button type="button" data-theme-set="light" role="radio" title="Світла тема"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
@@ -584,7 +584,7 @@
         const cBtn = bar.querySelector(".fura-compact-btn");
         const paintCompact = () => cBtn?.classList.toggle("on", document.documentElement.classList.contains("fura-compact"));
         cBtn?.addEventListener("click", () => { window.furaSetCompact?.(!document.documentElement.classList.contains("fura-compact")); paintCompact(); });
-        addEventListener("storage", (e) => { if (e.key === "fura_test_compact") paintCompact(); });
+        addEventListener("storage", (e) => { if (e.key === "fura_test_density") paintCompact(); });
         paintCompact();
         // 🌐 тримаємо поруч із дзвіночком (пошук і дзвіночок додаються пізніше)
         const placeTr = () => {
@@ -963,7 +963,7 @@
             const skew = Math.round((t0 + (Date.now() - t0) / 2 - server) / 60000);
             if (Math.abs(skew) < 3) return;
             const bar = document.createElement("div");
-            bar.style.cssText = "position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483002;background:#b91c1c;color:#fff;padding:10px 16px;border-radius:10px;font:600 14px/1.35 system-ui,sans-serif;max-width:calc(100% - 24px);box-shadow:0 10px 30px rgba(0,0,0,.25)";
+            bar.style.cssText = "position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483002;background:#b91c1c;color:#fff;padding:10px 16px;border-radius:6px;font:600 14px/1.35 system-ui,sans-serif;max-width:calc(100% - 24px);box-shadow:0 10px 30px rgba(0,0,0,.25)";
             bar.textContent = `⚠ Годинник цього комп'ютера ${skew > 0 ? "поспішає" : "відстає"} на ~${Math.abs(skew)} хв. Через це CRM може «викидати» з помилкою JWT expired. Увімкніть «Встановлювати час автоматично» й часовий пояс (UTC+02:00) Київ.`;
             bar.addEventListener("click", () => bar.remove());
             document.body.appendChild(bar);
@@ -1162,6 +1162,21 @@
         b.appendChild(link);
         b.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:99999;background:#b45309;color:#fff;font:600 13px/1.3 system-ui;padding:4px 4px 4px 12px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:94vw;display:inline-flex;align-items:center;white-space:nowrap";
         document.body.appendChild(b);
+        // Комп'ютер: маленька мітка «ТЕСТ» біля логотипа (раніше смужка внизу закривала таблиці)
+        if (!matchMedia("(max-width: 900px)").matches) {
+            b.remove();
+            const put = () => {
+                const side = document.querySelector(".fura-sidebar");
+                if (!side || side.querySelector(".fura-test-chip")) return;
+                const c = document.createElement("a");
+                c.className = "fura-test-chip"; c.textContent = "ТЕСТ"; c.href = target.href; c.target = "_blank"; c.rel = "noopener";
+                c.title = "Тестова версія FURA: дані справжні, перевіряйте обережно. Натисніть, щоб відкрити робочу CRM";
+                side.appendChild(c);
+            };
+            put();
+            new MutationObserver(put).observe(document.body, { childList: true, subtree: true });
+            return;
+        }
         // Телефон: не заважати роботі — лише маленький значок 🧪 у лівому верхньому куті;
         // натиснули — розгортається з кнопкою «відкрити робочу версію», за 5 с згортається знову.
         if (matchMedia("(max-width: 900px)").matches) {
@@ -1221,7 +1236,7 @@
             bar = document.createElement("div");
             bar.id = "furaOffline";
             bar.setAttribute("role", "alert");
-            bar.style.cssText = "position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:3000;max-width:min(92vw,520px);padding:10px 16px;border-radius:12px;background:#7f1d1d;color:#fff;font:600 13.5px/1.4 Onest,Inter,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);text-align:center";
+            bar.style.cssText = "position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:3000;max-width:min(92vw,520px);padding:10px 16px;border-radius:6px;background:#7f1d1d;color:#fff;font:600 13.5px/1.4 Onest,Inter,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);text-align:center";
             bar.textContent = "Немає інтернету. Дані можуть бути не свіжі, а нові зміни не збережуться — зачекайте, доки зв'язок повернеться.";
             document.body.appendChild(bar);
         } else if (!off && bar) {

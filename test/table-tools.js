@@ -167,15 +167,15 @@
     .ff-icon.filter-active { background: #10b981; color: #fff !important; }
     .ff-note { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 13px; color: #6b7280; }
     .ff-note .ff-clear { border: 0; background: none; color: #b42318; font: inherit; font-weight: 600; cursor: pointer; }
-    .ff-pop { position: fixed; z-index: 3000; width: 280px; background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; box-shadow: 0 18px 50px rgba(15, 23, 42, .22); padding: 10px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
-    .ff-q { height: 34px; padding: 0 10px; border: 1px solid #e5e7eb; border-radius: 9px; font: inherit; }
+    .ff-pop { position: fixed; z-index: 3000; width: 280px; background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; box-shadow: 0 18px 50px rgba(15, 23, 42, .22); padding: 10px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+    .ff-q { height: 34px; padding: 0 10px; border: 1px solid #e5e7eb; border-radius: 6px; font: inherit; }
     .ff-q:focus { outline: none; border-color: #d9a944; }
     .ff-acts, .ff-foot { display: flex; gap: 6px; }
     .ff-foot { justify-content: flex-end; }
-    .ff-pop button { height: 30px; padding: 0 10px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; font: inherit; font-size: 12.5px; cursor: pointer; }
+    .ff-pop button { height: 30px; padding: 0 10px; border: 1px solid #e5e7eb; border-radius: 5px; background: #fff; font: inherit; font-size: 12.5px; cursor: pointer; }
     .ff-pop .ff-ok { background: linear-gradient(180deg, #f2d27f, #d9a944); border-color: #d9a944; font-weight: 700; color: #2b1d06; }
     .ff-list { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; }
-    .ff-opt { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; padding: 5px 4px; border-radius: 7px; cursor: pointer; }
+    .ff-opt { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; padding: 5px 4px; border-radius: 5px; cursor: pointer; }
     .ff-opt:hover { background: #fdf9f0; }
     .ff-opt[hidden] { display: none; }
     .ff-opt em { font-style: normal; color: #9ca3af; font-size: 11.5px; }

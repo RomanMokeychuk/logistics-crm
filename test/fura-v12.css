@@ -6,22 +6,22 @@
  * ================================================================= */
 
 :root {
-    --n-bg: #eef0f4;
+    --n-bg: #eceef2;
     --n-card: #ffffff;
     --n-card-2: #f5f6f8;
     --n-line: #e5e7ec;
     --n-text: #14161a;
     --n-muted: #5d636c;
-    --n-soft: #80868f;
+    --n-soft: #626872;
     --n-link: #8a6312;
     --n-blue: #2456c7;
-    --n-dark: #23262c;
+    --n-dark: #23262d;
     --n-dark-2: #2d3138;
-    --n-gold-1: #f2d68e;
-    --n-gold-2: #d6a43c;
+    --n-gold-1: #d9bd84;
+    --n-gold-2: #c9a45c;
     --n-gold-ink: #2a1f00;
-    --n-shadow: 0 1px 2px rgba(20, 22, 26, 0.04), 0 8px 24px rgba(20, 22, 26, 0.06);
-    --n-radius: 22px;
+    --n-shadow: 0 1px 2px rgba(20, 22, 26, 0.05);
+    --n-radius: 8px;
     --n-blur: none;
 }
 
@@ -37,7 +37,7 @@ html[data-theme="dark"]:root {
     --n-blue: #8fb3ff;
     --n-dark: #0b0d10;
     --n-dark-2: #15181d;
-    --n-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+    --n-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
 html[data-theme="karpaty"]:root {
@@ -77,7 +77,7 @@ html:root:not(#_) body .sidebar.fura-sidebar {
     background: var(--n-card) !important;
     color: var(--n-text) !important;
     border: 1px solid var(--n-line) !important;
-    border-radius: 26px !important;
+    border-radius: 8px !important;
     box-shadow: var(--n-shadow) !important;
     -webkit-backdrop-filter: var(--n-blur);
     backdrop-filter: var(--n-blur);
@@ -87,7 +87,7 @@ html:root:not(#_) body .fura-sidebar .fura-brand-name { color: var(--n-text) !im
 html:root:not(#_) body .fura-sidebar .fura-brand { border-bottom-color: var(--n-line) !important; }
 html:root:not(#_) body .fura-sidebar .fura-brand-icon {
     background: linear-gradient(135deg, var(--n-gold-1), var(--n-gold-2)) !important;
-    border-radius: 12px !important;
+    border-radius: 6px !important;
 }
 html:root:not(#_) body .fura-sidebar .fura-nav-group + .fura-nav-group {
     border-top: 0 !important;
@@ -109,7 +109,7 @@ html:root:not(#_) body .fura-sidebar .fura-nav-item {
     border-color: transparent !important;
     color: var(--n-text) !important;
     background: transparent !important;
-    border-radius: 12px !important;
+    border-radius: 6px !important;
     font-weight: 500 !important;
 }
 html:root:not(#_) body .fura-sidebar .fura-nav-item i,
@@ -296,7 +296,7 @@ html:root:not(#_) body .fw-metrics .fw-kpi-icon {
 html:root:not(#_) body .fw-agenda > * {
     background: var(--n-card-2) !important;
     border: 1px solid var(--n-line) !important;
-    border-radius: 18px !important;
+    border-radius: 8px !important;
     box-shadow: none !important;
     color: var(--n-text) !important;
 }
@@ -307,7 +307,7 @@ html:root:not(#_) body .main-content .btn-primary {
     background: linear-gradient(180deg, var(--n-gold-1), var(--n-gold-2)) !important;
     color: var(--n-gold-ink) !important;
     border: 1px solid rgba(160, 112, 20, 0.35) !important;
-    border-radius: 12px !important;
+    border-radius: 6px !important;
     font-weight: 600 !important;
     box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 4px 12px rgba(214, 164, 60, 0.25) !important;
 }
@@ -316,7 +316,7 @@ html:root:not(#_) body .btn-secondary {
     background: var(--n-card) !important;
     color: var(--n-text) !important;
     border: 1px solid var(--n-line) !important;
-    border-radius: 12px !important;
+    border-radius: 6px !important;
 }
 html:root:not(#_) body .btn-secondary:hover:not(:disabled) { background: var(--n-card-2) !important; }
 
@@ -332,7 +332,7 @@ html:root:not(#_) body .main-content textarea,
 html:root:not(#_) body .modal input:not([type="checkbox"]):not([type="radio"]),
 html:root:not(#_) body .modal select,
 html:root:not(#_) body .modal textarea {
-    border-radius: 12px !important;
+    border-radius: 6px !important;
     border-color: var(--n-line) !important;
 }
 
@@ -567,7 +567,7 @@ html:root:not(#_) body .fura-view,
 html:root:not(#_) body .rep-seg {
     background: var(--n-card-2) !important;
     border: 1px solid var(--n-line) !important;
-    border-radius: 12px !important;
+    border-radius: 6px !important;
     padding: 3px !important;
     box-shadow: none !important;
 }
@@ -577,7 +577,7 @@ html:root:not(#_) body .rep-seg > button {
     background: transparent !important;
     color: var(--n-muted) !important;
     border: 0 !important;
-    border-radius: 9px !important;
+    border-radius: 6px !important;
     box-shadow: none !important;
     clip-path: none !important;
 }
@@ -603,7 +603,7 @@ html:root:not(#_) body .fw-mail-metric {
     background: var(--n-card) !important;
     color: var(--n-text) !important;
     border: 1px solid var(--n-line) !important;
-    border-radius: 18px !important;
+    border-radius: 8px !important;
     box-shadow: var(--n-shadow) !important;
     -webkit-backdrop-filter: var(--n-blur);
     backdrop-filter: var(--n-blur);
@@ -662,7 +662,7 @@ html:root:not(#_) body .eq-filters,
 html:root:not(#_) body .sa-status {
     background: var(--n-card) !important;
     border: 1px solid var(--n-line) !important;
-    border-radius: 16px !important;
+    border-radius: 8px !important;
     box-shadow: none !important;
 }
 html:root:not(#_) body .fura-reset-filters,
@@ -671,7 +671,7 @@ html:root:not(#_) body .eq-filters-toggle {
     background: var(--n-card) !important;
     color: var(--n-text) !important;
     border: 1px solid var(--n-line) !important;
-    border-radius: 10px !important;
+    border-radius: 6px !important;
 }
 html:root:not(#_) body .trip-chip[aria-pressed="true"] { background: #16181d !important; color: #fff !important; border-color: #16181d !important; }
 html[data-theme="dark"]:root:not(#_) body .trip-chip[aria-pressed="true"] { background: var(--n-gold-2) !important; color: var(--n-gold-ink) !important; border-color: var(--n-gold-2) !important; }
@@ -691,7 +691,7 @@ html:root:not(#_) body .carrier-card-actions > button:not(.close-btn) {
     background: var(--n-card) !important;
     color: var(--n-text) !important;
     border: 1px solid var(--n-line) !important;
-    border-radius: 10px !important;
+    border-radius: 6px !important;
     box-shadow: none !important;
     font-weight: 500 !important;
 }
@@ -711,7 +711,7 @@ html:root:not(#_) body .modal-close {
     background: var(--n-card-2) !important;
     color: var(--n-text) !important;
     border: 0 !important;
-    border-radius: 10px !important;
+    border-radius: 6px !important;
 }
 html:root:not(#_) body .modal-overlay,
 html:root:not(#_) body .modal-backdrop {
@@ -936,7 +936,7 @@ html[data-theme="karpaty"]:root:not(#_) body .main-content {
     background: rgba(255, 250, 246, 0.5) !important;
     -webkit-backdrop-filter: blur(14px) saturate(1.1);
     backdrop-filter: blur(14px) saturate(1.1);
-    border-radius: 26px !important;
+    border-radius: 8px !important;
 }
 html[data-theme="karpaty"]:root:not(#_) body .fura-sidebar .fura-online-title b { background: #d9efe0 !important; }
 html:root:not(#_) body .dv-route,
@@ -971,7 +971,7 @@ html:root:not(#_) body .cf-coll-all {
 html:root:not(#_) body .ct-search {
     background: var(--n-card) !important;
     border: 1px solid var(--n-line) !important;
-    border-radius: 12px !important;
+    border-radius: 6px !important;
     box-shadow: none !important;
 }
 html:root:not(#_) body .ct-search input,
@@ -982,7 +982,7 @@ html:root:not(#_) body .ct-btn {
     background: linear-gradient(180deg, var(--n-gold-1), var(--n-gold-2)) !important;
     color: var(--n-gold-ink) !important;
     border: 1px solid rgba(160, 112, 20, 0.35) !important;
-    border-radius: 12px !important;
+    border-radius: 6px !important;
     font-weight: 600 !important;
     font-size: 14px !important;
     padding: 9px 16px !important;
@@ -1009,7 +1009,7 @@ html:root:not(#_) body .fc-ms > summary {
     background: var(--n-card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a909a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center / 12px !important;
     color: var(--n-text) !important;
     border: 1px solid var(--n-line) !important;
-    border-radius: 12px !important;
+    border-radius: 6px !important;
     padding-right: 30px !important;
     list-style: none !important;
 }
@@ -1022,7 +1022,7 @@ html:root:not(#_) body .fc-btn:not(.ghost) {
     background: linear-gradient(180deg, var(--n-gold-1), var(--n-gold-2)) !important;
     color: var(--n-gold-ink) !important;
     border: 1px solid rgba(160, 112, 20, 0.35) !important;
-    border-radius: 12px !important;
+    border-radius: 6px !important;
     font-weight: 600 !important;
 }
 html:root:not(#_) body .fc-thead,
@@ -1110,7 +1110,7 @@ html:root:not(#_) body .fc-btn.ghost {
     background: var(--n-card) !important;
     color: var(--n-text) !important;
     border: 1px solid var(--n-line) !important;
-    border-radius: 12px !important;
+    border-radius: 6px !important;
     box-shadow: none !important;
 }
 /* Ларді: «Оновити все» — головна кнопка, текст завжди видно */
@@ -1122,7 +1122,7 @@ html:root:not(#_) body .ld-btn.ld-btn-main * {
 html:root:not(#_) body .ld-btn.ld-btn-main {
     background: linear-gradient(180deg, var(--n-gold-1), var(--n-gold-2)) !important;
     border: 1px solid rgba(160, 112, 20, 0.35) !important;
-    border-radius: 10px !important;
+    border-radius: 6px !important;
     box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 2px 8px rgba(214, 164, 60, 0.22) !important;
 }
 
@@ -1147,7 +1147,7 @@ html:root:not(#_) body .fura-cols-btn {
     background: var(--n-card) !important;
     color: var(--n-text) !important;
     border: 1px solid var(--n-line) !important;
-    border-radius: 12px !important;
+    border-radius: 6px !important;
 }
 
 /* Шапки таблиць, підвали списків і наведення на рядок — у кольорах теми (у темній не біліють) */

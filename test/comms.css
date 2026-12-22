@@ -7,7 +7,7 @@
 .cm-tab {
     border: 1px solid var(--f-line, #e4e8ef);
     background: var(--f-card, #fff);
-    border-radius: 10px;
+    border-radius: 6px;
     padding: 8px 14px;
     font-weight: 600;
     cursor: pointer;
@@ -55,7 +55,7 @@
 .cm-ch-table select {
     height: 34px;
     border: 1px solid var(--f-line, #e4e8ef);
-    border-radius: 8px;
+    border-radius: 5px;
     padding: 0 10px;
     background: var(--f-card, #fff);
     min-width: 0;
@@ -81,7 +81,7 @@
     text-align: left;
     border: 1px solid var(--f-line, #e4e8ef);
     background: var(--f-card, #fff);
-    border-radius: 12px;
+    border-radius: 6px;
     padding: 9px 11px;
     cursor: pointer;
     display: grid;
@@ -140,7 +140,7 @@
     font-size: 12px;
     font-weight: 600;
     padding: 1px 7px;
-    border-radius: 8px;
+    border-radius: 5px;
     background: #f1f5f9;
 }
 .cm-ch.ch-outlook { background: #e0ecff; color: #0b4fb3; }
@@ -200,7 +200,7 @@
 .cm-msg {
     max-width: 78%;
     padding: 8px 11px;
-    border-radius: 14px;
+    border-radius: 8px;
     background: #f1f5f9;
     align-self: flex-start;
 }
@@ -245,7 +245,7 @@
 .cm-reply textarea {
     flex: 1;
     border: 1px solid var(--f-line, #e4e8ef);
-    border-radius: 10px;
+    border-radius: 6px;
     padding: 8px 10px;
     font: inherit;
     resize: vertical;
@@ -272,7 +272,7 @@
     gap: 10px;
     align-items: center;
     padding: 8px 10px;
-    border-radius: 10px;
+    border-radius: 6px;
     background: #f8fafc;
 }
 .cm-st.on {

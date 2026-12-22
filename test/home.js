@@ -105,28 +105,27 @@ async function renderHome(session) {
     );
 
     // V4: presentation only; use the same RLS-filtered records.
-    const localDay = (v) => {
-        if (!v) return "";
-        const d = new Date(v);
-        return Number.isFinite(d.getTime()) ? `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}` : "";
-    };
     const mine = (r) => myId && [r.sales_id, ...(r.sales_ids || []), r.logistician_id, ...(r.logistician_ids || [])].some(id => String(id) === myId);
     const awaitingChoice = allReqs.filter(r => r.status === "Відповідь" && (isBoss || [r.sales_id, ...(r.sales_ids || [])].some(id => String(id) === myId)));
+    // найтерміновіше — зверху: прострочені, потім затримка, далі решта; у межах групи — хто чекає найдовше
+    const rank = (r) => (overdue.includes(r) ? 0 : lateReqs.includes(r) ? 1 : 2);
+    forMe.sort((a, b) => rank(a) - rank(b) || String(a.created_at).localeCompare(String(b.created_at)));
     const tasks = [...forMe.map(r => ({r, action:"Відповісти на запит", urgent:overdue.includes(r)})),
         ...awaitingChoice.map(r => ({r,action:"Переглянути відповіді",urgent:false})),
         ...inWork.filter(r => mine(r)).map(r => ({r,action:"Переглянути запит в роботі",urgent:false}))];
     const metrics = [
-        ["Нові запити", allReqs.filter(r=>localDay(r.created_at)===todayIso()).length],
-        ["Отримали відповідь", allReqs.filter(r=>r.answered_at && localDay(r.answered_at)===todayIso()).length],
-        ["Чекають рішення", awaitingChoice.length],
-        ["Контакти на сьогодні", toCall.length]
+        ["Прострочені", overdue.length, "requests.html?f=overdue", overdue.length ? "is-bad" : "", "bx-error-circle"],
+        ["Нові", newReqs.length - overdue.length - lateReqs.length, "requests.html?f=fresh", "", "bx-list-plus"],
+        ["Є відповідь", allReqs.filter(r=>r.status==="Відповідь").length, "requests.html?f=quoted", "", "bx-message-check"],
+        ["В роботі", inWork.length, "requests.html?f=work", "", "bx-briefcase"],
+        ["Подзвонити сьогодні", toCall.length, "leads.html?today=1", "", "bx-phone", leadError]
     ];
+    document.getElementById("homeUpdated").textContent = reqError || leadError ? "Не всі дані завантажились" : "Оновлено о " + new Date().toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" });
     // V6: visual KPI tiles; the metric values and error checks are unchanged.
-    const metricIcons = ["bx-list-plus","bx-message-check","bx-time-five","bx-phone"];
-    document.getElementById("fwDaily").innerHTML = metrics.map(([label,n],i)=>`<div class="fw-metric"><span class="fw-kpi-label">${escapeHtml(label)}</span><span class="fw-kpi-icon" aria-hidden="true"><i class="bx ${metricIcons[i]}"></i></span><strong>${(i===3?leadError:reqError)?"—":n}</strong></div>`).join("");
+    document.getElementById("fwDaily").innerHTML = metrics.map(([label,n,href,tone,icon,err=reqError])=>`<a class="fw-metric ${tone}" href="${href}" title="Показати ці записи"><span class="fw-kpi-label">${escapeHtml(label)}</span><span class="fw-kpi-icon" aria-hidden="true"><i class="bx ${icon}"></i></span><strong>${err?"—":n}</strong></a>`).join("");
     document.getElementById("fwTaskCount").textContent = reqError || leadError ? "—" : tasks.length + toCall.length;
     const agenda = tasks.slice(0,6).map(({r,action,urgent})=>`<a class="fw-task" href="requests.html?open=${encodeURIComponent(r.id)}"><span class="fw-task-meta">${escapeHtml(r.client || "Запит")}${r.req_no ? " · № "+escapeHtml(r.req_no):""}</span><strong>${action}</strong><span class="fw-task-bottom"><span class="${urgent?"fw-urgent":"fw-muted"}">${urgent?"Прострочено":window.FuraRules?.requestState(r)==="late"?"Затримка":"Відкрити запит"}</span><i class="bx bx-right-arrow-alt"></i></span></a>`);
-    if (toCall.length) agenda.unshift(`<a class="fw-task" href="leads.html?today=1"><span class="fw-task-meta">Ліди · ${toCall.length}</span><strong>Зв'язатися з клієнтами</strong><span class="fw-task-bottom"><span>На сьогодні</span><i class="bx bx-right-arrow-alt"></i></span></a>`);
+    if (toCall.length) agenda.splice(Math.min(5, forMe.length), 0, `<a class="fw-task" href="leads.html?today=1"><span class="fw-task-meta">Ліди · ${toCall.length}</span><strong>Зв'язатися з клієнтами</strong><span class="fw-task-bottom"><span>На сьогодні</span><i class="bx bx-right-arrow-alt"></i></span></a>`);
     document.getElementById("fwAgenda").innerHTML = agenda.slice(0,6).join("") || '<p class="fw-muted">'+(reqError||leadError?"Не вдалося завантажити всі дані":"Немає справ за поточними запитами")+'</p>';
     document.getElementById("fwWork").textContent = reqError ? "—" : inWork.length;
     document.getElementById("fwWorkNote").textContent = reqError ? "Дані недоступні" : `${newReqs.length} без відповіді · ${overdue.length} прострочено` + (lateReqs.length ? ` · ${lateReqs.length} затримка` : "");
@@ -280,3 +279,65 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 // Етап 4: список співробітників — спільний window.furaStaff (config.js)
 
+
+
+/* Налаштування головної: які блоки показувати і в якому порядку (на цьому комп'ютері, для кожної людини окремо) */
+(() => {
+    const btn = document.getElementById("homeSetup");
+    if (!btn) return;
+    const NAMES = { fwDailySec: "Запити зараз", fwAgendaSec: "Справи на сьогодні", ropHomeBlock: "Задачі від РОПа", fwLoadPanel: "Завантаження",
+        fwWorkSec: "Запити в роботі", fwMarginPanel: "Прибуток", fwQueuePanel: "Черга на кордоні", fwQuickSec: "Швидкі команди", fwMoreSec: "Довідники та інструменти" };
+    const mark = (id, el) => { if (el && !el.id) el.id = id; };
+    mark("fwDailySec", document.querySelector(".fw-daily-panel"));
+    mark("fwAgendaSec", document.getElementById("fwAgenda")?.closest("section"));
+    mark("fwWorkSec", document.getElementById("fwWork")?.closest("section"));
+    mark("fwQuickSec", document.getElementById("quickGrid")?.closest("section"));
+    mark("fwMoreSec", document.querySelector(".fw-more-links"));
+    const cols = [document.querySelector(".fw-dashboard-main"), document.querySelector(".fw-dashboard-side"), null];
+    const colOf = (id) => cols.indexOf(document.getElementById(id)?.parentElement) + 0;
+    let key = "fura_test_home", cfg = { hide: [], order: {} };
+    const read = () => { try { cfg = { hide: [], order: {}, ...JSON.parse(localStorage.getItem(key) || "{}") }; } catch (e) { /* типовий вигляд */ } };
+    const save = () => { try { localStorage.setItem(key, JSON.stringify(cfg)); } catch (e) { /* без пам'яті */ } };
+    const apply = () => Object.keys(NAMES).forEach((id) => {
+        const el = document.getElementById(id); if (!el) return;
+        el.classList.toggle("home-off", cfg.hide.includes(id));
+        el.style.order = cfg.order[id] ?? "";
+    });
+    let box = null;
+    const close = () => { box?.remove(); box = null; btn.setAttribute("aria-expanded", "false"); };
+    const siblings = (id) => {
+        const c = colOf(id); if (c < 0) return [];
+        const ids = [...cols[c].children].map((e) => e.id).filter((x) => NAMES[x]);
+        return ids.map((x, i) => [x, cfg.order[x] ?? i]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
+    };
+    const row = (id, list) => {
+        const i = list.indexOf(id), off = cfg.hide.includes(id);
+        return `<div class="hs-row"><label><input type="checkbox" data-id="${id}" ${off ? "" : "checked"}> ${NAMES[id]}</label>${list.length > 1 ? `<button type="button" data-mv="-1" data-id="${id}" ${i ? "" : "disabled"} aria-label="Вище: ${NAMES[id]}"><i class="bx bx-chevron-up"></i></button><button type="button" data-mv="1" data-id="${id}" ${i < list.length - 1 ? "" : "disabled"} aria-label="Нижче: ${NAMES[id]}"><i class="bx bx-chevron-down"></i></button>` : ""}</div>`;
+    };
+    const paint = () => {
+        const vis = (id) => { const e = document.getElementById(id); return e && !e.hidden; }; // блоки не вашої ролі не пропонуємо
+        const main = siblings("fwAgendaSec").filter(vis), side = siblings("fwWorkSec").filter(vis);
+        box.innerHTML = `<b>Блоки на головній</b>${row("fwDailySec", [])}<small>Ліва колонка</small>${main.map((x) => row(x, main)).join("")}<small>Права колонка</small>${side.map((x) => row(x, side)).join("")}<small>Внизу</small>${row("fwQuickSec", [])}${row("fwMoreSec", [])}<button type="button" class="hs-reset">Повернути як було</button>`;
+    };
+    btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (box) return close();
+        box = document.createElement("div"); box.className = "home-setup"; btn.parentElement.append(box); btn.setAttribute("aria-expanded", "true"); paint();
+        box.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            const mv = ev.target.closest("[data-mv]");
+            if (mv) {
+                const l = siblings(mv.dataset.id).filter((id) => !document.getElementById(id).hidden), i = l.indexOf(mv.dataset.id), j = i + Number(mv.dataset.mv);
+                if (j < 0 || j >= l.length) return;
+                [l[i], l[j]] = [l[j], l[i]]; l.forEach((id, n) => { cfg.order[id] = n; }); save(); apply(); paint();
+            } else if (ev.target.closest(".hs-reset")) { cfg = { hide: [], order: {} }; save(); apply(); paint(); }
+        });
+        box.addEventListener("change", (ev) => {
+            const id = ev.target.dataset.id; if (!id) return;
+            cfg.hide = cfg.hide.filter((x) => x !== id); if (!ev.target.checked) cfg.hide.push(id); save(); apply();
+        });
+    });
+    document.addEventListener("click", close);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+    sbClient.auth.getSession().then(({ data }) => { key = "fura_test_home:" + (data?.session?.user?.id || ""); read(); apply(); }).catch(() => {});
+})();

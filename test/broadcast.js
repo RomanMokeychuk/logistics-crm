@@ -491,13 +491,13 @@
     const css = document.createElement("style");
     css.textContent = `
     .bc-overlay { position: fixed; inset: 0; z-index: 2147482000; background: rgba(15, 23, 42, .45); display: flex; align-items: center; justify-content: center; padding: 16px; }
-    .bc-modal { width: min(1100px, 100%); max-height: calc(100vh - 32px); display: flex; flex-direction: column; background: #fff; border-radius: 18px; box-shadow: 0 30px 80px rgba(15, 23, 42, .35); overflow: hidden; font-size: 14px; color: #1f2937; }
+    .bc-modal { width: min(1100px, 100%); max-height: calc(100vh - 32px); display: flex; flex-direction: column; background: #fff; border-radius: 8px; box-shadow: 0 30px 80px rgba(15, 23, 42, .35); overflow: hidden; font-size: 14px; color: #1f2937; }
     .bc-head { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid #f1ece0; }
     .bc-head b { font-size: 16px; }
     .bc-mode { flex: 1; }
     .bc-test { background: #fef3c7; color: #92400e; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; }
     .bc-live { background: #ede9fe; color: #5b21b6; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; }
-    .bc-tab-hist, .bc-btn-s { height: 32px; padding: 0 12px; border: 1px solid #e5e7eb; border-radius: 9px; background: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .bc-tab-hist, .bc-btn-s { height: 32px; padding: 0 12px; border: 1px solid #e5e7eb; border-radius: 6px; background: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
     .bc-x { border: 0; background: none; font-size: 26px; line-height: 1; color: #6b7280; cursor: pointer; }
     .bc-body { overflow: auto; padding: 16px 18px; }
     .bc-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; min-height: 0; }
@@ -506,17 +506,17 @@
     .bc-chip { background: #fdf6e3; border: 1px solid #ecd9a8; border-radius: 999px; padding: 4px 10px; font-size: 13px; }
     .bc-chk { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: #374151; cursor: pointer; }
     .bc-add { position: relative; }
-    .bc-find, .bc-q, .bc-sign { width: 100%; height: 36px; border: 1px solid #e5e7eb; border-radius: 10px; padding: 0 12px; font: inherit; font-size: 13.5px; box-sizing: border-box; }
-    .bc-sugg { position: absolute; z-index: 5; left: 0; right: 0; top: 40px; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 12px 30px rgba(15,23,42,.18); max-height: 280px; overflow: auto; }
+    .bc-find, .bc-q, .bc-sign { width: 100%; height: 36px; border: 1px solid #e5e7eb; border-radius: 6px; padding: 0 12px; font: inherit; font-size: 13.5px; box-sizing: border-box; }
+    .bc-sugg { position: absolute; z-index: 5; left: 0; right: 0; top: 40px; background: #fff; border: 1px solid #e5e7eb; border-radius: 6px; box-shadow: 0 12px 30px rgba(15,23,42,.18); max-height: 280px; overflow: auto; }
     .bc-sugg[hidden] { display: none; }
     .bc-sugg button { display: block; width: 100%; text-align: left; border: 0; background: #fff; padding: 8px 12px; font: inherit; cursor: pointer; }
     .bc-sugg button:hover { background: #fdf9f0; }
     .bc-sugg small { color: #6b7280; }
     .bc-listbar { display: flex; align-items: center; gap: 6px; }
     .bc-listbar .bc-q { flex: 1; }
-    .bc-listbar button { height: 32px; padding: 0 10px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; font: inherit; font-size: 12.5px; cursor: pointer; }
+    .bc-listbar button { height: 32px; padding: 0 10px; border: 1px solid #e5e7eb; border-radius: 5px; background: #fff; font: inherit; font-size: 12.5px; cursor: pointer; }
     .bc-count { font-size: 12.5px; color: #6b7280; white-space: nowrap; }
-    .bc-list { border: 1px solid #eee5cf; border-radius: 12px; max-height: 46vh; overflow: auto; }
+    .bc-list { border: 1px solid #eee5cf; border-radius: 6px; max-height: 46vh; overflow: auto; }
     .bc-row { display: grid; grid-template-columns: auto 1fr auto auto auto; gap: 10px; align-items: center; padding: 7px 12px; border-bottom: 1px solid #f6f1e4; cursor: pointer; }
     .bc-det .bc-row { grid-template-columns: 1fr auto auto auto; cursor: default; }
     .bc-row:last-child { border-bottom: 0; }
@@ -529,18 +529,18 @@
     .bc-lbl { font-size: 12.5px; font-weight: 700; color: #374151; }
     .bc-lbl small { font-weight: 400; color: #9ca3af; }
     .bc-text-wrap { display: flex; flex-direction: column; gap: 6px; }
-    .bc-text { min-height: 260px; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px 12px 40px; font: inherit; font-size: 14px; line-height: 1.5; resize: vertical; }
+    .bc-text { min-height: 260px; border: 1px solid #e5e7eb; border-radius: 6px; padding: 10px 12px 40px; font: inherit; font-size: 14px; line-height: 1.5; resize: vertical; }
     .bc-len { font-size: 12px; color: #9ca3af; text-align: right; }
     .bc-len.over { color: #b42318; font-weight: 700; }
     .bc-type { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 12.5px; color: #374151; padding: 6px 0; }
     .bc-type small { color: #9ca3af; }
     .bc-btns { display: inline-flex; gap: 8px; align-items: center; }
-    .bc-sign-note { font-size: 12px; color: #9a3412; background: #fff7ed; border-radius: 8px; padding: 5px 9px; margin-top: 4px; }
+    .bc-sign-note { font-size: 12px; color: #9a3412; background: #fff7ed; border-radius: 5px; padding: 5px 9px; margin-top: 4px; }
     .bc-sign-note[hidden] { display: none; }
     .bc-shortbar { float: right; display: inline-flex; gap: 6px; }
-    .bc-mini { border: 1px solid #ddd6fe; background: #f5f3ff; color: #5b21b6; border-radius: 8px; padding: 2px 9px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .bc-mini { border: 1px solid #ddd6fe; background: #f5f3ff; color: #5b21b6; border-radius: 5px; padding: 2px 9px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
     .bc-mini[hidden], .bc-price[hidden] { display: none; }
-    .bc-price { width: 150px; border: 1px solid #ddd6fe; border-radius: 8px; padding: 2px 8px; font: inherit; font-size: 12px; }
+    .bc-price { width: 150px; border: 1px solid #ddd6fe; border-radius: 5px; padding: 2px 8px; font: inherit; font-size: 12px; }
     .bc-fit { color: #15803d; font-weight: 600; } .bc-nofit { color: #9a3412; }
     .bc-conv { display: flex; flex-direction: column; gap: 8px; margin-top: auto; padding-top: 8px; }
     .bc-next { width: 100%; justify-content: center; padding: 14px !important; font-size: 16px !important; }
@@ -548,24 +548,24 @@
     .bc-next:disabled { opacity: .7; cursor: default; }
     .bc-row.sent { background: #f0fdf4; }
     .bc-ok { color: #15803d; font-weight: 700; margin-right: 6px; }
-    .bc-pause { background: #fff7ed; border: 1px solid #fdba74; color: #9a3412; border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.5; }
+    .bc-pause { background: #fff7ed; border: 1px solid #fdba74; color: #9a3412; border-radius: 6px; padding: 10px 12px; font-size: 13px; line-height: 1.5; }
     .bc-pause.bc-lim-ok { background: none; border: 0; color: #9ca3af; padding: 0; font-size: 12px; }
-    .bc-pause button { margin-left: 6px; border: 1px solid #fdba74; background: #fff; border-radius: 8px; padding: 2px 10px; cursor: pointer; font: inherit; font-size: 12px; }
+    .bc-pause button { margin-left: 6px; border: 1px solid #fdba74; background: #fff; border-radius: 5px; padding: 2px 10px; cursor: pointer; font: inherit; font-size: 12px; }
     .bc-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; }
     .bc-muted { color: #6b7280; font-size: 12.5px; }
-    .bc-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; border: 1px solid #7c3aed; border-radius: 11px; background: linear-gradient(180deg, #8b5cf6, #7c3aed); color: #fff; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+    .bc-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; border: 1px solid #7c3aed; border-radius: 6px; background: linear-gradient(180deg, #8b5cf6, #7c3aed); color: #fff; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
     .bc-btn:disabled { opacity: .6; cursor: default; }
     .bc-done { text-align: center; padding: 30px 10px; }
     .bc-done-ico { font-size: 44px; }
     .bc-done .bad { color: #b42318; }
     .bc-hist { display: flex; flex-direction: column; gap: 6px; }
-    .bc-hrow { display: grid; grid-template-columns: 160px 1fr auto 170px; gap: 10px; align-items: center; text-align: left; border: 1px solid #eee5cf; border-radius: 10px; background: #fffdf7; padding: 9px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+    .bc-hrow { display: grid; grid-template-columns: 160px 1fr auto 170px; gap: 10px; align-items: center; text-align: left; border: 1px solid #eee5cf; border-radius: 6px; background: #fffdf7; padding: 9px 12px; font: inherit; font-size: 13px; cursor: pointer; }
     .bc-hrow:hover { border-color: #d9a944; }
     .bc-ht { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #374151; }
     .bc-hn, .bc-hd { color: #6b7280; font-size: 12.5px; white-space: nowrap; }
     .bc-det-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
     .bc-det-top span { flex: 1; color: #374151; }
-    .bc-pre { white-space: pre-wrap; background: #f9fafb; border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 13px; color: #374151; margin: 0 0 10px; max-height: 160px; overflow: auto; }
+    .bc-pre { white-space: pre-wrap; background: #f9fafb; border-radius: 6px; padding: 10px 12px; font: inherit; font-size: 13px; color: #374151; margin: 0 0 10px; max-height: 160px; overflow: auto; }
     [class^="bc-st-"] { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 2px 8px; background: #f3f4f6; color: #374151; white-space: nowrap; }
     .bc-st-delivered { background: #dcfce7; color: #166534; } .bc-st-read { background: #dbeafe; color: #1e40af; } .bc-st-failed { background: #fee2e2; color: #b42318; } .bc-st-test { background: #fef3c7; color: #92400e; }
     .bc-opt { border: 0; background: none; cursor: pointer; font-size: 14px; opacity: .55; }

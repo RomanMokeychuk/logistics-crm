@@ -751,7 +751,7 @@ function ccMoreSetup(body) {
     st.textContent = `#carrierCardBody:not(.cc-more):not(.cc-editing) .card-grid > .card-section-wide,
 #carrierCardBody:not(.cc-more):not(.cc-editing) > .card-grid ~ *:not(#eqCardBox):not(.cc-more-btn) { display: none !important; }
 #carrierCardBody.cc-editing > .cc-more-btn { display: none; }
-.cc-more-btn { display: block; width: 100%; margin: 10px 0 2px; padding: 9px 12px; border: 1px dashed #d6c7a1; border-radius: 12px; background: #fffdf7; color: #92650c; font-weight: 700; font-size: 13px; cursor: pointer; text-align: center; }
+.cc-more-btn { display: block; width: 100%; margin: 10px 0 2px; padding: 9px 12px; border: 1px dashed #d6c7a1; border-radius: 6px; background: #fffdf7; color: #92650c; font-weight: 700; font-size: 13px; cursor: pointer; text-align: center; }
 .cc-more-btn:hover { background: #fdf6e3; border-style: solid; }`;
     document.head.appendChild(st);
 }
@@ -1578,7 +1578,7 @@ function addTrailerRow(type = "") {
     const rowDiv = document.createElement("div");
     rowDiv.className = "trailer-row";
     rowDiv.style.cssText =
-        "display: inline-flex; align-items: center; gap: 4px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 3px 4px 3px 10px;";
+        "display: inline-flex; align-items: center; gap: 4px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 5px; padding: 3px 4px 3px 10px;";
 
     rowDiv.innerHTML = `
     <input type="text" class="input-trailer-type" value="${escapeHtml(type)}" placeholder="Тип причепа" style="width: 100px; border: none; background: transparent; outline: none; font-size: 13px; font-weight: 600; padding: 4px 2px;" />
@@ -1678,7 +1678,7 @@ function addCountryRow(countryName = "", regionName = "") {
     const rowDiv = document.createElement("div");
     rowDiv.className = "country-row";
     rowDiv.style.cssText =
-        "display: flex; align-items: center; gap: 8px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 10px; width: 100%; margin-top: 4px;";
+        "display: flex; align-items: center; gap: 8px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 5px; padding: 6px 10px; width: 100%; margin-top: 4px;";
 
     rowDiv.innerHTML = `
         <span class="badge-country" style="margin: 0; font-size: 13px; white-space: nowrap;">${escapeHtml(countryName)}</span>
@@ -1750,7 +1750,7 @@ function addUkraineDirectionRow(oblastName = "") {
     const rowDiv = document.createElement("div");
     rowDiv.className = "ukraine-direction-row";
     rowDiv.style.cssText =
-        "display: inline-flex; align-items: center; gap: 4px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 3px 4px 3px 10px;";
+        "display: inline-flex; align-items: center; gap: 4px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 5px; padding: 3px 4px 3px 10px;";
 
     rowDiv.innerHTML = `
     <input type="text" class="input-ukraine-oblast" value="${escapeHtml(oblastName)}" readonly style="width: 150px; border: none; background: transparent; outline: none; font-size: 13px; font-weight: 600; padding: 4px 2px; cursor: default;" />

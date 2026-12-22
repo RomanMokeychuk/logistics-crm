@@ -52,13 +52,13 @@
     style.textContent = `
         .addr-suggest {
             position: fixed; z-index: 100010; max-height: 300px; overflow-y: auto;
-            background: #fff; border: 1px solid #cbd5e1; border-radius: 10px;
+            background: #fff; border: 1px solid #cbd5e1; border-radius: 6px;
             box-shadow: 0 10px 28px rgba(15,23,42,.16); padding: 4px; display: none;
         }
         .addr-suggest.open { display: block; }
         .addr-item {
             display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px;
-            border-radius: 7px; cursor: pointer; line-height: 1.3;
+            border-radius: 5px; cursor: pointer; line-height: 1.3;
         }
         .addr-item i { font-size: 18px; color: #2563eb; margin-top: 1px; flex-shrink: 0; }
         .addr-item.active, .addr-item:hover { background: #eff6ff; }

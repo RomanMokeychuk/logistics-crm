@@ -669,7 +669,7 @@ function clientLinkHtml(r) {
         wrap.className = "fura-cpop active";
         wrap.style.cssText = "position:fixed;inset:0;z-index:2147483000";
         wrap.innerHTML = `<div style="position:absolute;inset:0;background:rgba(15,23,42,.45)"></div>
-            <div class="fura-cpop-spin" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;border-radius:12px;padding:14px 20px;font-weight:600">Відкриваю картку клієнта…</div>
+            <div class="fura-cpop-spin" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;border-radius:6px;padding:14px 20px;font-weight:600">Відкриваю картку клієнта…</div>
             <iframe title="Картка клієнта" style="position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent" src="leads.html?cpop=1&open=${encodeURIComponent(a.dataset.leadPop)}&t=${Date.now()}"></iframe>`;
         document.body.appendChild(wrap);
         document.documentElement.style.overflow = "hidden";
@@ -944,11 +944,31 @@ function fwRenderRequestHeader(){
     const count=k=>list.filter(r=>fwRequestMatch(r,k)).length;
     const times=list.filter(r=>r.answered_at&&r.created_at).map(r=>(Date.parse(r.answered_at)-Date.parse(r.created_at))/60000).filter(n=>Number.isFinite(n)&&n>=0);
     const avg=times.length?formatDuration(Math.round(times.reduce((a,b)=>a+b,0)/times.length)):"—";
-    kpi.innerHTML = showArchive ? "" : [[count("waiting"),"Чекають відповіді","bx-time-five"],[count("quoted"),"Є відповідь","bx-message-check"],[count("work"),"В роботі","bx-briefcase"],[avg,"Середній час відповіді","bx-timer"]].map(([n,t,icon])=>`<div class="fw-stat"><span class="fw-kpi-label">${escapeHtml(t)}</span><span class="fw-kpi-icon" aria-hidden="true"><i class="bx ${icon}"></i></span><strong>${escapeHtml(n)}</strong></div>`).join("");
+    kpi.innerHTML = showArchive ? "" : [[count("waiting"),"Чекають відповіді","bx-time-five","waiting"],[count("quoted"),"Є відповідь","bx-message-check","quoted"],[count("work"),"В роботі","bx-briefcase","work"],[avg,"Середній час відповіді","bx-timer",""]].map(([n,t,icon,k])=>`<div class="fw-stat${k?" fw-stat-go":""}"${k?` data-kpi="${k}" role="button" tabindex="0" title="Показати ці запити"`:""}><span class="fw-kpi-label">${escapeHtml(t)}</span><span class="fw-kpi-icon" aria-hidden="true"><i class="bx ${icon}"></i></span><strong>${escapeHtml(n)}</strong></div>`).join("");
     tab.innerHTML = showArchive ? "" : [["all","Усі"],["mine","Мої"],["waiting","Чекають відповіді"],["fresh","Нові"],["overdue","Прострочені"],["quoted","Є відповідь"],["work","В роботі"],["done","Виконано"]].map(([k,t])=>`<button type="button" data-fw-filter="${k}" class="fw-tab ${fwReqFilter===k?"active":""}" aria-pressed="${fwReqFilter===k}">${t}<span>${count(k)}</span></button>`).join("");
+    kpi.querySelectorAll("[data-kpi]").forEach(b=>{const go=()=>{fwReqFilter=b.dataset.kpi;renderRequests();};b.addEventListener("click",go);b.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go();}});});
     tab.querySelectorAll("[data-fw-filter]").forEach(b=>b.addEventListener("click",()=>{fwReqFilter=b.dataset.fwFilter;renderRequests();}));
 }
+// Перехід з показника на головній («Прострочені» тощо): показуємо саме ці записи, без інших фільтрів
+window.furaSetReqFilter = (k) => {
+    if (!["all", "mine", "waiting", "fresh", "overdue", "quoted", "work", "done"].includes(k)) return;
+    try { sessionStorage.removeItem("fura_test_reqf"); } catch (e) { /* */ }
+    restoreReqView();
+    showArchive = false; fwReqFilter = k; activeFilters = {};
+    if (searchInput) searchInput.value = "";
+    try { updateFilterIcons(); } catch (e) { /* */ }
+    renderRequests();
+};
+let reqfTaken = false;
+function takeReqFilter() {
+    if (reqfTaken) return;
+    reqfTaken = true;
+    let k = null;
+    try { k = sessionStorage.getItem("fura_test_reqf") || new URLSearchParams(location.search).get("f"); } catch (e) { /* */ }
+    if (k) window.furaSetReqFilter(k);
+}
 function renderRequests() {
+    takeReqFilter();
     fwRenderRequestHeader();
     saveReqView();
     const query = (searchInput?.value || "").trim().toLowerCase();
@@ -2086,6 +2106,8 @@ function openRequestCard(id) {
     // Картку видно в адресі — після оновлення сторінки вона відкриється знову
     setOpenParam(r.id);
     lastOpenedRequestId = String(r.id);
+    tableBody.querySelectorAll("tr.req-last").forEach((x) => x.classList.remove("req-last"));
+    tableBody.querySelector(`tr[data-req-id="${CSS.escape(String(r.id))}"]`)?.classList.add("req-last");
     try { sessionStorage.setItem("fura_req_last", lastOpenedRequestId); } catch (e) { /* без збереження */ }
 
     const notesHtml = r.notes
@@ -4078,7 +4100,7 @@ function openCarrierText(r) {
  * Вигляд списку запитів: рядками (таблиця) або квадратиками (картки) *
  * ================================================================= */
 (function () {
-    const KEY = "fura_req_view";
+    const KEY = "fura_test_req_view"; // типово — таблиця (окремо від робочої CRM)
     const area = document.getElementById("tableScrollArea");
     const sw = document.getElementById("reqView");
     if (!area || !sw) return;
@@ -4115,4 +4137,24 @@ function openCarrierText(r) {
         area.scrollTop = 0;
     });
     apply(get());
+})();
+
+
+/* Картка запиту — панеллю праворуч (комп'ютер): список лишається видимим і клікабельним. Кнопка ⤢ — на весь екран. */
+(function () {
+    const KEY = "fura_test_req_panel";
+    const acts = document.querySelector("#requestCardOverlay .carrier-card-actions");
+    if (!acts) return;
+    const on = () => { try { return localStorage.getItem(KEY) !== "0"; } catch (e) { return true; } };
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "btn-card-edit rc-panel-btn";
+    const paint = () => {
+        document.documentElement.classList.toggle("fura-rpanel", on());
+        b.innerHTML = `<i class="bx ${on() ? "bx-expand" : "bx-sidebar"}"></i>`;
+        b.title = on() ? "Відкривати картку вікном по центру" : "Відкривати картку панеллю праворуч";
+        b.setAttribute("aria-label", b.title);
+    };
+    b.addEventListener("click", () => { try { localStorage.setItem(KEY, on() ? "0" : "1"); } catch (e) { /* */ } paint(); });
+    acts.prepend(b);
+    paint();
 })();

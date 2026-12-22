@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="uk">
     <head>
-        <script src="m/config.js?v=e4f616c20c"></script>
+        <script src="m/config.js?v=682a6fb7f3"></script>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>FURA — Головна</title>
@@ -21,18 +21,19 @@
         <link rel="preload" href="vendor/fonts/onest-cyrillic.woff2?v=5.3.2" as="font" type="font/woff2" crossorigin />
         <link rel="preload" href="vendor/fonts/onest-latin.woff2?v=5.3.2" as="font" type="font/woff2" crossorigin />
         <link rel="stylesheet" href="vendor/fonts.css?v=20261221p1" />
-        <link rel="stylesheet" href="m/style.css?v=542b0b9369" />
-        <link rel="stylesheet" href="m/requests.css?v=48f8d2578b" />
-        <link rel="stylesheet" href="m/home.css?v=e1114b53c2" />
+        <link rel="stylesheet" href="m/style.css?v=9b1343e5de" />
+        <link rel="stylesheet" href="m/requests.css?v=cd32dd2b50" />
+        <link rel="stylesheet" href="m/home.css?v=cc9f0acd1e" />
         <link rel="stylesheet" href="vendor/boxicons/css/boxicons.min.css?v=2.1.4" />
-            <link rel="stylesheet" href="m/theme.css?v=44ad153c04" />
-        <link rel="stylesheet" href="m/agents.css?v=ef2a8c764b" />
-        <link rel="stylesheet" href="m/rop.css?v=2b2e594ef1" />
-        <link rel="stylesheet" href="m/fura-core.css?v=3598226880" />
+            <link rel="stylesheet" href="m/theme.css?v=c60c327a4f" />
+        <link rel="stylesheet" href="m/agents.css?v=519a253195" />
+        <link rel="stylesheet" href="m/rop.css?v=349bb20625" />
+        <link rel="stylesheet" href="m/fura-core.css?v=aa89e74bbd" />
         <link rel="stylesheet" href="m/solar-icons.css?v=002a8b7b43" />
-        <link rel="stylesheet" href="m/rounded.css?v=2462e3f752" />
-        <link rel="stylesheet" href="m/polish.css?v=ce2a6848ba" />
-        <link rel="stylesheet" href="m/ds.css?v=996017aaa3" />
+        <link rel="stylesheet" href="m/rounded.css?v=dac9d55010" />
+        <link rel="stylesheet" href="m/polish.css?v=3d33197b85" />
+        <link rel="stylesheet" href="m/ds.css?v=1d78b5005d" />
+        <link rel="stylesheet" href="m/enterprise.css?v=b52a2f1c9f" />
 </head>
     <body>
         <aside class="sidebar">
@@ -77,14 +78,16 @@
                         <div class="home-date" id="homeDate"></div>
                     </div>
                 </div>
+                <div class="home-tools"><span id="homeUpdated" class="home-updated"></span>
+                <button type="button" class="btn btn-secondary" id="homeSetup" aria-expanded="false" title="Які блоки показувати і в якому порядку"><i class="bx bx-slider-alt"></i> Налаштувати</button></div>
                 <button class="btn btn-secondary" onclick="logout()" title="Вийти">
                     <i class="bx bx-log-out"></i> Вийти
                 </button>
             </header>
 
             <div class="home-scroll">
-                <section class="fw-daily-panel" aria-label="Активність сьогодні">
-                    <div class="fw-panel-header"><h2>Активність сьогодні</h2><a href="requests.html">Усі запити ↗</a></div>
+                <section class="fw-daily-panel" aria-label="Запити зараз">
+                    <div class="fw-panel-header"><h2>Запити зараз</h2><a href="requests.html">Усі запити ↗</a></div>
                     <div class="fw-metrics" id="fwDaily" aria-live="polite"><span class="fw-muted">Завантаження…</span></div>
                 </section>
                 <div class="fw-dashboard">
@@ -113,7 +116,7 @@
                         </section>
                         <section class="fw-panel" id="fwMarginPanel" hidden>
                             <div class="fw-panel-header"><h2>Прибуток · BAF</h2><a href="reports.html">Підсумки ↗</a></div>
-                            <div id="fwMargin" class="fw-big">—</div><p class="fw-muted">Доставлені угоди цього місяця з доступним фактичним прибутком (до 1000 записів)</p>
+                            <div id="fwMargin" class="fw-big">—</div><p class="fw-muted">Доставлені угоди цього місяця з фактичним прибутком</p>
                         </section>
                         <section class="fw-panel" id="fwQueuePanel" hidden>
                             <div class="fw-panel-header"><h2>Черга на кордоні</h2><a href="echerha.html">Черга ↗</a></div>
@@ -208,11 +211,11 @@
 
         <script src="vendor/supabase.js?v=2.121.0"></script>
         <script src="m/rules.js?v=9d7489f346"></script>
-        <script src="m/home.js?v=5d168937fb"></script>
+        <script src="m/home.js?v=fecd9a3172"></script>
         <script src="m/rop-tasks.js?v=c442f6173d"></script>
-        <script src="m/shell.js?v=870d27557e"></script>
-        <script src="m/notify.js?v=1ee5fc13a0"></script>
-        <script src="m/lock.js?v=b6f53a01e9"></script>
+        <script src="m/shell.js?v=9ef2adbe14"></script>
+        <script src="m/notify.js?v=54587d90c2"></script>
+        <script src="m/lock.js?v=41e91eabc9"></script>
             <script src="m/gd-logo.js?v=23dd63f404"></script>
     </body>
 </html>

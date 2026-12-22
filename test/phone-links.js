@@ -218,7 +218,7 @@
     const css = document.createElement("style");
     css.textContent = `
     .fm-group { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; vertical-align: middle; white-space: nowrap; }
-    .fm-ico { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 7px; background: #eef0f3; color: #8a919c; font-size: 14px; text-decoration: none !important; transition: background .15s, color .15s, transform .1s; }
+    .fm-ico { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 5px; background: #eef0f3; color: #8a919c; font-size: 14px; text-decoration: none !important; transition: background .15s, color .15s, transform .1s; }
     .fm-ico:hover { color: #fff; transform: translateY(-1px); }
     .fm-ico.fm-tel:hover { background: #2563eb; }
     .fm-ico.fm-viber:hover { background: #7360f2; }
@@ -226,17 +226,17 @@
     .fm-ico.fm-tg:hover { background: #229ed9; }
     .fm-num { cursor: pointer; border-bottom: 1px dashed #c9ccd3; }
     .fm-num:hover { color: #7c5a12; border-bottom-color: #d9a944; }
-    .fm-pop { position: fixed; z-index: 2147483300; min-width: 200px; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 16px 40px rgba(15, 23, 42, .22); padding: 6px; display: flex; flex-direction: column; font-size: 13.5px; }
+    .fm-pop { position: fixed; z-index: 2147483300; min-width: 200px; background: #fff; border: 1px solid #e5e7eb; border-radius: 6px; box-shadow: 0 16px 40px rgba(15, 23, 42, .22); padding: 6px; display: flex; flex-direction: column; font-size: 13.5px; }
     .fm-pop-num { padding: 6px 10px 8px; font-weight: 700; color: #1f2937; border-bottom: 1px solid #f1f1f1; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
-    .fm-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: #1f2937 !important; text-decoration: none !important; border: 0; background: none; font: inherit; cursor: pointer; text-align: left; }
+    .fm-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 5px; color: #1f2937 !important; text-decoration: none !important; border: 0; background: none; font: inherit; cursor: pointer; text-align: left; }
     .fm-row i { font-size: 18px; width: 20px; text-align: center; }
     .fm-row:hover { background: #f6f7f9; }
-    .fv-hint { position: fixed; z-index: 2147483400; right: 18px; bottom: 18px; width: 330px; max-width: calc(100vw - 24px); background: #fff; border: 2px solid #7360f2; border-radius: 14px; box-shadow: 0 18px 44px rgba(15, 23, 42, .25); padding: 12px 14px; font-size: 13.5px; color: #1f2937; animation: fvIn .2s ease-out; }
+    .fv-hint { position: fixed; z-index: 2147483400; right: 18px; bottom: 18px; width: 330px; max-width: calc(100vw - 24px); background: #fff; border: 2px solid #7360f2; border-radius: 8px; box-shadow: 0 18px 44px rgba(15, 23, 42, .25); padding: 12px 14px; font-size: 13.5px; color: #1f2937; animation: fvIn .2s ease-out; }
     .fv-t { font-weight: 800; font-size: 14px; margin-bottom: 6px; padding-right: 20px; }
     .fv-hint ol { margin: 0 0 10px; padding-left: 20px; line-height: 1.6; }
     .fv-x { position: absolute; top: 8px; right: 8px; border: 0; background: none; font-size: 16px; color: #9ca3af; cursor: pointer; }
     .fv-b { display: flex; gap: 8px; flex-wrap: wrap; }
-    .fv-again, .fv-open { border: 1px solid #ddd6fe; background: #f5f3ff; color: #5b21b6 !important; border-radius: 9px; padding: 6px 10px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; text-decoration: none !important; }
+    .fv-again, .fv-open { border: 1px solid #ddd6fe; background: #f5f3ff; color: #5b21b6 !important; border-radius: 6px; padding: 6px 10px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; text-decoration: none !important; }
     @media (max-width: 760px) { .fv-hint { left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); width: auto; } }
     @keyframes fvIn { from { transform: translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
     .fm-row.fm-tel i { color: #2563eb; } .fm-row.fm-viber i { color: #7360f2; } .fm-row.fm-wa i { color: #25d366; } .fm-row.fm-tg i { color: #229ed9; } .fm-row.fm-copy i { color: #6b7280; }

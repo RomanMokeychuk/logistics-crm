@@ -64,7 +64,7 @@
     overflow-y: auto;
     background: #fff;
     border: 1px solid #e2e8f0;
-    border-radius: 14px;
+    border-radius: 8px;
 }
 .trips-empty,
 .trip-detail-empty {
@@ -87,7 +87,7 @@
     text-align: left;
     background: #fff;
     border: 1px solid #e2e8f0;
-    border-radius: 12px;
+    border-radius: 6px;
     padding: 12px 14px;
     cursor: pointer;
     font-family: inherit;
@@ -199,7 +199,7 @@
 
 .td-map {
     height: 380px;
-    border-radius: 12px;
+    border-radius: 6px;
     overflow: hidden;
     border: 1px solid #e2e8f0;
     background: #eef2f6;
@@ -212,7 +212,7 @@
     transform: translate(-50%, -50%);
     background: #fff;
     border: 1px solid #e2e8f0;
-    border-radius: 10px;
+    border-radius: 6px;
     padding: 10px 14px;
     font-size: 14px;
     color: #334155;
@@ -250,7 +250,7 @@
 }
 
 .td-alert {
-    border-radius: 10px;
+    border-radius: 6px;
     padding: 10px 14px;
     font-size: 14px;
 }
@@ -336,7 +336,7 @@
     display: block;
     width: 120px;
     height: 90px;
-    border-radius: 8px;
+    border-radius: 5px;
     overflow: hidden;
     border: 1px solid #e2e8f0;
     background: #f8fafc;
@@ -407,7 +407,7 @@
     letter-spacing: 8px;
     text-align: center;
     padding: 12px;
-    border-radius: 12px;
+    border-radius: 6px;
     background: #eff6ff;
     color: #1e3a8a;
     margin-bottom: 12px;
@@ -418,7 +418,7 @@
     font-family: inherit;
     font-size: 14px;
     border: 1px solid #cbd5e1;
-    border-radius: 8px;
+    border-radius: 5px;
     padding: 10px;
     resize: vertical;
 }

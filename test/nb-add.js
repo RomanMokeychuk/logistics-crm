@@ -29,15 +29,15 @@
         st.id = "nbaCss";
         st.textContent = `
         .nba-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:10050;display:flex;align-items:flex-start;justify-content:center;padding:60px 12px;overflow:auto}
-        .nba{width:min(640px,100%);background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.25);padding:18px;display:flex;flex-direction:column;gap:12px;color:#0f172a}
+        .nba{width:min(640px,100%);background:#fff;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.25);padding:18px;display:flex;flex-direction:column;gap:12px;color:#0f172a}
         .nba-h{display:flex;align-items:center;justify-content:space-between;gap:10px}.nba-h h3{margin:0;font-size:17px}
-        .nba-x{border:0;background:transparent;font-size:22px;cursor:pointer;width:36px;height:36px;border-radius:8px}.nba-x:hover{background:#f1f5f9}
-        .nba input{font:inherit;padding:10px 12px;border:1px solid #d6dbe3;border-radius:10px}
+        .nba-x{border:0;background:transparent;font-size:22px;cursor:pointer;width:36px;height:36px;border-radius:5px}.nba-x:hover{background:#f1f5f9}
+        .nba input{font:inherit;padding:10px 12px;border:1px solid #d6dbe3;border-radius:6px}
         .nba-list{display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow:auto}
-        .nba-item{display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid #e5e7eb;background:#fff;border-radius:10px;padding:10px 12px;cursor:pointer;font:inherit}
+        .nba-item{display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid #e5e7eb;background:#fff;border-radius:6px;padding:10px 12px;cursor:pointer;font:inherit}
         .nba-item:hover{border-color:#c9a23a;background:#fffaf0}.nba-item[disabled]{opacity:.55;cursor:default}
         .nba-item.has{background:#f8fafc;border-style:dashed}
-        .nba-note{display:grid;grid-template-columns:1fr 150px;gap:8px}.nba-note textarea{font:inherit;padding:10px 12px;border:1px solid #d6dbe3;border-radius:10px;resize:vertical;min-height:58px}
+        .nba-note{display:grid;grid-template-columns:1fr 150px;gap:8px}.nba-note textarea{font:inherit;padding:10px 12px;border:1px solid #d6dbe3;border-radius:6px;resize:vertical;min-height:58px}
         .nba-note label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#475569}
         @media(max-width:560px){.nba-note{grid-template-columns:1fr}}
         .nba-item b{font-size:14px}.nba-sub{font-size:12.5px;color:#64748b}
@@ -45,7 +45,7 @@
         .nba-ck{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border:2px solid #cbd5e1;border-radius:5px;margin-right:8px;font-size:12px;color:#fff;vertical-align:-3px}
         .nba-item.on{border-color:#15803d;background:#f0fdf4}.nba-item.on .nba-ck{background:#15803d;border-color:#15803d}
         .nba-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-        .nba-go{border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:700;background:linear-gradient(180deg,#f0cd78,#c9973a);color:#2b2105;cursor:pointer}.nba-go[disabled]{opacity:.5;cursor:default}
+        .nba-go{border:0;border-radius:6px;padding:10px 16px;font:inherit;font-weight:700;background:linear-gradient(180deg,#f0cd78,#c9973a);color:#2b2105;cursor:pointer}.nba-go[disabled]{opacity:.5;cursor:default}
         .nba-msg{font-size:13px;color:#64748b}.nba-ok{color:#15803d;font-weight:600}`;
         document.head.appendChild(st);
     }

@@ -15,7 +15,7 @@
 
     const css = document.createElement("style");
     css.textContent = `
-        .regc { margin: 12px 0; border: 1px solid #c7d7fe; background: #f5f8ff; border-radius: 12px; padding: 12px 14px; }
+        .regc { margin: 12px 0; border: 1px solid #c7d7fe; background: #f5f8ff; border-radius: 6px; padding: 12px 14px; }
         .regc-title { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-weight: 700; color: #1e3a8a; margin-bottom: 8px; }
         .regc-title small { font-weight: 500; color: #64748b; }
         .regc-row { border-top: 1px dashed #c7d7fe; padding: 8px 0; display: grid; gap: 4px; font-size: 14px; }
@@ -26,7 +26,7 @@
         .regc-muted { color: #64748b; font-size: 12px; }
         .regc-chip { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 7px; background: #e0e7ff; color: #3730a3; }
         .regc-chip.warn { background: #fff7ed; color: #9a3412; }
-        .regc-btn { border: 1px solid #93c5fd; background: #fff; color: #1d5bd8; border-radius: 8px; padding: 3px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+        .regc-btn { border: 1px solid #93c5fd; background: #fff; color: #1d5bd8; border-radius: 5px; padding: 3px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
         .regc-btn:hover { background: #eff6ff; }`;
     document.head.appendChild(css);
 

@@ -24,11 +24,13 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
         try {
             const u = new URL(value, root);
             u.searchParams.delete("_b"); // службова позначка версії (див. withBuild) — не частина адреси розділу
+            const filter = u.searchParams.get("f"); // перехід з показника: той самий розділ, лише з фільтром (не нова вкладка)
+            u.searchParams.delete("f");
             if (u.origin !== root.origin || !u.pathname.startsWith(root.pathname)) return null;
             const page = u.pathname.slice(root.pathname.length);
             if (!/^[a-z][a-z0-9-]*\.html$/.test(page) || !allowed.has(page)) return null;
             // A query/hash is an explicit record navigation, not a reload of an existing section.
-            return { page, key: page + u.search + u.hash, url: u.href, detail: !!(u.search || u.hash) };
+            return { page, key: page + u.search + u.hash, url: u.href, detail: !!(u.search || u.hash), filter };
         } catch (_) { return null; }
     }
     // «Ринок»: Черга, Радар і Ларді — одна вкладка вгорі; усередині кожна сторінка живе окремо (свій стан)
@@ -85,7 +87,12 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
             }
             const def = allowed.get(t.page), label = g ? GROUPS[g].label + " · " + def.title : def.title + (t.detail ? " · запис" : "");
             const box = document.createElement("div");
-            box.className = "fw-worktab" + (key === active ? " is-current" : "");
+            const pinned = isPinned(t.page) && !t.detail;
+            const dirty = g ? groupKeys(g).some(k => tabs.get(k)?.edited) : t.edited;
+            box.className = "fw-worktab" + (key === active ? " is-current" : "") + (pinned ? " is-pinned" : "") + (dirty ? " is-dirty" : "");
+            if (dirty) box.title = "Можуть бути незбережені зміни";
+            box.addEventListener("contextmenu", e => { e.preventDefault(); tabMenu(key, g, e.clientX, e.clientY); });
+            box.addEventListener("auxclick", e => { if (e.button === 1) { e.preventDefault(); g ? closeGroup(g) : closeTab(key); } });
             if (g) box.dataset.group = g;
             const a = document.createElement("a");
             a.className = "fw-worktab-link";
@@ -103,7 +110,15 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
             x.title = "Закрити: " + label; x.setAttribute("aria-label", x.title);
             x.disabled = key === "home.html" && tabs.size === 1;
             x.addEventListener("click", () => g ? closeGroup(g) : closeTab(key));
+            box._k = { key, g, label, icon: def.icon };
             box.append(a, x); nav.append(box);
+        }
+        if (tabs.size > 4) {
+            const more = document.createElement("button");
+            more.type = "button"; more.className = "fw-tabs-more"; more.title = "Усі відкриті вкладки"; more.setAttribute("aria-label", more.title);
+            more.innerHTML = `<i class="bx bx-chevron-down"></i><span>${nav.querySelectorAll(".fw-worktab").length}</span>`;
+            more.addEventListener("click", e => { e.stopPropagation(); const r = more.getBoundingClientRect(); listMenu(r.right, r.bottom + 4); });
+            nav.append(more);
         }
         nav.scrollLeft = scroll;
         const item = nav.querySelector(".is-current");
@@ -116,7 +131,91 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
         if (back) back.disabled = cursor <= 0;
         if (fwd) fwd.disabled = cursor >= trail.length - 1;
     }
-    const TAB_SOFT_LIMIT = 12;
+    // Закріплені вкладки: стоять першими, без ✕, відкриваються самі при вході
+    const PIN_KEY = () => "fura_test_pins:" + owner;
+    const pins = () => { try { const v = JSON.parse(localStorage.getItem(PIN_KEY()) || "[]"); return Array.isArray(v) ? v.filter(p => allowed.has(p)) : []; } catch (_) { return []; } };
+    const isPinned = page => pins().includes(page);
+    function setPin(page, on) {
+        const v = pins().filter(p => p !== page);
+        if (on) v.push(page);
+        try { localStorage.setItem(PIN_KEY(), JSON.stringify(v)); } catch (_) {}
+        sortPins(); paint(); persist();
+    }
+    function sortPins() {
+        const v = pins(), rank = t => (!t.detail && v.includes(t.page) ? v.indexOf(t.page) : 999);
+        const list = [...tabs.entries()].map((e, i) => [e, i]).sort((a, b) => rank(a[0][1]) - rank(b[0][1]) || a[1] - b[1]).map(x => x[0]);
+        tabs.clear(); list.forEach(([k, t]) => tabs.set(k, t));
+    }
+    const closed = []; // нещодавно закриті — щоб повернути
+    let menuEl = null;
+    function hideMenu() { menuEl?.remove(); menuEl = null; }
+    function showMenu(items, x, y, right) {
+        hideMenu();
+        const m = menuEl = document.createElement("div");
+        m.className = "fw-tab-menu"; m.setAttribute("role", "menu");
+        items.filter(Boolean).forEach(it => {
+            if (it === "-") return m.append(document.createElement("hr"));
+            const b = document.createElement("button");
+            b.type = "button"; b.setAttribute("role", "menuitem"); b.disabled = !!it.off;
+            if (it.cur) b.classList.add("is-current");
+            const i = document.createElement("i"); i.className = it.icon || "bx"; const s = document.createElement("span"); s.textContent = it.text;
+            b.append(i, s);
+            b.addEventListener("click", () => { hideMenu(); it.run(); });
+            m.append(b);
+        });
+        document.body.append(m);
+        const w = m.offsetWidth, h = m.offsetHeight;
+        m.style.left = Math.max(8, Math.min(right ? x - w : x, innerWidth - w - 8)) + "px";
+        m.style.top = Math.max(8, Math.min(y, innerHeight - h - 8)) + "px";
+        m.querySelector("button:not(:disabled)")?.focus();
+    }
+    document.addEventListener("mousedown", e => { if (menuEl && !menuEl.contains(e.target)) hideMenu(); });
+    document.addEventListener("keydown", e => {
+        if (!menuEl) return;
+        if (e.key === "Escape") return hideMenu();
+        if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+        e.preventDefault();
+        const l = [...menuEl.querySelectorAll("button:not(:disabled)")], n = l.indexOf(document.activeElement);
+        l[(n + (e.key === "ArrowDown" ? 1 : -1) + l.length) % l.length]?.focus();
+    });
+    window.addEventListener("blur", () => setTimeout(() => { if (document.activeElement?.tagName === "IFRAME") hideMenu(); }, 0));
+    window.addEventListener("resize", hideMenu);
+    function reloadTab(key) {
+        const t = tabs.get(key);
+        if (!t || locked || ended) return;
+        if (t.edited && !confirm("У вкладці могли залишитися незбережені зміни. Оновити її?")) return;
+        t.frame?.remove(); t.frame = null; t.ready = false; t.edited = false;
+        if (key === active) activate(key, false); else paint();
+    }
+    // видимі вкладки по порядку: [ключ, група]
+    const shownTabs = () => [...nav.querySelectorAll(".fw-worktab")].map(b => b._k);
+    function closeMany(list) {
+        list = list.filter(({ key }) => { const t = tabs.get(key); return t && !(isPinned(t.page) && !t.detail); });
+        const keys = list.flatMap(({ key, g }) => g ? groupKeys(g) : [key]);
+        const dirty = keys.filter(k => tabs.get(k)?.edited).length;
+        if (dirty && !confirm(`Незбережені зміни можуть бути у вкладках: ${dirty}. Закрити їх?`)) return;
+        keys.forEach(k => { const t = tabs.get(k); if (t) t.edited = false; });
+        keys.sort((a, b) => (a === active) - (b === active)).forEach(k => closeTab(k));
+    }
+    function reopen() { const r = closed.pop(); if (r) openUrl(r); }
+    function tabMenu(key, g, x, y) {
+        const t = tabs.get(key); if (!t || locked || ended) return;
+        const all = shownTabs(), i = all.findIndex(v => v.key === key), pin = isPinned(t.page) && !t.detail;
+        showMenu([
+            { text: "Оновити вкладку", icon: "bx bx-refresh", run: () => reloadTab(key) },
+            t.detail ? null : { text: pin ? "Відкріпити" : "Закріпити", icon: "bx bx-pin", run: () => setPin(t.page, !pin) },
+            "-",
+            { text: "Закрити", icon: "bx bx-x", run: () => g ? closeGroup(g) : closeTab(key), off: key === "home.html" && tabs.size === 1 },
+            { text: "Закрити інші", icon: "bx", run: () => { activate(key); closeMany(all.filter(v => v.key !== key)); }, off: all.length < 2 },
+            { text: "Закрити праворуч", icon: "bx", run: () => closeMany(all.slice(i + 1)), off: i >= all.length - 1 },
+            "-",
+            { text: "Відновити закриту вкладку", icon: "bx bx-undo", run: reopen, off: !closed.length },
+        ], x, y);
+    }
+    function listMenu(x, y) {
+        showMenu([...shownTabs().map(({ key, label, icon }) => ({ text: label, icon, cur: key === active, run: () => activate(key) })),
+            "-", { text: "Відновити закриту вкладку", icon: "bx bx-undo", run: reopen, off: !closed.length }], x, y, true);
+    }
     function syncFrames() {
         stage.inert = locked || ended;
         stage.classList.toggle("fw-live-locked", locked || ended);
@@ -196,9 +295,9 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
         document.body.classList.remove("fura-menu-open");
         return true;
     }
-    // Не більше TAB_MAX вкладок: нова вкладка тихо закриває ту, якою найдовше не користувались
-    // (не активну, не «Мої справи» і не ту, де могли лишитися незбережені зміни). Так назви не стискаються до «М… З…».
-    const TAB_MAX = 7;
+    // Вкладки самі не закриваються. Коли їх багато — звужуються, повний список під кнопкою ⌄;
+    // у пам'яті лишаються тільки LIVE_MAX останніх (див. sleepOld). Після TAB_HINT радимо закрити зайві.
+    const TAB_HINT = 12;
     // Завантаження вкладки: замість крутилки — «скелет» сторінки (сірі рядки, що мерехтять),
     // поки сторінка не намалює свої дані. Перший — уже в workspace.html (видно одразу при оновленні).
     const SK_TPL = document.getElementById("fwSkeleton")?.outerHTML || "";
@@ -240,16 +339,8 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
     }
     function add(r) {
         if (tabs.has(r.key)) return true;
-        while (tabs.size >= TAB_MAX) {
-            const old = [...tabs.values()]
-                .filter(t => t.key !== active && t.key !== "home.html" && !t.edited)
-                .sort((a, b) => (a.used || 0) - (b.used || 0))[0];
-            if (!old) break;
-            old.frame?.remove(); tabs.delete(old.key);
-            trail = trail.filter(v => v !== old.key); cursor = trail.lastIndexOf(active);
-        }
         tabs.set(r.key, { ...r, frame: null, ready: false, edited: false, crumbs: null, used: Date.now() });
-        if (tabs.size > TAB_MAX) tabsHint(tabs.size);
+        if (configured && active && tabs.size > TAB_HINT) tabsHint(tabs.size);
         return true;
     }
     // М'яке попередження: вкладок не обмежуємо, лише радимо закрити зайві (кожна — окрема сторінка в пам'яті).
@@ -257,7 +348,7 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
         let el = document.getElementById("fwTabsHint");
         if (!el) {
             el = document.createElement("div"); el.id = "fwTabsHint"; el.setAttribute("role", "status");
-            el.style.cssText = "position:fixed;right:18px;bottom:64px;z-index:2500;max-width:340px;padding:12px 14px;border-radius:10px;background:#17212b;color:#fff;font:500 13px/1.4 Inter,system-ui,sans-serif;box-shadow:0 8px 24px rgba(15,23,42,.25);border-left:3px solid #c9973a";
+            el.style.cssText = "position:fixed;right:18px;bottom:64px;z-index:2500;max-width:340px;padding:12px 14px;border-radius:6px;background:#17212b;color:#fff;font:500 13px/1.4 Inter,system-ui,sans-serif;box-shadow:0 8px 24px rgba(15,23,42,.25);border-left:3px solid #c9973a";
             document.body.append(el);
         }
         el.textContent = `Відкрито ${n} вкладок. Закрийте непотрібні — так FURA працюватиме швидше.`;
@@ -267,6 +358,11 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
         if (!configured || locked || ended) return false;
         const r = route(value);
         if (!r) return false;
+        if (r.filter && r.page === "requests.html") { // показник → відповідний фільтр у «Запитах»
+            const w = tabs.get(r.key)?.ready ? tabs.get(r.key).frame?.contentWindow : null;
+            if (w?.furaSetReqFilter) w.furaSetReqFilter(r.filter);
+            else try { sessionStorage.setItem("fura_test_reqf", r.filter); } catch (_) {}
+        }
         if (add(r)) activate(r.key);
         return true; // handled without full-document navigation
     }
@@ -276,6 +372,7 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
         if (t.edited && !confirm("У вкладці могли залишитися незбережені зміни. Закрити її?")) return;
         const keys = [...tabs.keys()], index = keys.indexOf(key), wasActive = active === key;
         t.frame?.remove(); tabs.delete(key);
+        closed.push(t.url); if (closed.length > 15) closed.shift();
         trail = trail.filter(v => v !== key); cursor = trail.lastIndexOf(active);
         if (!tabs.size) add(route("home.html"));
         if (wasActive) {
@@ -305,8 +402,9 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
         const initial = (requested && route(requested)) || route("home.html");
         if (!initial) { notice("Немає доступних розділів."); return; }
         // Restored entries open lazily. Never preload all sections.
+        if (initial.filter) try { sessionStorage.setItem("fura_test_reqf", initial.filter); } catch (_) {}
+        for (const page of [...pins(), ...stored()]) add(route(page)); // порядок вкладок — як був
         add(initial);
-        for (const page of stored()) if (page !== initial.key) add(route(page));
         activate(initial.key);
     }
     function configure(userId, department, menu) {
@@ -365,8 +463,8 @@ const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth
         t.crumbs = parts;
         if (t.key === active && !locked) window.furaSetCrumbs?.(parts);
     }
-    function childEdited(win) { const t = frameTab(win); if (t) t.edited = true; }
-    function childClean(win) { const t = frameTab(win); if (t) t.edited = false; } // вікно з вводом закрили (зберегли чи скасували)
+    function childEdited(win) { const t = frameTab(win); if (t && !t.edited) { t.edited = true; paint(); } }
+    function childClean(win) { const t = frameTab(win); if (t && t.edited) { t.edited = false; paint(); } } // вікно з вводом закрили (зберегли чи скасували)
     function relay(name, args) {
         for (const t of tabs.values()) {
             try { if (t.frame && t.ready) t.frame.contentWindow[name]?.(...args); } catch (_) {}

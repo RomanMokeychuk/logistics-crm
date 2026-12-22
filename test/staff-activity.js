@@ -21,10 +21,10 @@
     .sa-act-btn { display: inline-flex; align-items: center; gap: 6px; }
     .sa-act-ov[hidden] { display: none !important; }
     .sa-act-ov { position: fixed; inset: 0; z-index: 9000; background: rgba(15, 23, 42, .45); display: flex; align-items: flex-start; justify-content: center; padding: 5vh 16px; overflow: auto; }
-    .sa-act { width: min(980px, 100%); background: #fff; border-radius: 18px; box-shadow: 0 24px 60px rgba(15, 23, 42, .3); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; }
+    .sa-act { width: min(980px, 100%); background: #fff; border-radius: 8px; box-shadow: 0 24px 60px rgba(15, 23, 42, .3); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; }
     .sa-act-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .sa-act-h h2 { margin: 0; font-size: 19px; flex: 1; }
-    .sa-act-x { border: 0; background: #f3f4f6; width: 34px; height: 34px; border-radius: 10px; font-size: 18px; cursor: pointer; }
+    .sa-act-x { border: 0; background: #f3f4f6; width: 34px; height: 34px; border-radius: 6px; font-size: 18px; cursor: pointer; }
     .sa-act-per { display: flex; gap: 6px; flex-wrap: wrap; }
     .sa-act-per button, .sa-act-f button { border: 1px solid #e5e7eb; background: #fff; border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
     .sa-act-per button.on, .sa-act-f button.on { background: #fdf3d8; border-color: #d9a944; font-weight: 700; }
@@ -32,13 +32,13 @@
     .sa-act-tbl th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: #9ca3af; padding: 6px 10px; border-bottom: 1px solid #f1ede3; }
     .sa-act-tbl td { padding: 8px 10px; border-bottom: 1px solid #f6f3ec; }
     .sa-act-tbl td.n { text-align: center; width: 120px; }
-    .sa-act-tbl td.n button { min-width: 44px; border: 1px solid transparent; background: #f8fafc; border-radius: 8px; padding: 4px 10px; font: inherit; font-weight: 700; cursor: pointer; }
+    .sa-act-tbl td.n button { min-width: 44px; border: 1px solid transparent; background: #f8fafc; border-radius: 5px; padding: 4px 10px; font: inherit; font-weight: 700; cursor: pointer; }
     .sa-act-tbl td.n button:hover { border-color: #d9a944; background: #fffaeb; }
     .sa-act-tbl td.n button.on { background: #fdf3d8; border-color: #d9a944; }
     .sa-act-tbl td.n .z { color: #d1d5db; }
     .sa-act-tbl tr.me td:first-child { font-weight: 700; }
     .sa-act-sub { font-weight: 700; font-size: 15px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-    .sa-act-list { display: flex; flex-direction: column; border: 1px solid #f1ede3; border-radius: 12px; max-height: 46vh; overflow: auto; }
+    .sa-act-list { display: flex; flex-direction: column; border: 1px solid #f1ede3; border-radius: 6px; max-height: 46vh; overflow: auto; }
     .sa-act-it { display: grid; grid-template-columns: 1fr 120px 120px 130px; gap: 10px; align-items: center; padding: 8px 12px; border-bottom: 1px solid #f6f3ec; font-size: 13px; }
     .sa-act-it:last-child { border-bottom: 0; }
     .sa-act-it a { color: #8a5f12; font-weight: 700; text-decoration: none; }

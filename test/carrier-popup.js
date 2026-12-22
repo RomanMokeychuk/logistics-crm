@@ -32,10 +32,10 @@
             .fura-cpop-dim { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.45); }
             .fura-cpop iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }
             .fura-cpop-spin { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-                background: #fff; border-radius: 12px; padding: 14px 20px; font: 600 14px/1.3 inherit;
+                background: #fff; border-radius: 6px; padding: 14px 20px; font: 600 14px/1.3 inherit;
                 color: #13203f; box-shadow: 0 10px 30px rgba(0,0,0,.2); }
             .fura-cpop-toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 2147483001;
-                background: #13203f; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px;
+                background: #13203f; color: #fff; padding: 10px 16px; border-radius: 6px; font-size: 14px;
                 box-shadow: 0 10px 30px rgba(0,0,0,.25); max-width: calc(100% - 32px); }
             a[data-carrier-card], a[data-carrier-code], a[data-carrier-name] { cursor: pointer; }
             .fura-clink { color: inherit; text-decoration: none; border-bottom: 1px dashed currentColor; }

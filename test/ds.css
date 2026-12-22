@@ -3,11 +3,11 @@
  * Один розмір кнопок, полів, вкладок, міток і заголовків таблиць       *
  * у всіх розділах. Підключається після основних стилів.               *
  *  Розміри:  кнопка/поле 40 px · мала кнопка 32 px · вкладка-мітка 32 px
- *  Кути:     кнопка/поле 12 px · вкладка, мітка — «пігулка»
+ *  Кути:     кнопка/поле 6 px · мітка 5 px · картка/вікно 8 px
  *  Текст:    кнопка/поле 14 px (600) · вкладка 13 px · мітка 12 px · шапка таблиці 11.5 px
  * =================================================================== */
 :root {
-    --ds-h: 40px; --ds-h-sm: 32px; --ds-r: 12px; --ds-r-sm: 10px;
+    --ds-h: 40px; --ds-h-sm: 32px; --ds-r: 6px; --ds-r-sm: 6px;
     --ds-fs: 14px; --ds-fs-sm: 13px; --ds-fs-xs: 12px;
 }
 
@@ -33,15 +33,15 @@
 
 /* --- Вкладки-мітки над таблицями (Усі · Мої · Нові…) — однакові «пігулки» --- */
 html:root:not(#_d1):not(#_d2) body :is(.fw-filter-tabs .fw-tab, .lead-tab, .nb-chip, .trip-chip, .rep-tabs > button, [data-fw-filter]) {
-    min-height: var(--ds-h-sm) !important; border-radius: 999px !important;
+    min-height: var(--ds-h-sm) !important; border-radius: 6px !important;
     font-size: var(--ds-fs-sm) !important; font-weight: 600 !important;
     align-items: center; gap: 6px; white-space: nowrap;
 }
 
 /* --- Мітки статусів — однакова висота й шрифт --- */
 html:root:not(#_d1):not(#_d2) body .status-badge {
-    align-items: center; height: 22px; padding: 0 10px !important;
-    border-radius: 999px !important; font-size: var(--ds-fs-xs) !important; font-weight: 600 !important;
+    align-items: center; height: 22px; padding: 0 8px !important;
+    border-radius: 5px !important; font-size: var(--ds-fs-xs) !important; font-weight: 600 !important;
     line-height: 20px !important; white-space: nowrap; border-width: 1px; border-style: solid; box-sizing: border-box;
 }
 
@@ -63,11 +63,9 @@ html.fura-compact:root:not(#_d1):not(#_d2) body .main-content table thead th { p
 html.fura-compact:root:not(#_d1):not(#_d2) body .main-content table tbody td .req-timer,
 html.fura-compact:root:not(#_d1):not(#_d2) body .main-content table tbody td .location-address { font-size: 11.5px !important; margin-top: 1px !important; }
 html.fura-compact:root:not(#_d1):not(#_d2) body .main-content table tbody td :is(.badge-country, .status-badge) { height: 20px; }
-html.fura-compact:root:not(#_d1):not(#_d2) body .main-content .fw-request-metrics .fw-stat { padding-top: 10px !important; padding-bottom: 10px !important; }
-html.fura-compact:root:not(#_d1):not(#_d2) body .main-content .fw-request-metrics strong { font-size: 22px !important; }
 
 /* кнопка-перемикач */
-.fura-compact-btn { width: 32px; height: 32px; border: 1px solid var(--n-line, #e5e1db); border-radius: 10px; background: var(--n-card, #fff);
+.fura-compact-btn { width: 32px; height: 32px; border: 1px solid var(--n-line, #e5e1db); border-radius: 6px; background: var(--n-card, #fff);
     display: inline-grid; place-items: center; cursor: pointer; color: inherit; padding: 0; flex: none; }
 .fura-compact-btn.on { background: #1b1714; color: #fff; border-color: #1b1714; }
 html[data-theme="dark"] .fura-compact-btn.on { background: #e8e2d8; color: #1b1714; }

@@ -27,9 +27,9 @@
         st.textContent = `
 .fura-online{margin-top:12px;padding:10px 6px 0;border-top:1px solid rgba(255,255,255,.08)}
 .fura-online-title{display:flex;align-items:center;gap:6px;color:#8392b4;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
-.fura-online-title b{background:rgba(46,204,113,.18);color:#2ecc71;border-radius:9px;padding:0 7px;font-size:11px}
+.fura-online-title b{background:rgba(46,204,113,.18);color:#2ecc71;border-radius:6px;padding:0 7px;font-size:11px}
 .fura-online-list{display:flex;flex-direction:column;gap:4px;max-height:210px;overflow-y:auto}
-.fura-online-title{width:100%;border:0;background:none;cursor:pointer;padding:4px 0;font-family:inherit;text-align:left;border-radius:8px}
+.fura-online-title{width:100%;border:0;background:none;cursor:pointer;padding:4px 0;font-family:inherit;text-align:left;border-radius:5px}
 .fura-online-title:hover{color:inherit}
 .fura-online-chev{margin-left:auto;font-size:16px;transition:transform .15s}
 .fura-online.open .fura-online-chev{transform:rotate(180deg)}

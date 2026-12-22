@@ -3,7 +3,7 @@
 .ch {
     margin: 16px 0 4px;
     border: 1px solid var(--f-line, #e4e8ef);
-    border-radius: 12px;
+    border-radius: 6px;
     overflow: hidden;
     background: #fff;
 }
@@ -51,7 +51,7 @@
 
 .ch-tile {
     background: #f7f8fb;
-    border-radius: 10px;
+    border-radius: 6px;
     padding: 10px 12px;
     display: flex;
     flex-direction: column;

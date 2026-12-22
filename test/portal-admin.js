@@ -15,25 +15,25 @@
 
     const css = document.createElement("style");
     css.textContent = `
-        .pa-box { margin: 12px 0; border: 1px solid #fed7aa; background: #fff7ed; border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+        .pa-box { margin: 12px 0; border: 1px solid #fed7aa; background: #fff7ed; border-radius: 6px; padding: 12px 14px; font-size: 14px; }
         .pa-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 700; color: #9a3412; margin-bottom: 8px; }
         .pa-chip { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 2px 8px; background: #ffedd5; color: #9a3412; }
         .pa-chip.ok { background: #dcfce7; color: #166534; }
         .pa-chip.wait { background: #fef3c7; color: #92400e; }
         .pa-chip.off { background: #f1f5f9; color: #64748b; }
         .pa-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
-        .pa-in { border: 1px solid #e5e7eb; border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 14px; background: #fff; min-width: 0; }
-        .pa-btn { border: 1px solid #f97316; background: #f97316; color: #fff; border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+        .pa-in { border: 1px solid #e5e7eb; border-radius: 5px; padding: 6px 8px; font: inherit; font-size: 14px; background: #fff; min-width: 0; }
+        .pa-btn { border: 1px solid #f97316; background: #f97316; color: #fff; border-radius: 5px; padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
         .pa-btn.ghost { background: #fff; color: #c2410c; }
         .pa-btn:disabled { opacity: .5; }
         .pa-muted { color: #64748b; font-size: 12px; }
         .pa-acc { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px dashed #fed7aa; }
         .pa-acc:first-child { border-top: 0; }
-        .pa-link { margin-top: 8px; background: #fff; border: 1px dashed #f97316; border-radius: 8px; padding: 8px; word-break: break-all; font-size: 12px; }
+        .pa-link { margin-top: 8px; background: #fff; border: 1px dashed #f97316; border-radius: 5px; padding: 8px; word-break: break-all; font-size: 12px; }
         .pa-side { margin-top: 18px; }
         .pa-msgs { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; margin: 6px 0; }
-        .pa-msg { align-self: flex-start; max-width: 90%; background: #fff; border: 1px solid #fed7aa; border-radius: 10px 10px 10px 3px; padding: 6px 10px; white-space: pre-wrap; word-break: break-word; }
-        .pa-msg.out { align-self: flex-end; background: #eff6ff; border-color: #bfdbfe; border-radius: 10px 10px 3px 10px; }
+        .pa-msg { align-self: flex-start; max-width: 90%; background: #fff; border: 1px solid #fed7aa; border-radius: 6px 6px 6px 3px; padding: 6px 10px; white-space: pre-wrap; word-break: break-word; }
+        .pa-msg.out { align-self: flex-end; background: #eff6ff; border-color: #bfdbfe; border-radius: 6px 6px 3px 6px; }
         textarea.pa-in { resize: vertical; }
         #paPending { margin: 0 0 14px; }
         .pa-reg .pa-title { flex-direction: column; align-items: flex-start; }

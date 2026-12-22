@@ -615,23 +615,23 @@
     css.textContent = `
     .le-ov{position:fixed;inset:0;z-index:2147483100;background:rgba(17,24,39,.45);display:flex;align-items:center;justify-content:center;padding:16px}
     .le-ov[hidden]{display:none}
-    .le-card{width:min(640px,100%);max-height:calc(100vh - 32px);overflow:auto;background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);padding:16px 18px;display:flex;flex-direction:column;gap:10px;color:#111827;font-size:14px}
+    .le-card{width:min(640px,100%);max-height:calc(100vh - 32px);overflow:auto;background:#fff;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.3);padding:16px 18px;display:flex;flex-direction:column;gap:10px;color:#111827;font-size:14px}
     .le-head{display:flex;justify-content:space-between;align-items:center}.le-head b{font-size:17px}
     .le-x{border:0;background:none;font-size:26px;color:#9ca3af;cursor:pointer;line-height:1}
     .le-sub,.le-note{font-size:12.5px;color:#6b7280}.le-sub a{color:#a8781f;font-weight:600}
-    .le-list{display:flex;flex-direction:column;border:1px solid #f1ead9;border-radius:12px;overflow:hidden}
+    .le-list{display:flex;flex-direction:column;border:1px solid #f1ead9;border-radius:6px;overflow:hidden}
     .le-row{display:grid;grid-template-columns:auto 150px 1fr;gap:10px;align-items:start;padding:9px 12px;cursor:pointer}
     .le-row+.le-row{border-top:1px solid #f5efe1}.le-row input{accent-color:#c9973a;margin-top:2px}
     .le-lbl{color:#6b7280;font-size:13px}.le-val{word-break:break-word;white-space:pre-line}.le-val s{color:#9ca3af}
     .le-acts{display:flex;align-items:center;gap:12px}
-    .le-go{border:0;border-radius:10px;height:40px;padding:0 18px;font:600 14px inherit;font-family:inherit;color:#2b1d06;background:linear-gradient(180deg,#f2d27f,#d9a944);cursor:pointer}
+    .le-go{border:0;border-radius:6px;height:40px;padding:0 18px;font:600 14px inherit;font-family:inherit;color:#2b1d06;background:linear-gradient(180deg,#f2d27f,#d9a944);cursor:pointer}
     .le-link{border:0;background:none;color:#a8781f;text-decoration:underline;cursor:pointer;font:inherit;font-size:13px}
-    .le-load,.le-ok{padding:18px 4px;color:#374151}.le-warn{margin:0 0 10px;padding:11px 13px;border-radius:10px;background:#fff8e8;border:1px solid #f1dca4;color:#6b4e12;font-size:13px;line-height:1.45}.le-err{padding:14px;border-radius:10px;background:#fff5f5;color:#b42318}
-    .le-dbg{font-size:11.5px;color:#9ca3af}.le-dbg pre{white-space:pre-wrap;max-height:200px;overflow:auto;background:#f8fafc;padding:8px;border-radius:8px}
-    .le-paste{width:100%;box-sizing:border-box;border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;font:13px/1.45 inherit;font-family:inherit;resize:vertical}
+    .le-load,.le-ok{padding:18px 4px;color:#374151}.le-warn{margin:0 0 10px;padding:11px 13px;border-radius:6px;background:#fff8e8;border:1px solid #f1dca4;color:#6b4e12;font-size:13px;line-height:1.45}.le-err{padding:14px;border-radius:6px;background:#fff5f5;color:#b42318}
+    .le-dbg{font-size:11.5px;color:#9ca3af}.le-dbg pre{white-space:pre-wrap;max-height:200px;overflow:auto;background:#f8fafc;padding:8px;border-radius:5px}
+    .le-paste{width:100%;box-sizing:border-box;border:1px solid #e5e7eb;border-radius:6px;padding:10px 12px;font:13px/1.45 inherit;font-family:inherit;resize:vertical}
     .le-paste:focus{outline:none;border-color:#d9a944;box-shadow:0 0 0 3px rgba(217,169,68,.18)}
     .le-res{display:flex;flex-direction:column;gap:10px}
-    .le-phones{font-size:13px;color:#374151;background:#f8fafc;border-radius:10px;padding:8px 10px}.le-have{color:#16a34a;font-weight:600;white-space:nowrap}
+    .le-phones{font-size:13px;color:#374151;background:#f8fafc;border-radius:6px;padding:8px 10px}.le-have{color:#16a34a;font-weight:600;white-space:nowrap}
     .le-drop{outline:3px dashed #d9a944;outline-offset:-6px}
     .le-shots{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:12.5px;color:#6b7280}.le-shotbtn{margin:0;cursor:pointer}
     @media (max-width:600px){.le-row{grid-template-columns:auto 1fr}.le-val{grid-column:2}}`;
