@@ -84,6 +84,16 @@
                             <input data-sig="phone" placeholder="+38 0__ ___ __ __ (Mobile/Telegram/WhatsApp/Viber)" />
                             <input data-sig="email" placeholder="mrs@grandarltd.com" />
                         </div>
+                        <div class="sa-sig-img">
+                            <label class="btn btn-secondary sa-sig-imgbtn"><i class="bx bx-image-add"></i> <span id="saSigImgLbl">Картинка підпису</span><input type="file" id="saSigImgFile" accept="image/png,image/jpeg,image/webp,application/pdf,.pdf" hidden /></label>
+                            <select id="saSigMode" class="sa-sig-mode" hidden aria-label="Як показувати підпис">
+                                <option value="both">Текст + картинка</option>
+                                <option value="img">Тільки картинка</option>
+                            </select>
+                            <label class="sa-sig-size" id="saSigSizeWrap" hidden>Розмір <input type="range" id="saSigImgW" min="80" max="500" step="10" /> <b id="saSigImgWv"></b></label>
+                            <button type="button" class="sa-sig-imgdel" id="saSigImgDel" hidden>прибрати картинку</button>
+                            <span class="sa-muted sa-sig-imghint" id="saSigImgHint">PNG, JPG або PDF — піде вбудованою в лист</span>
+                        </div>
                         <div class="sa-sig-prev" id="saSigPrev"></div>
                     </details>
                     <div class="sa-cmp-files">
@@ -251,7 +261,7 @@
 
         <script src="vendor/supabase.js?v=2.121.0"></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-        <script src="m/sales-agent.js?v=9d1c9262e6"></script>
+        <script src="m/sales-agent.js?v=6d0000e20a"></script>
         <script src="m/shell.js?v=1235ba8cc9"></script>
         <script src="m/notify.js?v=1ee5fc13a0"></script>
         <script src="m/lock.js?v=b6f53a01e9"></script>

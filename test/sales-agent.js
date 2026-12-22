@@ -928,8 +928,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 /* ---------------- Написати лист: кому завгодно, копія, прихована копія, вкладення ---------------- */
 (() => {
     const box = $("saCompose"), form = $("saComposeForm");
-    document.body.appendChild(box); // поза сторінкою — щоб вікно правильно рухалось по всьому екрану
     if (!box || !form) return;
+    document.body.appendChild(box); // поза сторінкою — щоб вікно правильно рухалось по всьому екрану
     let files = [];
     const DRAFT = "fura_compose_draft";
     /* ---- підпис, як в Outlook (зберігається в цьому браузері) ---- */
