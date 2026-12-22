@@ -8,7 +8,7 @@
     setTimeout(async () => {
         const c = client(); if (!c) return;
         const email = (await c.auth.getUser())?.data?.user?.email || "";
-        const { data: me } = await c.from("staff").select("roles, role").ilike("email", email).maybeSingle();
+        const me = (await window.furaStaffMe(email)).data[0];
         const roles = [...(Array.isArray(me?.roles) ? me.roles : []), me?.role || ""].join(",");
         if (/(^|,)(dev|admin)(,|$)/.test(roles)) btn.hidden = false;
     }, 1200);
@@ -17,7 +17,7 @@
         const since = new Date(Date.now() - 7 * 864e5).toISOString();
         const [{ data, error }, { data: staff }] = await Promise.all([
             c.from("client_errors").select("at, email, page, message, source").gte("at", since).order("at", { ascending: false }).limit(1000),
-            c.from("staff").select("email, full_name"),
+            window.furaStaff(),
         ]);
         const names = new Map((staff || []).map((s) => [String(s.email || "").toLowerCase(), s.full_name]));
         // групуємо однакові: сторінка + повідомлення

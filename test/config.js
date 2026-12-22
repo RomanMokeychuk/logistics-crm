@@ -160,6 +160,43 @@ window.furaCache = {
 // сторінка входу — новий вхід: старі збережені списки прибираємо
 if (/\/login\.html$/.test(location.pathname)) window.furaCache.clear();
 
+/* Етап 4 · Співробітники: один запит на все вікно FURA (усі вкладки-сторінки беруть звідси).
+ * Дані тримаються лише в пам'яті вікна (не в сховищі браузера), оновлюються раз на 5 хв або після змін на сторінці «Співробітники». */
+(function () {
+    const TTL = 5 * 60 * 1000;
+    function hub() {
+        try { if (window.top !== window && window.top.location.origin === location.origin && window.top.__furaClient) return window.top; } catch (e) { /* інше вікно */ }
+        return window;
+    }
+    function copy(rows) { const out = []; if (rows) for (let i = 0; i < rows.length; i++) out.push(Object.assign({}, rows[i])); return out; }
+    window.furaStaff = async function (opts) {
+        const own = typeof sbClient !== "undefined" ? sbClient : null;
+        if (own && window.top === window) window.__furaClient = own; // головне вікно ділиться з’єднанням
+        const h = hub();
+        const c = h.__furaClient || own;
+        if (!c) return { data: null, error: new Error("no client") };
+        let s = h.__furaStaff;
+        if (!s || Date.now() - s.t > TTL || (opts && opts.fresh && Date.now() - s.t > 3000)) {
+            const p = Promise.resolve(c.from("staff").select("*").order("full_name"));
+            s = h.__furaStaff = { t: Date.now(), p };
+        }
+        try {
+            const r = await s.p;
+            if (r.error) { if (h.__furaStaff === s) h.__furaStaff = null; return { data: null, error: r.error }; }
+            return { data: copy(r.data), error: null };
+        } catch (e) {
+            if (h.__furaStaff === s) h.__furaStaff = null;
+            return { data: null, error: e };
+        }
+    };
+    window.furaStaffMe = async function (email, opts) {
+        const e = String(email || "").toLowerCase();
+        const r = await window.furaStaff(opts);
+        return { data: (r.data || []).filter((x) => String(x.email || "").toLowerCase() === e).slice(0, 1), error: r.error };
+    };
+    window.furaStaffReset = function () { try { hub().__furaStaff = null; } catch (e) { /* */ } };
+})();
+
 /* Етап 3 · Дозавантаження лише змін. Перший раз у вкладці браузера — уся таблиця; далі — лише рядки,
  * що змінилися (updated_at), і легкий список id (щоб прибрати видалені/сховані). Результат — у пам'яті вкладки.
  * Якщо щось не так (немає updated_at, помилка, забагато змін) — звичайне повне завантаження. */

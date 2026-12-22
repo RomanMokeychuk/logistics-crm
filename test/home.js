@@ -49,7 +49,7 @@ function quickCard({ href, onclick, icon, color, title, sub, count, countTone })
 async function renderHome(session) {
     const email = (session.user?.email || "").toLowerCase();
     const [{ data: staff }, { data: reqs, error: reqError }, { data: leads, error: leadError }] = await Promise.all([
-        sbClient.from("staff").select("id, full_name, email, role, roles"),
+        window.furaStaff(),
         // усі рядки порціями (без ліміту 1000) — загальний план
         // етап 3: лише змінене з минулого відкриття (у межах вкладки браузера)
         window.furaSync("home_requests", "requests", "id, req_no, client, status, created_at, answered_at, sales_id, sales_ids, logistician_ids, logistician_id, answers, updated_at"),
@@ -277,28 +277,5 @@ document.addEventListener("DOMContentLoaded", async () => {
 });
 
 
-// FURA TEST: deduplicate concurrent staff requests.
-(() => {
-    const pending = new Map();
+// Етап 4: список співробітників — спільний window.furaStaff (config.js)
 
-    window.furaHomeStaff = function(client, session) {
-        const email = (session?.user?.email || "").toLowerCase();
-        const key = session?.user?.id;
-
-        if (!key || !email) {
-            return Promise.resolve({ data: [] });
-        }
-
-        if (pending.has(key)) return pending.get(key);
-
-        const task = Promise.resolve(
-            client.from("staff")
-                .select("id, full_name, email, role, roles")
-                .ilike("email", email)
-                .limit(1)
-        ).finally(() => pending.delete(key));
-
-        pending.set(key, task);
-        return task;
-    };
-})();

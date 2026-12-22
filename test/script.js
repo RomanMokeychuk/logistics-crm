@@ -412,7 +412,7 @@ async function furaWhoAmI() {
     try {
         const { data } = await sbClient.auth.getSession();
         const email = (data?.session?.user?.email || "").toLowerCase();
-        const { data: st } = await sbClient.from("staff").select("full_name").ilike("email", email).limit(1);
+        const { data: st } = await window.furaStaffMe(email);
         furaMyName = st?.[0]?.full_name || email.split("@")[0] || "";
     } catch (e) { furaMyName = ""; }
     return furaMyName;

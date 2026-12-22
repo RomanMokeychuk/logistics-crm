@@ -799,9 +799,8 @@
             } = await sbClient.auth.getSession();
             if (!session) return;
             const email = (session.user?.email || "").toLowerCase();
-            const { data } = await (typeof window.furaHomeStaff === "function"
-                ? window.furaHomeStaff(sbClient, session)
-                : sbClient.from("staff").select(window.FuraWorkspace ? "full_name, role, roles, email, active" : "full_name, role, roles, email").ilike("email", email).limit(1));
+            // у головному вікні — завжди свіжі дані (перевірка «активний»), сторінки беруть їх звідси
+            const { data } = await window.furaStaffMe(email, { fresh: !!window.FuraWorkspace && window.top === window });
             const me = data?.[0];
             const name = me?.full_name || email;
             const roles = Array.isArray(me?.roles) && me.roles.length ? me.roles : me?.role ? [me.role] : [];

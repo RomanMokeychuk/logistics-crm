@@ -252,7 +252,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     } = await sbClient.auth.getSession();
     if (!session) return (window.location.href = "login.html");
     const email = (session.user?.email || "").toLowerCase();
-    const { data: staff } = await sbClient.from("staff").select("id, full_name, email, role, roles");
+    const { data: staff } = await window.furaStaff();
     me = (staff || []).find((s) => (s.email || "").toLowerCase() === email) || null;
     boss = rolesOf(me).some((r) => r === "head" || r === "admin");
     document.body.style.visibility = "visible";

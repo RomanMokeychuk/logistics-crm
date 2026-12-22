@@ -297,11 +297,7 @@
         status = data;
 
         try {
-            const { data: me } = await client
-                .from("staff")
-                .select("full_name")
-                .eq("email", (session.user?.email || "").toLowerCase())
-                .maybeSingle();
+            const me = (await window.furaStaffMe(session.user?.email)).data[0];
             myName = me?.full_name || "";
         } catch (_) {}
 

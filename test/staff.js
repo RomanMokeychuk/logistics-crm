@@ -302,6 +302,7 @@ staffForm.addEventListener("submit", async (e) => {
     const { error } = id
         ? await sbClient.from("staff").update(payload).eq("id", id)
         : await sbClient.from("staff").insert([payload]);
+    window.furaStaffReset?.();
 
     if (error) {
         const msg = error.message.includes("адміністратор")
@@ -330,6 +331,7 @@ async function deleteStaff(s) {
     if (!ok) return;
 
     const { error } = await sbClient.from("staff").delete().eq("id", s.id);
+    window.furaStaffReset?.();
     if (error) {
         alert("Помилка при видаленні: " + error.message);
     } else {

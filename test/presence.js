@@ -117,7 +117,7 @@ body.sidebar-collapsed .fura-sidebar:not(.sb-peek) .fura-online-item{justify-con
         const email = (session.user?.email || "").toLowerCase();
         let name = email;
         try {
-            const { data } = await sbClient.from("staff").select("full_name").ilike("email", email).limit(1);
+            const { data } = await window.furaStaffMe(email);
             if (data?.[0]?.full_name) name = data[0].full_name;
         } catch (e) {
             /* ім'ям буде e-mail */

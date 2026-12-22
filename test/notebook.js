@@ -222,7 +222,7 @@ const NB = (() => {
     // Перша дата, записана в нотатці («02.11.2026 – 27.11.2026 · …») → "2026-11-02"
     const commentDate = (c) => { const m = String(c || "").match(/(\d{2})\.(\d{2})\.(\d{4})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : ""; };
     async function syncRequests() {
-        const { data: staff } = await sbClient.from("staff").select("id, email").ilike("email", me.email).limit(1);
+        const { data: staff } = await window.furaStaffMe(me.email);
         const sid = staff?.[0]?.id;
         if (!sid) return;
         const { data: reqs, error } = await sbClient.from("requests").select("*").in("status", ACTIVE_REQ).order("created_at", { ascending: false }).limit(2000);

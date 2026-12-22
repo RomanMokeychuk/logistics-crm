@@ -310,10 +310,7 @@ function progressHtml(p, mini = false) {
  * ================================================================= */
 
 async function loadStaff(session) {
-    const { data } = await sbClient
-        .from("staff")
-        .select("*")
-        .order("full_name");
+    const { data } = await window.furaStaff();
     staffCache = data || [];
     const email = (session?.user?.email || "").toLowerCase();
     currentStaff =

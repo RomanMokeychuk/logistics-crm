@@ -358,7 +358,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     const [{ data: staff }, { data: leadRows }] = await Promise.all([
-        sbClient.from("staff").select("*"),
+        window.furaStaff(),
         sbClient.from("leads").select("id, name").neq("status", "Відмова").order("name").limit(5000),
     ]);
     staffList = staff || [];

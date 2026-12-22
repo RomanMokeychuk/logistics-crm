@@ -34,7 +34,7 @@
         if (me) return me;
         const { data } = await client.auth.getSession();
         const email = (data?.session?.user?.email || "").toLowerCase();
-        const { data: staff } = await client.from("staff").select("id, email").eq("active", true);
+        const staff = ((await window.furaStaff()).data || []).filter((s) => s.active);
         me = (staff || []).find((s) => (s.email || "").toLowerCase() === email) || {};
         return me;
     }

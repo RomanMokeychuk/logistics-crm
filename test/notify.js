@@ -362,7 +362,7 @@
         if (!session) return;
 
         const email = (session.user?.email || "").toLowerCase();
-        const { data: staff } = await client.from("staff").select("id, full_name, email, roles, role").eq("active", true);
+        const staff = ((await window.furaStaff()).data || []).filter((s) => s.active);
         me = (staff || []).find((s) => (s.email || "").toLowerCase() === email) || null;
         if (!me) {
             console.warn(`FURA сповіщення: пошти ${email} немає серед активних співробітників`);

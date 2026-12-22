@@ -405,7 +405,7 @@
         const c = { boss: false };
         try {
             const { data: { user: u0 } } = await client().auth.getUser();
-            const { data: me0 } = await client().from("staff").select("role, roles").ilike("email", u0?.email || "-").limit(1);
+            const { data: me0 } = await window.furaStaffMe(u0?.email || "-");
             c.boss = !!me0?.[0] && (/(^|[^a-z_])(head|admin)([^a-z_]|$)/.test(JSON.stringify(me0[0].roles || "")) || ["head", "admin"].includes(me0[0].role));
         } catch (_) { /* */ }
         body.innerHTML = `<div class="bc-grid">
@@ -419,7 +419,7 @@
             </section></div>`;
         bindText(body);
         const { data: { user } } = await client().auth.getUser();
-        const { data: staff } = await client().from("staff").select("id, email, full_name");
+        const { data: staff } = await window.furaStaff();
         const me = (staff || []).find((s) => String(s.email || "").toLowerCase() === String(user?.email || "").toLowerCase());
         const nameOf = (id) => (staff || []).find((s) => String(s.id) === String(id))?.full_name || "";
         const { data: leads } = await client().from("leads").select("*").order("name");

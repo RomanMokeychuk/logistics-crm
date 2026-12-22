@@ -574,7 +574,7 @@ const EQ = (() => {
         try {
             const { data } = await sbClient.auth.getSession();
             const email = (data?.session?.user?.email || "").toLowerCase();
-            const { data: s2 } = await sbClient.from("staff").select("full_name").ilike("email", email).limit(1);
+            const { data: s2 } = await window.furaStaffMe(email);
             ME = s2?.[0]?.full_name || "";
             paintChkBar();
         } catch (_) { /* */ }

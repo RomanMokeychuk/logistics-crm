@@ -243,7 +243,7 @@ function shortGoods(g) {
         try {
             const { data: { session } } = await client.auth.getSession();
             const email = (session?.user?.email || "").toLowerCase();
-            const { data } = await client.from("staff").select("full_name").ilike("email", email).limit(1);
+            const { data } = await window.furaStaffMe(email);
             meCache = { email, name: data?.[0]?.full_name || email.split("@")[0] };
         } catch (e) {
             meCache = { email: "", name: "" };
