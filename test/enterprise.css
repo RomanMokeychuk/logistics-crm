@@ -192,3 +192,20 @@ html:root:not(#_e1):not(#_e2):not(#_e3) body .fw-daily-panel .fw-metric.is-bad :
 @media (max-width: 900px) { body.fw-requests-page .fura-cols-bar { display: none; } }
 /* Перевізники: уся шапка в один рядок */
 @media (min-width: 1300px) { html:root:not(#_e1):not(#_e2):not(#_e3) body .main-content > .top-bar.fura-onebar > .filters-bar.carriers-tools { flex: 1 1 540px !important; min-width: 0 !important; } }
+@media (min-width: 1300px) {
+    html:root:not(#_e1):not(#_e2):not(#_e3) body .top-bar.fura-onebar > .filters-bar.carriers-tools { flex-wrap: nowrap !important; }
+    html:root:not(#_e1):not(#_e2):not(#_e3) body .top-bar.fura-onebar > .filters-bar.carriers-tools > * { flex-shrink: 0; }
+    html:root:not(#_e1):not(#_e2):not(#_e3) body .top-bar.fura-onebar > .filters-bar.carriers-tools > :is(.search-input, .lead-select, :has(> .search-input)) { flex: 1 1 110px !important; min-width: 90px !important; width: auto !important; }
+    html:root:not(#_e1):not(#_e2):not(#_e3) body .top-bar.fura-onebar > h1 { white-space: nowrap; }
+}
+/* темна тема: рівні кнопки в шапці картки, світліші посилання */
+html[data-theme="dark"]:root:not(#_e1):not(#_e2):not(#_e3) body .carrier-card-actions > button { background: var(--n-card-2) !important; border: 1px solid var(--n-line) !important; box-shadow: none !important; }
+html[data-theme="dark"]:root:not(#_e1):not(#_e2):not(#_e3) body :is(#requestCardOverlay, .requests-table) :is(a, .cell-person, .cell-person *, .person-link) { color: #8fb8ee !important; }
+/* перемикач теми: значок видно й під курсором */
+html:root:not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fura-theme-sw button:not(.on):hover { background: var(--n-line) !important; color: var(--n-text) !important; }
+html:root:not([data-theme="dark"]):not(#_e1):not(#_e2):not(#_e3) body .fura-topbar .fura-theme-sw button.on { background: #23262d !important; color: #fff !important; }
+/* телефон: п'ятий показник — на всю ширину */
+@media (max-width: 900px) { html:root:not(#_e1):not(#_e2):not(#_e3) body .fw-daily-panel .fw-metric:last-child:nth-child(odd) { grid-column: 1 / -1 !important; } }
+/* «Карпати»: картки напівпрозорі, тому закріплені клітинки робимо суцільними */
+html[data-theme="karpaty"]:root:not(#_e1):not(#_e2):not(#_e3) body .fw-tabs-more { background: #fbf6f1; box-shadow: none; }
+html[data-theme="karpaty"]:root:not(#_e1):not(#_e2):not(#_e3) body.fw-requests-page .table-card:not(.fura-tiles) .requests-table tbody tr:not(.req-last):not(.rq-c-red) > td:is(:nth-child(1), :nth-child(2), :last-child):not([colspan]) { background-color: #fdfaf7 !important; }
