@@ -789,6 +789,11 @@ leadForm.addEventListener("submit", async (e) => {
     }
     payload.history = history;
 
+    // Етап 2: хтось інший міг змінити ліда, поки ви його редагували
+    if (id && existing && window.FuraRules && !(await window.FuraRules.guardEdit("leads", id, existing.updated_at, "лід"))) {
+        closeLeadModal(); await loadLeads(); return;
+    }
+
     const { error } = id
         ? await sbClient.from("leads").update(payload).eq("id", id)
         : await sbClient.from("leads").insert([payload]);

@@ -261,8 +261,11 @@ function locationCell(country, address) {
 
 function statusBadge(status, state) {
     if (!status) return "—";
+    const N = window.FuraRules?.norms || { warn_hours: 2, logist_reply_hours: 6 };
     if (status === STATUS_NEW && state === "overdue")
-        return '<span class="status-badge status-overdue" title="Статус: Запит · понад 2 год без відповіді">Прострочено</span>';
+        return `<span class="status-badge status-overdue" title="Статус: Запит · понад ${N.logist_reply_hours} год без відповіді — порушено строк">Прострочено</span>`;
+    if (status === STATUS_NEW && state === "late")
+        return `<span class="status-badge status-late" title="Статус: Запит · понад ${N.warn_hours} год без відповіді — пора відповідати (строк ${N.logist_reply_hours} год)">Затримка</span>`;
     const found = REQUEST_STATUSES.find((s) => s.value === status);
     const cls = found ? found.cls : "status-request";
     return `<span class="status-badge ${cls}">${escapeHtml(status)}</span>`;
@@ -314,11 +317,11 @@ function formatDuration(min) {
 }
 
 // Логіст відповів = статус змінено з "Запит" на будь-який інший
+// Єдине правило для всіх розділів — rules.js: Новий → Затримка (2 год) → Прострочено (норма РОП, 6 год)
 function requestState(r) {
+    if (window.FuraRules) return window.FuraRules.requestState(r);
     if (r.status && r.status !== REQUEST_STATUSES[0].value) return "answered";
-    return minutesBetween(r.created_at) >= RESPONSE_LIMIT_MIN
-        ? "overdue"
-        : "new";
+    return minutesBetween(r.created_at) >= RESPONSE_LIMIT_MIN ? "overdue" : "new";
 }
 
 // V7: each operational status has its own presentation colour.
@@ -344,6 +347,9 @@ function timerHtml(r, state) {
     const waited = formatDuration(minutesBetween(r.created_at));
     if (state === "overdue") {
         return `<div class="req-timer req-timer-overdue"><i class='bx bx-error-circle'></i> ${waited} без відповіді</div>`;
+    }
+    if (state === "late") {
+        return `<div class="req-timer req-timer-late"><i class='bx bx-time-five'></i> ${waited} без відповіді</div>`;
     }
     return `<div class="req-timer req-timer-new"><i class='bx bx-time-five'></i> чекає ${waited}</div>`;
 }
@@ -895,6 +901,7 @@ async function loadRequests(opts = {}) {
 // Контейнерний запит, куди мене (з авто-відділу) додали як Sales або Логіста, видно в авто-режимі.
 // Запит контейнерного відділу = його Sales має позначку «Контейнерний відділ».
 function byDept(list) {
+    if (window.FuraRules && currentStaff) return window.FuraRules.byDept(list, currentStaff, staffCache);
     if (!window.furaDept || !currentStaff) return list;
     const myRoles = Array.isArray(currentStaff.roles) && currentStaff.roles.length ? currentStaff.roles : [currentStaff.role];
     const cont = window.furaDept(myRoles) === "cont";
@@ -3620,57 +3627,66 @@ answerForm.addEventListener("submit", async (e) => {
 
     const logistNotes = document.getElementById("ans_notes").value.trim();
 
-    // Моя відповідь замінює тільки мою, відповіді інших логістів лишаються
-    const others = getAnswers(r).filter(
-        (a) => String(a.logist_id) !== String(currentStaff.id),
-    );
-    const answers =
-        offers.length || logistNotes
-            ? [
-                  ...others,
-                  {
-                      logist_id: currentStaff.id,
-                      logist: currentStaff.full_name,
-                      offers,
-                      notes: logistNotes || null,
-                      at: new Date().toISOString(),
-                  },
-              ]
-            : others;
+    // Етап 2: беремо СВІЖІ відповіді з бази (інший логіст міг щойно відповісти — не затираємо його відповідь).
+    // Якщо в базі є updated_at — зберігаємо лише за умови, що з моменту читання ніхто нічого не змінив; інакше — ще раз.
+    let error = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+        const { data: fresh } = await sbClient.from("requests").select("*").eq("id", id).maybeSingle();
+        if (fresh) Object.assign(r, fresh);
+        // Моя відповідь замінює тільки мою, відповіді інших логістів лишаються
+        const others = getAnswers(r).filter(
+            (a) => String(a.logist_id) !== String(currentStaff.id),
+        );
+        const answers =
+            offers.length || logistNotes
+                ? [
+                      ...others,
+                      {
+                          logist_id: currentStaff.id,
+                          logist: currentStaff.full_name,
+                          offers,
+                          notes: logistNotes || null,
+                          at: new Date().toISOString(),
+                      },
+                  ]
+                : others;
 
-    const payload = {
-        answers,
-        // Загальний список усіх варіантів — для пошуку і старих екранів
-        offers: answers.flatMap((a) =>
-            (a.offers || []).map((o) => ({ ...o, logist: a.logist })),
-        ),
-        logist_notes:
-            answers
-                .filter((a) => a.notes)
-                .map((a) =>
-                    answers.length > 1 ? `${a.logist}: ${a.notes}` : a.notes,
-                )
-                .join("\n") || null,
-    };
+        const payload = {
+            answers,
+            // Загальний список усіх варіантів — для пошуку і старих екранів
+            offers: answers.flatMap((a) =>
+                (a.offers || []).map((o) => ({ ...o, logist: a.logist })),
+            ),
+            logist_notes:
+                answers
+                    .filter((a) => a.notes)
+                    .map((a) =>
+                        answers.length > 1 ? `${a.logist}: ${a.notes}` : a.notes,
+                    )
+                    .join("\n") || null,
+        };
 
-    // Перша відповідь на новий запит — статус "Прорахунок"
-    if (r.status === STATUS_NEW && answers.length) {
-        payload.status = STATUS_QUOTE;
-    }
-
-    // Логіста ще не було в запиті — додаємо
-    if (!logistIdsOf(r).includes(String(currentStaff.id))) {
-        payload.logistician_ids = [...logistIdsOf(r), currentStaff.id];
-        if (!r.logistician_id) {
-            payload.logistician_id = currentStaff.id;
-            payload.logistician = currentStaff.full_name;
+        // Перша відповідь на новий запит — статус "Прорахунок"
+        if (r.status === STATUS_NEW && answers.length) {
+            payload.status = STATUS_QUOTE;
         }
-    }
 
-    const { error } = await sbClient
-        .from("requests")
-        .update(payload)
-        .eq("id", id);
+        // Логіста ще не було в запиті — додаємо
+        if (!logistIdsOf(r).includes(String(currentStaff.id))) {
+            payload.logistician_ids = [...logistIdsOf(r), currentStaff.id];
+            if (!r.logistician_id) {
+                payload.logistician_id = currentStaff.id;
+                payload.logistician = currentStaff.full_name;
+            }
+        }
+
+        let q = sbClient.from("requests").update(payload).eq("id", id);
+        if (fresh?.updated_at) q = q.eq("updated_at", fresh.updated_at);
+        const { data: saved, error: err } = await q.select("id");
+        error = err;
+        if (error || !fresh?.updated_at || (saved && saved.length)) break;
+        // хтось змінив запит саме зараз — читаємо знову й повторюємо
+    }
 
     if (error) {
         alert("Помилка Supabase: " + error.message);

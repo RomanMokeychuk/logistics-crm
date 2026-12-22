@@ -552,6 +552,11 @@ dealForm.addEventListener("submit", async (e) => {
     };
 
     const id = v("dealId");
+    // Етап 2: хтось інший міг змінити угоду, поки ви її редагували
+    if (id && window.FuraRules) {
+        const was = dealsCache.find((d) => String(d.id) === String(id));
+        if (!(await window.FuraRules.guardEdit("deals", id, was?.updated_at, "угоду"))) { modalOverlay.classList.remove("active"); await loadDeals(); return; }
+    }
     const res = id
         ? await sbClient.from("deals").update(payload).eq("id", id).select().single()
         : await sbClient.from("deals").insert([payload]).select().single();

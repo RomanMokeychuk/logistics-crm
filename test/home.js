@@ -53,6 +53,7 @@ async function renderHome(session) {
         // усі рядки порціями (без ліміту 1000) — загальний план
         window.furaAll(() => sbClient.from("requests").select("id, req_no, client, status, created_at, answered_at, sales_id, sales_ids, logistician_ids, logistician_id, answers").order("id")),
         window.furaAll(() => sbClient.from("leads").select("id, status, sales_id, next_contact").order("id")),
+        window.FuraRules?.loadNorms(sbClient),
     ]);
     const me = (staff || []).find((s) => (s.email || "").toLowerCase() === email) || null;
     const roles = rolesOf(me);
@@ -78,12 +79,16 @@ async function renderHome(session) {
     const cont = window.furaDept?.(roles) === "cont";
     const team = new Set((staff || []).filter((s) => rolesOf(s).includes("cont")).map((s) => String(s.id)));
     const ofTeam = (id) => team.has(String(id ?? ""));
-    const allReqs = cont
+    // ті самі правила, що й у «Запитах» (rules.js): який відділ що бачить, коли «прострочено»
+    const allReqs = window.FuraRules ? window.FuraRules.byDept(reqs || [], me, staff) : cont
         ? (reqs || []).filter((r) => ofTeam(r.sales_id) || ofTeam(r.logistician_id) || (r.logistician_ids || []).some(ofTeam))
         : reqs || [];
     const allLeads = cont ? (leads || []).filter((l) => ofTeam(l.sales_id)) : leads || [];
     const newReqs = allReqs.filter((r) => r.status === "Запит");
-    const overdue = newReqs.filter((r) => Date.now() - new Date(r.created_at).getTime() > 2 * 3600000);
+    const overdue = window.FuraRules
+        ? newReqs.filter((r) => window.FuraRules.requestState(r) === "overdue")
+        : newReqs.filter((r) => Date.now() - new Date(r.created_at).getTime() > 2 * 3600000);
+    const lateReqs = window.FuraRules ? newReqs.filter((r) => window.FuraRules.requestState(r) === "late") : [];
     const forMe = newReqs.filter((r) => {
         const ids = (r.logistician_ids || []).map(String);
         const answered = (r.answers || []).some((a) => String(a.logist_id) === myId);
@@ -119,11 +124,11 @@ async function renderHome(session) {
     const metricIcons = ["bx-list-plus","bx-message-check","bx-time-five","bx-phone"];
     document.getElementById("fwDaily").innerHTML = metrics.map(([label,n],i)=>`<div class="fw-metric"><span class="fw-kpi-label">${escapeHtml(label)}</span><span class="fw-kpi-icon" aria-hidden="true"><i class="bx ${metricIcons[i]}"></i></span><strong>${(i===3?leadError:reqError)?"—":n}</strong></div>`).join("");
     document.getElementById("fwTaskCount").textContent = reqError || leadError ? "—" : tasks.length + toCall.length;
-    const agenda = tasks.slice(0,6).map(({r,action,urgent})=>`<a class="fw-task" href="requests.html?open=${encodeURIComponent(r.id)}"><span class="fw-task-meta">${escapeHtml(r.client || "Запит")}${r.req_no ? " · № "+escapeHtml(r.req_no):""}</span><strong>${action}</strong><span class="fw-task-bottom"><span class="${urgent?"fw-urgent":"fw-muted"}">${urgent?"Прострочено":"Відкрити запит"}</span><i class="bx bx-right-arrow-alt"></i></span></a>`);
+    const agenda = tasks.slice(0,6).map(({r,action,urgent})=>`<a class="fw-task" href="requests.html?open=${encodeURIComponent(r.id)}"><span class="fw-task-meta">${escapeHtml(r.client || "Запит")}${r.req_no ? " · № "+escapeHtml(r.req_no):""}</span><strong>${action}</strong><span class="fw-task-bottom"><span class="${urgent?"fw-urgent":"fw-muted"}">${urgent?"Прострочено":window.FuraRules?.requestState(r)==="late"?"Затримка":"Відкрити запит"}</span><i class="bx bx-right-arrow-alt"></i></span></a>`);
     if (toCall.length) agenda.unshift(`<a class="fw-task" href="leads.html?today=1"><span class="fw-task-meta">Ліди · ${toCall.length}</span><strong>Зв'язатися з клієнтами</strong><span class="fw-task-bottom"><span>На сьогодні</span><i class="bx bx-right-arrow-alt"></i></span></a>`);
     document.getElementById("fwAgenda").innerHTML = agenda.slice(0,6).join("") || '<p class="fw-muted">'+(reqError||leadError?"Не вдалося завантажити всі дані":"Немає справ за поточними запитами")+'</p>';
     document.getElementById("fwWork").textContent = reqError ? "—" : inWork.length;
-    document.getElementById("fwWorkNote").textContent = reqError ? "Дані недоступні" : `${newReqs.length} без відповіді · ${overdue.length} прострочено`;
+    document.getElementById("fwWorkNote").textContent = reqError ? "Дані недоступні" : `${newReqs.length} без відповіді · ${overdue.length} прострочено` + (lateReqs.length ? ` · ${lateReqs.length} затримка` : "");
     if (!cont) void loadWorkspaceWidgets(isBoss);
 
     const cards = [
@@ -140,7 +145,7 @@ async function renderHome(session) {
             icon: "bx-time-five",
             color: "#eda100",
             title: "Запити без відповіді",
-            sub: overdue.length ? `з них понад 2 год: ${overdue.length}` : "нові запити",
+            sub: overdue.length ? `з них прострочено: ${overdue.length}` : lateReqs.length ? `із затримкою: ${lateReqs.length}` : "нові запити",
             count: newReqs.length || "",
             countTone: overdue.length ? "tone-red" : "tone-amber",
         }),

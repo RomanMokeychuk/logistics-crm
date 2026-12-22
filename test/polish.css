@@ -178,3 +178,8 @@ body.fw-workspace-host .fw-live-stage.fw-sk-on .fw-live-frame { opacity: 0 !impo
 /* поки перевіряється PIN (замість синього екрана) — видно «скелет», а самі сторінки сховані й неклікабельні */
 body.fw-workspace-host .fw-live-stage.fw-live-locked.fw-sk-on { visibility: visible !important; }
 body.fw-workspace-host .fw-live-stage.fw-live-locked .fw-live-frame { visibility: hidden !important; }
+
+/* Етап 2: «Затримка» (минуло 2 год без відповіді) — жовтий; «Прострочено» (порушено норму) — червоний */
+html:root:not(#_p1):not(#_p2) body .status-badge.status-late { background: #fdf3d8 !important; color: #8a5a00 !important; border-color: #f3dfa6 !important; }
+html[data-theme="dark"]:root:not(#_p1):not(#_p2) body .status-badge.status-late { background: rgba(237,161,0,.14) !important; color: #f2c66b !important; border-color: rgba(237,161,0,.3) !important; }
+html:root:not(#_p1):not(#_p2) body .req-timer.req-timer-late { color: #a86b00 !important; }
