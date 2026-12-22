@@ -209,3 +209,11 @@ html:root:not([data-theme="dark"]):not(#_e1):not(#_e2):not(#_e3) body .fura-topb
 /* «Карпати»: картки напівпрозорі, тому закріплені клітинки робимо суцільними */
 html[data-theme="karpaty"]:root:not(#_e1):not(#_e2):not(#_e3) body .fw-tabs-more { background: #fbf6f1; box-shadow: none; }
 html[data-theme="karpaty"]:root:not(#_e1):not(#_e2):not(#_e3) body.fw-requests-page .table-card:not(.fura-tiles) .requests-table tbody tr:not(.req-last):not(.rq-c-red) > td:is(:nth-child(1), :nth-child(2), :last-child):not([colspan]) { background-color: #fdfaf7 !important; }
+/* Перевізники: більше місця для пошуку */
+@media (min-width: 1300px) {
+    html:root:not(#_e1):not(#_e2):not(#_e3) body .top-bar.fura-onebar > .filters-bar.carriers-tools > .lead-select { flex: 0 1 112px !important; }
+    html:root:not(#_e1):not(#_e2):not(#_e3) body .top-bar.fura-onebar > .filters-bar.carriers-tools > :is(.search-input, :has(> .search-input)) { flex: 1 1 170px !important; min-width: 150px !important; }
+    html:root:not(#_e1):not(#_e2):not(#_e3) body .top-bar.fura-onebar:has(> .carriers-tools) { gap: 8px !important; }
+    html:root:not(#_e1):not(#_e2):not(#_e3) body .top-bar.fura-onebar:has(> .carriers-tools) :is(.btn, .fura-cols-btn, .filters-bar > button) { padding-left: 10px !important; padding-right: 10px !important; }
+    html:root:not(#_e1):not(#_e2):not(#_e3) body .top-bar.fura-onebar:has(> .carriers-tools) > h1 { font-size: 23px !important; }
+}
