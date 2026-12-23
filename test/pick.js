@@ -103,7 +103,7 @@
 
     /* ---------- Радар: чи зможе ця машина взяти наш вантаж (0…1) ----------
      * Ті самі правила, що в автопідборі (bot/fura-dispatch.ts → radarTruck). */
-    function radarTruck(t, routes, destinations, r, lane, planCache) {
+    function radarTruck(t, routes, destinations, r, lane, planCache, trial = false) {
         const lib = L();
         const want = [...new Set(String(r.transport_type || "").split(/[;,]/).map((x) => x.trim().toUpperCase()).flatMap((x) => lib.BODY[x] || []))];
         const body = String(t.trailer_body || "").trim().toLowerCase();
@@ -127,12 +127,14 @@
             if (!planCache.has(pk)) planCache.set(pk, lib.tripPlan(t, o.country));
             const plan = planCache.get(pk);
             if (!plan) continue;
+            // У пробному режимі запізнення знижує пріоритет, але не обнуляє прогноз.
+            const delayWeight = days => trial ? 0.4 / (1 + 0.25 * (days - 1)) : (days === 1 ? 0.4 : 0);
             let x = 0, ready, km = 0, city = null;
             if (lane.dir === "Експорт") {
                 // повертається й розвантажується в Україні; давно вільна — мабуть, уже взяла вантаж
                 ready = plan.free;
                 const late = diff(ready, to), idle = diff(from, ready);
-                x = late > 1 ? 0 : late === 1 ? 0.4 : idle <= 3 ? 1 : idle <= 10 ? 1 - (idle - 3) * 0.1 : 0;
+                x = late > 0 ? delayWeight(late) : idle <= 3 ? 1 : idle <= 10 ? 1 - (idle - 3) * 0.1 : 0;
             } else {
                 const dist = o.country === lane.load ? 0 : lib.distKm(lib.COORD[o.country], lib.COORD[lane.load]);
                 if (dist === null || dist > 900) continue;
@@ -141,7 +143,7 @@
                 ready = add(plan.freeThere, extra);
                 const left = add(plan.depart, extra); // далі, мабуть, уже їде додому
                 const late = diff(ready, to), gone = diff(from, left);
-                x = late > 1 ? 0 : late === 1 ? 0.4 : gone <= 0 ? 1 : gone === 1 ? 0.5 : 0;
+                x = late > 0 ? delayWeight(late) : gone <= 0 ? 1 : gone === 1 ? 0.5 : 0;
                 x *= km === 0 ? 1 : km < 450 ? 0.7 : 0.4;
                 if (f.empty) x *= 0.5; // порожня зазвичай уже їде під домовлений вантаж
                 if (km === 0 && loadCity.length >= 4) city = (o.cities || []).find((c) => { const sc = lib.simple(c); return sc.length >= 4 && (sc.includes(loadCity) || loadCity.includes(sc)); }) || null;
@@ -157,11 +159,11 @@
         const where = lane.dir === "Експорт"
             ? `повертається з країни «${lib.nice(best.o.country)}», вільна в Україні ~${lib.fmtDay(best.ready)}`
             : `розвантаження: ${lib.nice(best.o.country)}${best.city ? `, ${best.city}` : ""}${best.km ? ` (~${Math.round(best.km / 50) * 50} км до завантаження)` : ""}, вільна ~${lib.fmtDay(best.ready)}`;
-        return { fit, t, f, where, ready: best.ready, unknownBody };
+        return { fit, t, f, where, ready: best.ready, unknownBody, country: lib.nice(best.o.country), city: best.city };
     }
 
     /* ---------- Оцінка перевізника ---------- */
-    function score(D, r, lane) {
+    function score(D, r, lane, trial = false) {
         const lib = L(), K = lib.keyCode;
         const byCode = new Map(D.carriers.map((c) => [K(c.edrpou), c]));
         const routesBy = new Map();
@@ -181,12 +183,16 @@
 
         // Радар: найкраща машина кожного перевізника
         const plan = new Map();
-        const hits = new Map();
+        const hits = new Map(), variants = new Map();
         for (const t of D.trucks) {
             const k = K(t.edrpou);
             if (!k) continue;
-            const h = radarTruck(t, routesBy.get(k) || [], byCode.get(k)?.destinations || "", r, lane, plan);
-            if (!h || h.fit < 0.1) continue;
+            const h = radarTruck(t, routesBy.get(k) || [], byCode.get(k)?.destinations || "", r, lane, plan, trial);
+            if (!h || (!trial && h.fit < 0.1)) continue;
+            if (trial) {
+                if (!variants.has(k)) variants.set(k, []);
+                variants.get(k).push(h);
+            }
             const prev = hits.get(k);
             if (!prev) hits.set(k, { ...h, trucks: 1 });
             else hits.set(k, h.fit > prev.fit ? { ...h, trucks: prev.trucks + 1 } : { ...prev, trucks: prev.trucks + 1 });
@@ -235,7 +241,7 @@
             const phones = c ? [[c.contact_person_1, c.phone_1], [c.contact_person_2, c.phone_2]]
                 .flatMap(([who, ph]) => String(ph || "").split(/[,;]/).map((one) => [who || "", lib.phoneD(one)])).filter(([, d]) => d) : [];
             const asked = (c && mineBy.get(String(c.id))) || mineBy.get("code:" + k) || null;
-            list.push({ k, c, h, name, why, minus, score: Math.round(s), phones, asked });
+            list.push({ k, c, h, variants: variants.get(k), name, why, minus, score: Math.round(s), phones, asked });
         }
         const radar = list.filter((x) => x.h).sort((a, b) => b.score - a.score);
         const history = list.filter((x) => !x.h && D.laneMap.get(x.k)).sort((a, b) => b.score - a.score);
@@ -251,6 +257,7 @@
         overlay.innerHTML = `<div class="modal pk-modal" role="dialog" aria-modal="true" aria-labelledby="pkTitle">
             <div class="pk-head"><div><h2 id="pkTitle">⚡ Підібрати перевізника</h2><div class="pk-sub" id="pkSub"></div></div>
                 <button type="button" class="pk-close" data-pk="close" title="Закрити"><i class="bx bx-x"></i></button></div>
+            <div id="pkModes" hidden></div>
             <div class="pk-body" id="pkBody"></div>
             <div class="pk-foot"><span id="pkLimit"></span><span class="pk-hint">Текст перевізнику — без клієнта й ціни. Перевізник іде у ваш 📒 Блокнот під цей запит — туди й впишіть ставку.</span></div>
         </div>`;
@@ -264,7 +271,7 @@
 
     async function open(id) {
         const r = (typeof requestsCache !== "undefined" ? requestsCache : []).find((x) => String(x.id) === String(id));
-        if (!r || !L()) return;
+        if (saving || !r || !L()) return;
         const lane = laneOf(r);
         if (!lane) return;
         ensure();
@@ -273,29 +280,45 @@
         overlay.querySelector("#pkSub").textContent = `${lane.dir} · ${lib.nice(lane.load)}${r.load_address ? " (" + r.load_address + ")" : ""} → ${lib.nice(lane.unload)}${r.unload_address ? " (" + r.unload_address + ")" : ""} · завантаження ${dates}${r.transport_type ? " · " + r.transport_type : ""}`;
         overlay.querySelector("#pkLimit").textContent = limitText();
         const body = overlay.querySelector("#pkBody");
-        const status = (t) => { body.innerHTML = `<div class="pk-wait"><i class="bx bx-loader-alt bx-spin"></i> ${esc(t)}</div>`; };
+        const state = cur = { r, lane, open: new Set(), trial: false, filter: "all", limit: 20 };
+        overlay.querySelector("#pkModes").hidden = true;
+        body.scrollTop = 0;
+        const status = (t) => { if (state !== cur) return; body.innerHTML = `<div class="pk-wait"><i class="bx bx-loader-alt bx-spin"></i> ${esc(t)}</div>`; };
         overlay.classList.add("active");
-        cur = { r, lane, open: new Set() };
+
         const t0 = Date.now();
         try {
             const D = await loadAll(r, lane, status);
             status("Рахую прогноз Радара…");
             await new Promise((ok) => setTimeout(ok, 30));
-            cur.res = score(D, r, lane);
+            if (state !== cur) return;
+            cur.res = cur.classic = score(D, r, lane);
             cur.D = D;
             cur.ms = Date.now() - t0;
             render();
         } catch (err) {
+            if (state !== cur) return;
             body.innerHTML = `<div class="pk-err">Не вдалося підібрати: ${esc(err.message || err)}</div>`;
         }
+    }
+
+    function contactView(x) {
+        const c = x.c;
+        const name = window.furaCarrierPopup?.link && (c?.id || x.k)
+            ? window.furaCarrierPopup.link(x.name || x.k, { id: c?.id, code: x.k, name: x.name })
+            : esc(x.name || x.k);
+        let act;
+        if (x.asked) act = `<span class="pk-done">${x.asked.price ? `📒 Ставка ${esc(x.asked.price)}` : "📒 У Блокноті"}</span>`;
+        else if (!c) act = `<span class="pk-muted">додайте в «Перевізники»</span>`;
+        else if (!x.phones.length) act = `<span class="pk-muted">немає телефону</span>`;
+        else act = x.phones.slice(0, 2).map(([who, d], j) => `<button type="button" class="btn btn-primary pk-ask" data-pk-ask="${esc(x.k)}" data-pk-ph="${esc(d)}" data-pk-who="${esc(who)}" title="${esc((who ? who + " " : "") + "+" + d)}">${j ? "Інший номер" : "Запросити ставку"}</button>`).join("");
+        return { name, act };
     }
 
     function row(x, i, kind) {
         const lib = L();
         const c = x.c, h = x.h;
-        const name = window.furaCarrierPopup?.link && (c?.id || x.k)
-            ? window.furaCarrierPopup.link(x.name || x.k, { id: c?.id, code: x.k, name: x.name })
-            : esc(x.name || x.k);
+        const { name, act } = contactView(x);
         const truck = h ? `${esc(h.t.tractor)}${h.t.trailer ? " / " + esc(h.t.trailer) : ""} · ${esc(h.t.trailer_body || "кузов невідомий")} · ${h.t.passed_at ? "проїхав " + esc(lib.cpShort(h.t.checkpoint)) + " " + lib.fmtDT(new Date(h.t.passed_at)) : "у черзі: " + esc(lib.cpShort(h.t.checkpoint))}${/порожн/i.test(h.t.qtype || "") ? " · порожня" : ""}` : "";
         const chips = [
             h ? `<span class="pk-chip ${h.fit >= 0.6 ? "good" : h.fit >= 0.3 ? "mid" : ""}">збіг ${Math.round(h.fit * 100)}%</span>` : "",
@@ -303,11 +326,6 @@
             c?.tg_chat_id ? `<span class="pk-chip">Telegram</span>` : "",
             !c ? `<span class="pk-chip bad">немає в базі FURA</span>` : "",
         ].join("");
-        let act;
-        if (x.asked) act = `<span class="pk-done">${x.asked.price ? `📒 Ставка ${esc(x.asked.price)}` : "📒 У Блокноті"}</span>`;
-        else if (!c) act = `<span class="pk-muted">додайте в «Перевізники»</span>`;
-        else if (!x.phones.length) act = `<span class="pk-muted">немає телефону</span>`;
-        else act = x.phones.slice(0, 2).map(([who, d], j) => `<button type="button" class="btn btn-primary pk-ask" data-pk-ask="${esc(x.k)}" data-pk-ph="${esc(d)}" data-pk-who="${esc(who)}" title="${esc((who ? who + " " : "") + "+" + d)}">${j ? "Інший номер" : "Запросити ставку"}</button>`).join("");
         const more = cur.open.has(x.k);
         const lines = [h ? `🛰 ${esc(h.where)}` : "", ...x.why.map((w) => "✓ " + esc(w)), ...x.minus.map((w) => "− " + esc(w))].filter(Boolean);
         return `<div class="pk-row${x.asked ? " pk-asked" : ""}">
@@ -321,7 +339,77 @@
         </div>`;
     }
 
+    let saving = false;
+    function renderTrial() {
+        const { res, r, lane, D, filter, limit } = cur;
+        const lib = L(), today = lib.dayStart(new Date());
+        const end = new Date(String(r.desired_date_to || r.desired_date || "").slice(0,10) + "T00:00:00");
+        const expired = end < today;
+        const start = new Date(String(r.desired_date || "").slice(0,10) + "T00:00:00");
+        const needsCheck = h => expired || !Number.isFinite(+end) || h.ready > end ||
+            h.ready < today || h.unknownBody || h.fit < 0.1;
+        const priority = x => !x.h ? 2 : needsCheck(x.h) ? 1 : 0;
+        const groups = [[],[],[]];
+        for (const x of res.radar) groups[priority(x)].push(x);
+        groups[2] = res.history;
+        const all = groups.flat();
+        const tabs = [
+            ["all","Усі",all], ["date","За датою",groups[0]], ["check","Уточнити",groups[1]],
+            ["history","За історією",groups[2]], ["phone","Є номер",all.filter(x=>x.phones.length && !x.asked)],
+            ["book","У Блокноті",all.filter(x=>x.asked)]
+        ];
+        const shown = tabs.find(t=>t[0]===filter)[2];
+        const sync = new Date(D.sync?.synced_at || NaN);
+        const warn = [
+            expired ? "Вікно завантаження минуло. Пошук від сьогодні, уточніть нову дату." : "",
+            !Number.isFinite(+sync) ? "Час оновлення черги невідомий." :
+                Date.now()-sync > 21600000 ? "Застарілі дані черги від " + lib.fmtDT(sync) : "",
+            D.cut ? "Завантажено лише частину даних." : ""
+        ].filter(Boolean);
+        function estimate(h) {
+            const hint = h.ready > end ? " · пізніше вікна" : h.ready < today ? " · дата минула" :
+                h.ready < start ? " · до завантаження" : "";
+            const place = lane.dir === "Імпорт" ? h.country : "Україна";
+            return esc(place + " · ≈ " + lib.fmtDay(h.ready) + hint + (h.unknownBody ? " · уточнити кузов" : ""));
+        }
+        function vehicle(h) {
+            const t = h.t;
+            return esc([t.tractor,t.trailer,t.trailer_body].filter(Boolean).join(" / "));
+        }
+        function card(x) {
+            const h = x.h, group = priority(x);
+            const badge = ["За датою","Уточнити","Історія"][group];
+            const details = h ? x.variants.slice().sort((a,b)=>b.fit-a.fit).map(v=>
+                `<div class="pv-truck"><b>${vehicle(v)}</b> · ${estimate(v)}<br>${esc(lib.cpShort(v.t.checkpoint))}
+                ${v.t.passed_at ? " · проїхав " + esc(lib.fmtDT(new Date(v.t.passed_at))) : " · у черзі"}</div>`).join("") : "";
+            const {name,act} = contactView(x);
+            return `<article class="pk-row pv-card">
+                <div class="pk-main">
+                  <div class="pk-name">${name} <span class="pk-chip ${group===0?"good":group===1?"mid":""}">${badge}</span></div>
+                  <div class="pk-truck">${h ? estimate(h) + " · " + vehicle(h) : "Є рейси на напрямку · без прогнозу машини"}</div>
+                  <details><summary>${h ? "Авто ("+x.variants.length+") · " : ""}Чому ${x.score} балів?</summary>
+                  <div class="pk-why">Бали для сортування, не ймовірність. Радар враховує напрямок, строк і кузов. Додатково враховано історію, відгуки, рейтинг і контакти.
+                  ${h ? "<br>Радар і додаткові авто: " + Math.round(h.fit*45+Math.min(6,(h.trucks-1)*2)) + " з 51" : ""}
+                  ${[...x.why,...x.minus].map(w=>"<br>"+esc(w)).join("")}${details}</div></details>
+                </div>
+                <div class="pk-side"><b>${x.score} б.</b>${act}</div>
+            </article>`;
+        }
+        overlay.querySelector("#pkBody").innerHTML = `
+          ${warn.length ? '<div class="pk-warn">'+esc(warn.join(" "))+'</div>' : ""}
+          <div class="pk-why">Орієнтовне звільнення за даними Радара. Місце, час подачі й наявність авто уточніть у перевізника.</div>
+          <div class="pv-tabs">${tabs.map(([id,s,items])=>`<button type="button" data-pk-filter="${id}" aria-pressed="${filter===id}">${s} · ${items.length}</button>`).join("")}</div>
+          ${shown.slice(0,limit).map(card).join("") || '<div class="pk-empty">За цим фільтром немає перевізників. Перегляньте «Усі».</div>'}
+          ${shown.length>limit ? `<button type="button" data-pk-next>Показати ще · ${limit} з ${shown.length}</button>` : ""}
+          <div class="pk-note">Переглянуто авто: ${D.trucks.length} · Приховано за правилами FURA: ${res.hidden.length}</div>`;
+    }
+
     function render() {
+        const modes = overlay.querySelector("#pkModes");
+        modes.hidden = false;
+        modes.innerHTML = [ "Класичний", "Підбір 2.0" ].map((s,i) =>
+            `<button type="button" data-mode="${i}" aria-pressed="${Boolean(i) === cur.trial}">${s}</button>`).join("");
+        if (cur.trial) return renderTrial();
         const { res, D, lane } = cur;
         const lib = L();
         const top = res.radar, hist = res.history; // усі, без обмеження — найкращі зверху
@@ -359,10 +447,11 @@
 
     async function ask(btn) {
         const x = [...cur.res.radar, ...cur.res.history].find((y) => y.k === btn.dataset.pkAsk);
-        if (!x || !x.c) return;
+        if (saving || !x || !x.c || x.asked) return;
         const lim = window.furaViberLimit?.state();
         if (lim && !lim.ok) { overlay.querySelector("#pkLimit").textContent = lim.text; return; }
         const lib = L();
+        saving = true;
         btn.disabled = true;
         try {
             const { data: auth } = await client.auth.getUser();
@@ -376,12 +465,18 @@
             const list = [...(row.carriers || []).filter((c) => String(c.id) !== String(x.c.id)), entry];
             const { error } = await client.from("my_requests").update({ carriers: list }).eq("id", row.id);
             if (error) throw error;
-            x.asked = entry;
+            for (const results of [cur.classic, cur.modern]) {
+                if (!results) continue;
+                const match = [...results.radar, ...results.history].find(y => y.k === x.k);
+                if (match) match.asked = entry;
+            }
         } catch (err) {
+            saving = false;
             btn.disabled = false;
             alert("Не вдалося додати в Блокнот: " + (err.message || err) + (/request_id/.test(err.message || "") ? "\nСпершу виконайте notebook_requests.sql у Supabase." : ""));
             return;
         }
+        saving = false;
         const text = lib.personalize(lib.offerText(cur.r), btn.dataset.pkWho);
         window.furaViber ? window.furaViber(btn.dataset.pkPh, text) : (location.href = `viber://chat?number=%2B${btn.dataset.pkPh}`);
         window.furaViberLimit?.hit();
@@ -391,6 +486,25 @@
 
     function onClick(e) {
         if (e.target === overlay || e.target.closest("[data-pk=close]")) return close();
+        if (saving) return;
+        const control = e.target.closest("#pkModes [data-mode], [data-pk-filter], [data-pk-next]");
+        if (control) {
+            const d = control.dataset;
+            if (d.mode !== undefined) {
+                cur.trial = d.mode === "1";
+                if (cur.trial && !cur.modern) {
+                    cur.modern = score(cur.D, cur.r, cur.lane, true);
+                    const saved = new Map([...cur.classic.radar, ...cur.classic.history].filter(x => x.asked).map(x => [x.k,x.asked]));
+                    for (const x of [...cur.modern.radar, ...cur.modern.history]) if (saved.has(x.k)) x.asked = saved.get(x.k);
+                }
+                cur.res = cur.trial ? cur.modern : cur.classic;
+            }
+            if (d.pkFilter) cur.filter = d.pkFilter;
+            const next = d.pkNext !== undefined;
+            cur.limit = next ? cur.limit + 20 : 20;
+            if (!next) overlay.querySelector("#pkBody").scrollTop = 0;
+            return render();
+        }
         const m = e.target.closest("[data-pk-more]");
         if (m) { const k = m.dataset.pkMore; cur.open.has(k) ? cur.open.delete(k) : cur.open.add(k); return render(); }
         const a = e.target.closest("[data-pk-ask]");
